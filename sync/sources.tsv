@@ -11,6 +11,9 @@
 #   ignore    -             source-path          never offer this path as a new item
 #
 # New items found on the machine are added to the end of this file by the sync.
+#
+# Not synced from this machine (kept only in the repo): hardware/pixelbook-go/ and plugins/nynex/.
+# 2026-12-10, Claude Code session, asked by kingof9x: they came from the omarchy-pixelbook-go repo.
 
 # Plugins
 dir	plugins/kingof9x.claude-waiting	~/.config/omarchy/plugins/kingof9x.claude-waiting
@@ -32,24 +35,24 @@ ignore	-	~/.config/omarchy/plugins/superwhisper-panel
 # Claude Code
 gitfiles	claude-code/claude-terminal-touch	~/Work/claude-terminal-touch
 
-# Tools
-file	tools/gpd-touchpad-scroll/touchpad-scroll-fix.py	/etc/gpd-pocket4/touchpad-scroll-fix.py
-file	tools/gpd-touchpad-scroll/gpd-touchpad-scroll.service	/etc/systemd/system/gpd-touchpad-scroll.service
-file	tools/gpd-fan-boost/fan-boost.py	/etc/gpd-pocket4/fan-boost.py
-file	tools/gpd-fan-boost/gpd-fan-boost.service	/etc/systemd/system/gpd-fan-boost.service
-file	tools/gpd-fan-boost/gpd-fan-boost-resume.service	/etc/systemd/system/gpd-fan-boost-resume.service
-file	tools/gpd-fingerprint/fingerprint-reset.sh	/etc/gpd-pocket4/fingerprint-reset.sh
-file	tools/gpd-fingerprint/fingerprint-sleep-hook	/etc/gpd-pocket4/fingerprint-sleep-hook
-file	tools/gpd-fingerprint/61-focaltech-no-autosuspend.rules	/etc/udev/rules.d/61-focaltech-no-autosuspend.rules
-file	tools/gpd-fingerprint/libfprint-ft9201-pkgbuild/PKGBUILD	~/.local/share/pkg-backup/libfprint-ft9201/PKGBUILD
-file	tools/gpd-pinch-zoom/pinch-zoom.py	~/Work/gpd-pinch-zoom/pinch-zoom.py
-file	tools/gpd-pinch-zoom/gpd-pinch-zoom.service	~/Work/gpd-pinch-zoom/gpd-pinch-zoom.service
-file	tools/gpd-pinch-zoom/install.sh	~/Work/gpd-pinch-zoom/install.sh
+# GPD Pocket 4 (hardware/gpd-pocket-4/) and tools
+file	hardware/gpd-pocket-4/gpd-touchpad-scroll/touchpad-scroll-fix.py	/etc/gpd-pocket4/touchpad-scroll-fix.py
+file	hardware/gpd-pocket-4/gpd-touchpad-scroll/gpd-touchpad-scroll.service	/etc/systemd/system/gpd-touchpad-scroll.service
+file	hardware/gpd-pocket-4/gpd-fan-boost/fan-boost.py	/etc/gpd-pocket4/fan-boost.py
+file	hardware/gpd-pocket-4/gpd-fan-boost/gpd-fan-boost.service	/etc/systemd/system/gpd-fan-boost.service
+file	hardware/gpd-pocket-4/gpd-fan-boost/gpd-fan-boost-resume.service	/etc/systemd/system/gpd-fan-boost-resume.service
+file	hardware/gpd-pocket-4/gpd-fingerprint/fingerprint-reset.sh	/etc/gpd-pocket4/fingerprint-reset.sh
+file	hardware/gpd-pocket-4/gpd-fingerprint/fingerprint-sleep-hook	/etc/gpd-pocket4/fingerprint-sleep-hook
+file	hardware/gpd-pocket-4/gpd-fingerprint/61-focaltech-no-autosuspend.rules	/etc/udev/rules.d/61-focaltech-no-autosuspend.rules
+file	hardware/gpd-pocket-4/gpd-fingerprint/libfprint-ft9201-pkgbuild/PKGBUILD	~/.local/share/pkg-backup/libfprint-ft9201/PKGBUILD
+file	hardware/gpd-pocket-4/gpd-pinch-zoom/pinch-zoom.py	~/Work/gpd-pinch-zoom/pinch-zoom.py
+file	hardware/gpd-pocket-4/gpd-pinch-zoom/gpd-pinch-zoom.service	~/Work/gpd-pinch-zoom/gpd-pinch-zoom.service
+file	hardware/gpd-pocket-4/gpd-pinch-zoom/install.sh	~/Work/gpd-pinch-zoom/install.sh
 ignore	-	/etc/gpd-pocket4/pinch-zoom.py
 file	tools/power-saver/power-profile-tweaks.sh	/etc/gpd-pocket4/power-profile-tweaks.sh
 file	tools/power-saver/power-profile-tweaks.service	/etc/systemd/system/power-profile-tweaks.service
 file	tools/power-saver/power-saver-look.py	~/.config/hypr/power-saver-look.py
-file	tools/gpd-boot/gpd-pocket4-panel.conf	/etc/cmdline.d/gpd-pocket4-panel.conf
+file	hardware/gpd-pocket-4/gpd-boot/gpd-pocket4-panel.conf	/etc/cmdline.d/gpd-pocket4-panel.conf
 file	tools/lock-screen-toggle/omarchy-lock-screen-toggle	~/.local/bin/omarchy-lock-screen-toggle
 file	tools/lock-screen-toggle/kingof9x-lock-toggle.conf	~/.config/systemd/user/omarchy-sleep-lock.service.d/kingof9x-lock-toggle.conf
 file	tools/run-appimage/run-appimage	~/.local/bin/run-appimage

@@ -22,4 +22,4 @@ and the update fails. Rebuild from this PKGBUILD with the new version.
 ## Works with
 
 The lock screen and `sudo` use the reader through fprintd. See
-[INTERACTIONS.md](../../INTERACTIONS.md#5-lock-screen-sleep-and-the-fingerprint-reader).
+[INTERACTIONS.md](../../../INTERACTIONS.md#5-lock-screen-sleep-and-the-fingerprint-reader).

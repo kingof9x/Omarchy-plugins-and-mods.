@@ -1,7 +1,8 @@
 # Omarchy plugins and mods
 
-All of the things for [Omarchy](https://omarchy.org) that I have had built or modified, on a **GPD Pocket 4**
+All of the things for [Omarchy](https://omarchy.org) that I have had built or modified, mostly on a **GPD Pocket 4**
 running Omarchy 4.6 (Hyprland, Omarchy shell). Each plugin and tool has its own folder with a README.
+Fixes for one laptop model only are in [`hardware/`](hardware/): the GPD Pocket 4 and the Google Pixelbook Go.
 
 Many of these pieces work together or change the same files. **Read [INTERACTIONS.md](INTERACTIONS.md)** before
 you install one on its own: it says what each piece needs, what it talks to, and which files are shared.
@@ -28,6 +29,7 @@ Install a plugin folder in `~/.config/omarchy/plugins/`, then run `omarchy resta
 | [kingof9x.notifications](plugins/kingof9x.notifications/) | clone | Notifications with a close mark you can tap |
 | [airtzro.claude-critter](plugins/airtzro.claude-critter/) | patch | Critter that waves for help when a Claude question waits, queue, opens Pulse |
 | [io.github.iammhador.claude-pulse](plugins/io.github.iammhador.claude-pulse/) | patch | Lets the critter open the Pulse panel under itself |
+| [nynex](plugins/nynex/) | own (app in its own repo) | Pixel-art / ASCII landscapes from your photos as the screensaver and a live wallpaper. Not a bar plugin: install it with its `install.sh`. Made on the Pixelbook Go |
 
 ### Claude Code (`claude-code/`)
 
@@ -39,17 +41,30 @@ Install a plugin folder in `~/.config/omarchy/plugins/`, then run `omarchy resta
 
 | Folder | Kind | What it does | Root |
 |---|---|---|---|
-| [gpd-pinch-zoom](tools/gpd-pinch-zoom/) | own | Touchscreen: pinch zooms terminals; swipe and tap for Claude Code | yes |
-| [gpd-touchpad-scroll](tools/gpd-touchpad-scroll/) | own | Fixes the GPD touchpad's backwards scroll | yes |
-| [gpd-fan-boost](tools/gpd-fan-boost/) | own | Faster fan when the CPU is hot | yes |
-| [gpd-fingerprint](tools/gpd-fingerprint/) | own + edited PKGBUILD | FocalTech reader: driver, no autosuspend, fix after hibernation | yes |
-| [gpd-boot](tools/gpd-boot/) | own | Boot screen and LUKS prompt the right way up | yes |
 | [power-saver](tools/power-saver/) | own | 60 Hz, no blur/animations and kernel power settings in power-saver | partly |
 | [screensaver-theme-colors](tools/screensaver-theme-colors/) | patch (omarchy-screensaver) | Screensaver effects in the theme's colours | no |
 | [lock-screen-toggle](tools/lock-screen-toggle/) | own | Turn automatic locking off and on from the System menu | no |
 | [run-appimage](tools/run-appimage/) | own | Double-click an AppImage to run it | no |
 | [reapply-plugin-customizations](tools/reapply-plugin-customizations/) | own | After an update, rebuild the clones and apply their patches again | no |
 | [hdmi-capture](tools/hdmi-capture/) | own (own repo) | Desktop glue for the HDMI Capture app | no |
+
+### Hardware (`hardware/`)
+
+Fixes for one laptop model. Don't install them on other hardware.
+
+**[GPD Pocket 4](hardware/gpd-pocket-4/)** (AMD, panel turned 270°):
+
+| Folder | Kind | What it does | Root |
+|---|---|---|---|
+| [gpd-pinch-zoom](hardware/gpd-pocket-4/gpd-pinch-zoom/) | own | Touchscreen: pinch zooms terminals; swipe and tap for Claude Code | yes |
+| [gpd-touchpad-scroll](hardware/gpd-pocket-4/gpd-touchpad-scroll/) | own | Fixes the GPD touchpad's backwards scroll | yes |
+| [gpd-fan-boost](hardware/gpd-pocket-4/gpd-fan-boost/) | own | Faster fan when the CPU is hot | yes |
+| [gpd-fingerprint](hardware/gpd-pocket-4/gpd-fingerprint/) | own + edited PKGBUILD | FocalTech reader: driver, no autosuspend, fix after hibernation | yes |
+| [gpd-boot](hardware/gpd-pocket-4/gpd-boot/) | own | Boot screen and LUKS prompt the right way up | yes |
+
+**[Google Pixelbook Go](hardware/pixelbook-go/)** (Intel, board Atlas): how to install Omarchy without a glitched
+screen. Ventoy files to boot the installer with `nomodeset`, kernel options for `i915`, the LTS kernel, the boot
+splash fix and a checklist of what works. Was the separate repo `omarchy-pixelbook-go`; its history is kept here.
 
 ### Themes and config
 
@@ -75,6 +90,6 @@ pull request. [`sync/sources.tsv`](sync/sources.tsv) says where each item comes 
 
 ## Warning
 
-These are made for one machine (GPD Pocket 4, AMD, Omarchy 4.6). The `tools/gpd-*` services grab input devices
+These are made for one machine (GPD Pocket 4, AMD, Omarchy 4.6). The `hardware/gpd-pocket-4/` services grab input devices
 and control the fan: read them before you install them on other hardware. Clones of Omarchy built-ins don't
 get Omarchy's fixes; see each folder's notes.

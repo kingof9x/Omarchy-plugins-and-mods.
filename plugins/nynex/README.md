@@ -12,8 +12,8 @@ and motion sliders, per-image looks and transitions.
 ## Install
 
 ```bash
-git clone https://github.com/kingof9x/omarchy-pixelbook-go
-cd omarchy-pixelbook-go/nynex
+git clone https://github.com/kingof9x/Omarchy-plugins-and-mods. omarchy-plugins-and-mods
+cd omarchy-plugins-and-mods/plugins/nynex
 ./install.sh               # or ./install.sh --wallpaper to also start the live wallpaper at login
 ```
 

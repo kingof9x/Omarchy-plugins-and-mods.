@@ -179,9 +179,11 @@ def find_new(entries):
                 add("gitdiff", f"plugins/{p.name}/local.patch", p)
         elif (p / "manifest.json").exists():
             add("dir", f"plugins/{p.name}", p)
+    # 2026-12-10, Claude Code session, asked by kingof9x: put new GPD Pocket 4 files in
+    # hardware/gpd-pocket-4/, not tools/. Why: the repo keeps fixes for one laptop model in hardware/.
     for f in sorted(Path("/etc/gpd-pocket4").glob("*")):
         if f.is_file():
-            add("file", f"tools/{f.stem}/{f.name}", f)
+            add("file", f"hardware/gpd-pocket-4/gpd-{f.stem}/{f.name}", f)
     for f in sorted((HOME / ".config/omarchy/hooks").glob("*.d/*")):
         if f.is_file() and not f.name.endswith(".sample"):
             add("file", f"tools/{f.name}/{f.name}", f)

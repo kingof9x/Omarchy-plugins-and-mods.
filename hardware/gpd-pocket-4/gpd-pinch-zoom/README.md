@@ -26,9 +26,9 @@ pkexec bash install.sh "<commit message>"
 
 ## Works with
 
-- Reads the touchscreen's turn from [kingof9x.tomb-stone](../../plugins/kingof9x.tomb-stone/)
+- Reads the touchscreen's turn from [kingof9x.tomb-stone](../../../plugins/kingof9x.tomb-stone/)
   (`~/.local/state/kingof9x.tomb-stone/touch-transform`) at the start of each touch.
-- [claude-terminal-touch](../../claude-code/claude-terminal-touch/) also zooms the terminal (Ctrl+=). Both send the
+- [claude-terminal-touch](../../../claude-code/claude-terminal-touch/) also zooms the terminal (Ctrl+=). Both send the
   same keys, so they add up.
 
-See [INTERACTIONS.md](../../INTERACTIONS.md#2-screen-rotation-and-touch).
+See [INTERACTIONS.md](../../../INTERACTIONS.md#2-screen-rotation-and-touch).

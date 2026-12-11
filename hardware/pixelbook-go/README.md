@@ -34,7 +34,7 @@ Out of the box, Omarchy (and most other distros) boots to a glitched screen on t
 | Hibernate | ✅ | Omarchy sets this up (`resume=` is on the kernel command line) |
 | External display (USB-C) | ⬜ | |
 | Battery reporting / charging | ✅ | |
-| nynex screensaver + live wallpaper | ⬜ | Installer in [`nynex/`](nynex/), see [Extras](#extras-nynex-screensaver-and-live-wallpaper) |
+| nynex screensaver + live wallpaper | ⬜ | Installer in [`plugins/nynex/`](../../plugins/nynex/), see [Extras](#extras-nynex-screensaver-and-live-wallpaper) |
 
 ---
 
@@ -211,15 +211,15 @@ Status: not working yet. See the checklist above.
 
 ## Extras: nynex screensaver and live wallpaper
 
-[`nynex/`](nynex/) installs [nynex](https://github.com/kingof9x/nynex-screensaver), animated
+[`plugins/nynex/`](../../plugins/nynex/) installs [nynex](https://github.com/kingof9x/nynex-screensaver), animated
 pixel-art / ASCII landscapes made from your own photos, as Omarchy's idle screensaver and as a live
 wallpaper:
 
 ```bash
-cd nynex && ./install.sh
+cd plugins/nynex && ./install.sh
 ```
 
-See [nynex/README.md](nynex/README.md) for how it hooks into Omarchy and how to undo it.
+See [plugins/nynex/README.md](../../plugins/nynex/README.md) for how it hooks into Omarchy and how to undo it.
 
 ---
 

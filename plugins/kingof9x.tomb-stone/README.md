@@ -20,7 +20,7 @@ A touch dock at the top edge of the screen, for a tablet-style laptop (GPD Pocke
 The `touch-transform` file is read by two other things. If you change its path or format, change them too:
 
 - [config/hyprland/input.lua](../../config/hyprland/input.lua): keeps the touchscreen turned after a Hyprland reload.
-- [tools/gpd-pinch-zoom](../../tools/gpd-pinch-zoom/): maps finger positions to the screen.
+- [gpd-pinch-zoom](../../hardware/gpd-pocket-4/gpd-pinch-zoom/): maps finger positions to the screen.
 
 See [INTERACTIONS.md](../../INTERACTIONS.md#2-screen-rotation-and-touch).
 
