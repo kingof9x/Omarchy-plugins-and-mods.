@@ -1,0 +1,3 @@
+#!/bin/bash
+# Default shell for panes in the Hackers herdr session.
+exec bash --rcfile "$HOME/.config/hackers-desktop/bashrc" -i

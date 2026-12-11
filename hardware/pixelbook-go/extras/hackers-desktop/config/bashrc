@@ -1,0 +1,5 @@
+# Shell rc for panes in the Hackers desktop: your normal bash setup,
+# plus the Gibson prompt.
+[ -f ~/.bashrc ] && source ~/.bashrc
+export STARSHIP_CONFIG="$HOME/.config/hackers-desktop/starship.toml"
+command -v starship >/dev/null && eval "$(starship init bash)"

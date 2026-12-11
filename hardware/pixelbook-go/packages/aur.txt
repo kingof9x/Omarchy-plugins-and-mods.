@@ -1,0 +1,15 @@
+animfetch-bin
+antigravity-ide
+bottles
+cxxmatrix-git
+enpass-bin
+gimp-appimage
+github-desktop
+herdr-app-desktop-bin
+hollywood
+librewolf-hellfire-bin
+ndi-sdk
+pipes-rs
+tilix
+umu-launcher-git
+yt-dlp-gui

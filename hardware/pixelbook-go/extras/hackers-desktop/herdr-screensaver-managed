@@ -1,0 +1,33 @@
+#!/bin/bash
+# Runs the Herdr screensaver engine inside a Screensaver Manager screensaver window.
+#
+# Screensaver Manager starts custom screensavers with stdin on /dev/null, but
+# Herdr's engine needs the terminal as stdin to read keys and mouse moves, so
+# it is given /dev/tty. When the engine exits (a key or mouse move), the
+# screensaver windows are closed, as the manager would otherwise restart it.
+#
+# The manager opens its terminal at font size 18, much larger than the desktop.
+# Before Herdr starts, the window is switched to the desktop terminal's font
+# size (or HERDR_FONT_SIZE, if set) so the screensaver matches the desktop's
+# text scaling.
+
+ENGINE="$HOME/.config/omarchy/plugins/io.github.minyona.herdr-screensaver/terminal/bin/herdr-screensaver"
+
+font_size=${HERDR_FONT_SIZE:-}
+if [[ -z $font_size ]]; then
+  font_size=$(sed -n 's/^[[:space:]]*size[[:space:]]*=[[:space:]]*\([0-9.]*\).*/\1/p' "$HOME/.config/alacritty/alacritty.toml" 2>/dev/null | head -n 1)
+fi
+[[ $font_size =~ ^[0-9]+(\.[0-9]+)?$ ]] || font_size=7
+
+if [[ -n ${ALACRITTY_WINDOW_ID:-} ]]; then
+  before=$(stty size </dev/tty 2>/dev/null)
+  alacritty msg config "font.size=$font_size" >/dev/null 2>&1
+  # Wait (up to 1 s) for the terminal to resize, so Herdr measures the new grid.
+  for _ in {1..50}; do
+    [[ $(stty size </dev/tty 2>/dev/null) != "$before" ]] && break
+    sleep 0.02
+  done
+fi
+
+"$ENGINE" --theme omarchy </dev/tty
+pkill -f '[o]rg.omarchy.screensaver'

@@ -20,3 +20,17 @@ After editing Hyprland files: `hyprctl reload && hyprctl configerrors` (must pri
 
 Also set on this machine during the performance work (2026-11-06): window/bar opacity to opaque and
 animations off, because blur at 4K on the UHD 615 cost a lot of GPU time.
+
+## Added 2026-12-11 (for a full rebuild)
+
+| File | Goes to | What it is |
+|---|---|---|
+| `keyd/default.conf` | `/etc/keyd/default.conf` (root) | Shift+Backspace = Delete (the keyboard has no Delete key). Then `sudo systemctl enable --now keyd` |
+| `bash/bashrc`, `bash/bash_profile` | `~/.bashrc`, `~/.bash_profile` | Omarchy's default plus `alias hx=helix`, VTE cwd reporting for Tilix, and Bun on `PATH` |
+| `omarchy/shell.json` | `~/.config/omarchy/shell.json` | Enabled/disabled plugins, bar layout, dock pins, idle timers. Restore **after** installing the plugins |
+| `omarchy/shell.toml` | `~/.config/omarchy/shell.toml` | Shell font size 9 |
+| `omarchy/omarchy-menu.jsonc` | `~/.config/omarchy/extensions/omarchy-menu.jsonc` | Menu additions: Plugin Library, Screensaver Manager, LED Software, Tilix/Terminator/Hackers as default-terminal choices |
+| `omarchy/screensaver-manager.json` | `~/.config/omarchy/screensaver-manager.json` | Screensaver Manager settings and custom screensavers (see `../extras/`) |
+| `omarchy/branding/*.txt` | `~/.config/omarchy/branding/` | ASCII art for About and the screensaver (`about.txt` is the NYNEX floppy logo) |
+| `mise/config.toml` | `~/.config/mise/config.toml` | Adds the Gemini CLI; then `mise install` |
+| `applications/*.desktop` | `~/.local/share/applications/` | Custom launchers: Blanc, Hackers (Gibson), music (youtube-music-cli), Task Manager (bpytop), Claude Code, and two web apps (Plugin Library, screensaver text art generator). `claude-code.desktop` has the home path written out; change it for another user |

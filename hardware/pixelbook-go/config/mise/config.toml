@@ -1,0 +1,5 @@
+
+[settings.upgrade]
+
+[tools]
+gemini = { version = "latest", allow_builds = ["@github/keytar", "node-pty"] }

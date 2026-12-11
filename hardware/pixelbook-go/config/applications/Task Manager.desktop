@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Name=Task Manager
+Comment=Task Manager
+Exec=xdg-terminal-exec --app-id=TUI.float -e bpytop
+Terminal=false
+Type=Application
+Icon=task-manager
+StartupNotify=true

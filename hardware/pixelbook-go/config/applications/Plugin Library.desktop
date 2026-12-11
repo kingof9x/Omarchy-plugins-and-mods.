@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Name=Plugin Library
+Comment=Plugin Library
+Exec=omarchy-launch-webapp "https://plugins.omarchy.org/"
+StartupWMClass=chrome-plugins.omarchy.org__-Default
+Terminal=false
+Type=Application
+Icon=plugin-library
+StartupNotify=true

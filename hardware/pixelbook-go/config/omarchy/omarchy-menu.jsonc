@@ -1,0 +1,61 @@
+{
+  // Extend the Quickshell Omarchy menu with JSONC.
+  //
+  // IDs are object keys. The parent is inferred from the dotted id, so
+  // "personal.notes" appears under "personal", and "personal" appears on the
+  // root menu. Reuse an existing id to override/extend it.
+  //
+  // Fields:
+  //   icon        Nerd Font glyph shown in the icon column.
+  //   label       Visible row title.
+  //   action      Shell command to run. If omitted, the row is a submenu.
+  //   target      Existing submenu id to open. Use for links/aliases.
+  //   provider    Runtime provider function/command returning JSON rows.
+  //   aliases     alternate `omarchy menu summon <name>` routes; also searchable.
+  //   description Optional subtitle and extra search text.
+  //   when        Shell condition; hide row when it fails.
+  //   checked     Shell condition; append ✓ when it succeeds.
+  //
+  // Examples:
+  // "personal": {"icon":"","label":"Personal"},
+  // "personal.notes": {"icon":"󰎞","label":"Notes","action":"omarchy-launch-editor ~/notes"},
+  // "personal.files": {"icon":"","label":"Files","action":"uwsm-app -- nautilus ~/Documents"},
+  //
+  // Only use provider when a provider_name function or command named "name"
+  // returns JSON rows. Static submenus only need dotted ids.
+  //
+  // Example: replace the default About action by reusing the same id. Existing
+  // fields are kept unless overridden.
+  // "about": {"icon":"","label":"About","action":"omarchy-launch-or-focus-tui \"zsh -c 'fastfetch; read -k 1'\""},
+  "setup.plugin.library": {"icon":"󰂺","label":"Plugin Library","description":"Browse plugins at plugins.omarchy.org","action":"omarchy-launch-webapp \"https://plugins.omarchy.org/\""},
+  // >>> screensaver-manager (added by the Screensaver Manager plugin; remove with: screensaver-manager menu remove)
+  "appearance.branding.screensaver.manager": {"icon":"󱄄","label":"Screensaver Manager","action":"$HOME/.config/omarchy/plugins/io.github.whiskeytangofussell.screensavermanager/bin/screensaver-manager panel"},
+  "system.screensaver": {"icon":"󱄄","label":"Screensaver","action":"$HOME/.config/omarchy/plugins/io.github.whiskeytangofussell.screensavermanager/bin/screensaver-manager launch"},
+  // <<< screensaver-manager
+  // LED Software
+  "led": {"icon":"󰕮","label":"LED Software","description":"LED processor and wall tools"},
+  "led.tessera": {"icon":"󰍹","label":"Tessera Remote","description":"Brompton Tessera Remote 3.5.2 (Windows, via Bottles)","action":"uwsm-app -- tessera-remote.desktop"},
+  "led.novalct": {"icon":"󰍹","label":"NovaLCT","description":"NovaStar NovaLCT 5.9.2 (Windows, via Bottles)","action":"uwsm-app -- novalct.desktop"},
+// Additional Default Terminals
+    "setup.default.terminal.tilix": {
+      "icon": "",
+      "label": "Tilix",
+      "checked": "[[ \"$(omarchy-default-terminal)\" == \"com.gexperts.Tilix.desktop\" ]]",
+      "action": "printf '# Terminal emulator preference order for xdg-terminal-exec\\n# The first found and valid terminal will be used\\ncom.gexperts.Tilix.desktop\\n' > ~/.config/xdg-terminals.list && omarchy-notification-send
+      -g  \"$(omarchy-i18n default.terminalSet 'Tilix')\""
+    },
+    "setup.default.terminal.terminator": {
+      "icon": "",
+      "label": "Terminator",
+      "checked": "[[ \"$(omarchy-default-terminal)\" == \"terminator.desktop\" ]]",
+      "action": "printf '# Terminal emulator preference order for xdg-terminal-exec\\n# The first found and valid terminal will be used\\nterminator.desktop\\n' > ~/.config/xdg-terminals.list && omarchy-notification-send -g 
+      \"$(omarchy-i18n default.terminalSet 'Terminator')\""
+    },
+    "setup.default.terminal.hackers": {
+      "icon": "",
+      "label": "Hackers (Gibson)",
+      "checked": "[[ \"$(omarchy-default-terminal)\" == \"hackers-desktop.desktop\" ]]",
+      "action": "printf '# Terminal emulator preference order for xdg-terminal-exec\\n# The first found and valid terminal will be used\\nhackers-desktop.desktop\\n' > ~/.config/xdg-terminals.list && omarchy-notification-send -g 
+      \"$(omarchy-i18n default.terminalSet 'Hackers (Gibson)')\""
+    },
+}

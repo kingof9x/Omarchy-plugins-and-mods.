@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "selected": "omarchy-theme",
+  "disabledEffects": [],
+  "frameRate": 30,
+  "dismissOnMouse": true,
+  "lockOnDismiss": false,
+  "custom": [
+    {
+      "id": "herdr",
+      "name": "Herdr",
+      "command": "$HOME/.local/bin/herdr-screensaver-managed"
+    },
+    {
+      "id": "tux-ascii-landscape",
+      "name": "Tux ASCII Landscape (Omarchy Theme)",
+      "command": "exec $HOME/.local/bin/tux-landscape-screensaver --theme omarchy --fps 30",
+      "fontSize": 4
+    },
+    {
+      "id": "tux-ascii-landscape-video",
+      "name": "Tux ASCII Landscape (YouTube Paper Style)",
+      "command": "exec $HOME/.local/bin/tux-landscape-screensaver --theme video --fps 30",
+      "fontSize": 4
+    }
+  ]
+}

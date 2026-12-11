@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Hackers (Gibson)
+Comment=HACK THE PLANET: Hackers-themed herdr desktop
+Exec=/home/kingof9x/.local/bin/hackers-desktop
+Icon=utilities-terminal
+Terminal=false
+Categories=System;TerminalEmulator;

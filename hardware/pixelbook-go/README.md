@@ -261,3 +261,13 @@ with Bottles) are in [tools/wine-led-software](../../tools/wine-led-software/), 
 
 **Firmware** (for the TODO under *Hardware*): `MrChromebox-2609.3` (read from `/sys/class/dmi/id/bios_version`
 on 2026-12-11).
+
+---
+
+## Rebuilding this laptop from scratch
+
+Added 2026-12-11. To reinstall and get the laptop back to how it is today, follow **[REBUILD.md](REBUILD.md)**: a
+step-by-step runbook (written so Claude Code can follow it too). It starts with the install steps above, then
+adds the software list in **[PACKAGES.md](PACKAGES.md)** (every package and tool installed after Omarchy, with
+`packages/pacman.txt` and `packages/aur.txt` for one-line installs), the customizations, plugins and the
+Wine LED apps.

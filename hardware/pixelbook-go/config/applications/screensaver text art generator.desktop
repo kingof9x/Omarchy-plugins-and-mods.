@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Name=screensaver text art generator
+Comment=screensaver text art generator
+Exec=omarchy-launch-webapp "https://taag.fun/"
+StartupWMClass=chrome-taag.fun__-Default
+Terminal=false
+Type=Application
+Icon=screensaver-text-art-generator
+StartupNotify=true

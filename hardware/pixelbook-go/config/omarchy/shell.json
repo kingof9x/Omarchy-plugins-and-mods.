@@ -1,0 +1,148 @@
+{
+  "bar": {
+    "background": "opaque",
+    "layout": {
+      "center": [
+        {
+          "format": "ddd d MMM h:mm AP",
+          "formatAlt": "d MMMM 'W'ww yyyy",
+          "id": "omarchy.clock",
+          "verticalFormat": "HH\n—\nmm"
+        }
+      ],
+      "centerBegin": [
+        {
+          "id": "omarchy.indicators"
+        }
+      ],
+      "centerEnd": [
+        {
+          "cities": [
+            {
+              "name": "Los Angeles",
+              "zone": "America/Los_Angeles"
+            },
+            {
+              "name": "New York",
+              "zone": "America/New_York"
+            },
+            {
+              "name": "London",
+              "zone": "Europe/London"
+            },
+            {
+              "name": "Dubai",
+              "zone": "Asia/Dubai"
+            },
+            {
+              "name": "Tokyo",
+              "zone": "Asia/Tokyo"
+            }
+          ],
+          "id": "omarchy.elsewhen"
+        },
+        {
+          "id": "omarchy.weather"
+        },
+        {
+          "id": "omarchy.system-update"
+        }
+      ],
+      "left": [
+        {
+          "id": "omarchy.menu"
+        },
+        {
+          "id": "omarchy.workspaces"
+        },
+        {
+          "id": "workspace-gesture-switcher"
+        }
+      ],
+      "right": [
+        {
+          "id": "omarchy.tray"
+        },
+        {
+          "id": "io.github.rodrigogbhs.omaopacity"
+        },
+        {
+          "id": "io.github.thisisgm.flea-shelf"
+        },
+        {
+          "id": "io.github.juancasanueva.plugin-manager",
+          "openAs": "window"
+        },
+        {
+          "id": "omarchy.keyboard-layout"
+        },
+        {
+          "id": "omarchy.agents"
+        },
+        {
+          "id": "omarchy.bluetooth"
+        },
+        {
+          "id": "omarchy.audio"
+        },
+        {
+          "id": "omarchy.monitor"
+        },
+        {
+          "id": "omarchy.network"
+        },
+        {
+          "id": "omarchy.power",
+          "showPercentage": true
+        }
+      ],
+      "tray": []
+    },
+    "position": "top"
+  },
+  "cloneSourceRestores": [
+    "kingof9x.dock"
+  ],
+  "disabledPlugins": [
+    "omarchy.dock",
+    "io.github.hominluo.ostat-menus",
+    "io.github.mtolhuys.disk-lens",
+    "nejcc.disk-reclaim"
+  ],
+  "dock": {
+    "pinned": [
+      "Task Manager",
+      "librewolf-hellfire",
+      "chromium",
+      "herdr-app",
+      "com.mitchellh.ghostty",
+      "terminator",
+      "com.gexperts.Tilix",
+      "foot",
+      "Alacritty",
+      "kitty",
+      "com.thisisgm.flea",
+      "org.gnome.Nautilus",
+      "antigravity-ide",
+      "com.anthropic.Claude",
+      "claude-code",
+      "tilesmith",
+      "tessera-remote",
+      "novalct"
+    ],
+    "position": "bottom"
+  },
+  "idle": {
+    "lock": 300,
+    "screensaver": 150
+  },
+  "plugins": [
+    {
+      "id": "kingof9x.dock"
+    },
+    {
+      "id": "erasmus.birdseye"
+    }
+  ],
+  "version": 1
+}
