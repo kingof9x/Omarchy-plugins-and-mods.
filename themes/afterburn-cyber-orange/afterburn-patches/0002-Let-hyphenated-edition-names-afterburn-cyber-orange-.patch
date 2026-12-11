@@ -22,6 +22,3 @@ index a5563fe..4fa64f5 100644
    for f in "$HOME/.config/omarchy/themes/$name/edition.conf" \
             "$HOME/.local/state/omarchy/current/theme/edition.conf" \
             "$HOME/.config/omarchy/themes/afterburn/.editions/${name#afterburn-}/edition.conf"; do
--- 
-2.56.1
-

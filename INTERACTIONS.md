@@ -64,7 +64,7 @@ flowchart LR
 
 **Pieces:** [claude-terminal-touch](claude-code/claude-terminal-touch/),
 [Claude Critter patch](plugins/airtzro.claude-critter/), [Claude Pulse patch](plugins/io.github.iammhador.claude-pulse/),
-[kingof9x.claude-waiting](plugins/kingof9x.claude-waiting/), [gpd-pinch-zoom](tools/gpd-pinch-zoom/),
+[kingof9x.claude-waiting](plugins/kingof9x.claude-waiting/), [gpd-pinch-zoom](hardware/gpd-pocket-4/gpd-pinch-zoom/),
 [kingof9x.dictate](plugins/kingof9x.dictate/).
 
 - claude-terminal-touch shows a card for each question. When a card is hidden (tap outside, another window has
@@ -85,7 +85,7 @@ flowchart LR
 ## 2. Screen rotation and touch
 
 **Pieces:** [kingof9x.tomb-stone](plugins/kingof9x.tomb-stone/), [config/hyprland/input.lua](config/hyprland/input.lua),
-[gpd-pinch-zoom](tools/gpd-pinch-zoom/), [gpd-touchpad-scroll](tools/gpd-touchpad-scroll/), [gpd-boot](tools/gpd-boot/).
+[gpd-pinch-zoom](hardware/gpd-pocket-4/gpd-pinch-zoom/), [gpd-touchpad-scroll](hardware/gpd-pocket-4/gpd-touchpad-scroll/), [gpd-boot](hardware/gpd-pocket-4/gpd-boot/).
 
 - **Shared file:** `~/.local/state/kingof9x.tomb-stone/touch-transform` (one number, 0-3).
   - Written by the touch dock's rotate buttons (`helpers/rotate.sh`).
@@ -125,7 +125,7 @@ flowchart LR
 ## 5. Lock screen, sleep and the fingerprint reader
 
 **Pieces:** [lock-screen-toggle](tools/lock-screen-toggle/), [config/shell/omarchy-menu.jsonc](config/shell/omarchy-menu.jsonc),
-[gpd-fingerprint](tools/gpd-fingerprint/), [gpd-fan-boost](tools/gpd-fan-boost/), the Afterburn theme.
+[gpd-fingerprint](hardware/gpd-pocket-4/gpd-fingerprint/), [gpd-fan-boost](hardware/gpd-pocket-4/gpd-fan-boost/), the Afterburn theme.
 
 - The toggle writes `idle.lock` in `~/.config/omarchy/shell.json`, a file the shell also rewrites from bar settings.
 - It controls `omarchy-sleep-lock.service`, the lock before sleep. The menu rows show by the flag

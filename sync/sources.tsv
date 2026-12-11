@@ -1,0 +1,96 @@
+# Where each item in this repo comes from on the machine.
+# 2026-12-10, Claude Code session, asked by kingof9x: the Change History "GitHub" tab reads this file.
+# It copies each source to its place in the repo, finds new items, and opens a pull request.
+#
+# Columns are separated by one TAB. "~" is the home folder.
+#   dir       repo-folder   source-folder        copy the folder; repo-only README.md files are kept
+#   file      repo-file     source-file          copy one file
+#   gitfiles  repo-folder   source-git-repo      copy the files git tracks, plus new files it does not ignore
+#   gitdiff   repo-file     source-git-repo      save the uncommitted changes of a third-party clone as a patch
+#   commits   repo-folder   source-git-repo  A..B   save the commits A..B as patch files (git format-patch)
+#   ignore    -             source-path          never offer this path as a new item
+#
+# New items found on the machine are added to the end of this file by the sync.
+#
+# Not synced from this machine (kept only in the repo): hardware/pixelbook-go/ and plugins/nynex/.
+# 2026-12-10, Claude Code session, asked by kingof9x: they came from the omarchy-pixelbook-go repo.
+
+# Plugins
+dir	plugins/kingof9x.claude-waiting	~/.config/omarchy/plugins/kingof9x.claude-waiting
+dir	plugins/kingof9x.dictate	~/.config/omarchy/plugins/kingof9x.dictate
+dir	plugins/kingof9x.git-history	~/.config/omarchy/plugins/kingof9x.git-history
+dir	plugins/kingof9x.monitor	~/.config/omarchy/plugins/kingof9x.monitor
+dir	plugins/kingof9x.notifications	~/.config/omarchy/plugins/kingof9x.notifications
+dir	plugins/kingof9x.omawin	~/.config/omarchy/plugins/kingof9x.omawin
+dir	plugins/kingof9x.power	~/.config/omarchy/plugins/kingof9x.power
+dir	plugins/kingof9x.tomb-stone	~/.config/omarchy/plugins/kingof9x.tomb-stone
+dir	plugins/kingof9x.weather	~/.config/omarchy/plugins/kingof9x.weather
+file	plugins/airtzro.claude-critter/local.patch	~/.config/omarchy/plugin-patches/airtzro.claude-critter.patch
+file	plugins/io.github.iammhador.claude-pulse/local.patch	~/.config/omarchy/plugin-patches/io.github.iammhador.claude-pulse.patch
+ignore	-	~/.config/omarchy/plugins/airtzro.claude-critter
+ignore	-	~/.config/omarchy/plugins/io.github.iammhador.claude-pulse
+ignore	-	~/.config/omarchy/plugins/afterburn.lock
+ignore	-	~/.config/omarchy/plugins/superwhisper-panel
+
+# Claude Code
+gitfiles	claude-code/claude-terminal-touch	~/Work/claude-terminal-touch
+
+# GPD Pocket 4 (hardware/gpd-pocket-4/) and tools
+file	hardware/gpd-pocket-4/gpd-touchpad-scroll/touchpad-scroll-fix.py	/etc/gpd-pocket4/touchpad-scroll-fix.py
+file	hardware/gpd-pocket-4/gpd-touchpad-scroll/gpd-touchpad-scroll.service	/etc/systemd/system/gpd-touchpad-scroll.service
+file	hardware/gpd-pocket-4/gpd-fan-boost/fan-boost.py	/etc/gpd-pocket4/fan-boost.py
+file	hardware/gpd-pocket-4/gpd-fan-boost/gpd-fan-boost.service	/etc/systemd/system/gpd-fan-boost.service
+file	hardware/gpd-pocket-4/gpd-fan-boost/gpd-fan-boost-resume.service	/etc/systemd/system/gpd-fan-boost-resume.service
+file	hardware/gpd-pocket-4/gpd-fingerprint/fingerprint-reset.sh	/etc/gpd-pocket4/fingerprint-reset.sh
+file	hardware/gpd-pocket-4/gpd-fingerprint/fingerprint-sleep-hook	/etc/gpd-pocket4/fingerprint-sleep-hook
+file	hardware/gpd-pocket-4/gpd-fingerprint/61-focaltech-no-autosuspend.rules	/etc/udev/rules.d/61-focaltech-no-autosuspend.rules
+file	hardware/gpd-pocket-4/gpd-fingerprint/libfprint-ft9201-pkgbuild/PKGBUILD	~/.local/share/pkg-backup/libfprint-ft9201/PKGBUILD
+file	hardware/gpd-pocket-4/gpd-pinch-zoom/pinch-zoom.py	~/Work/gpd-pinch-zoom/pinch-zoom.py
+file	hardware/gpd-pocket-4/gpd-pinch-zoom/gpd-pinch-zoom.service	~/Work/gpd-pinch-zoom/gpd-pinch-zoom.service
+file	hardware/gpd-pocket-4/gpd-pinch-zoom/install.sh	~/Work/gpd-pinch-zoom/install.sh
+ignore	-	/etc/gpd-pocket4/pinch-zoom.py
+file	tools/power-saver/power-profile-tweaks.sh	/etc/gpd-pocket4/power-profile-tweaks.sh
+file	tools/power-saver/power-profile-tweaks.service	/etc/systemd/system/power-profile-tweaks.service
+file	tools/power-saver/power-saver-look.py	~/.config/hypr/power-saver-look.py
+file	hardware/gpd-pocket-4/gpd-boot/gpd-pocket4-panel.conf	/etc/cmdline.d/gpd-pocket4-panel.conf
+file	tools/lock-screen-toggle/omarchy-lock-screen-toggle	~/.local/bin/omarchy-lock-screen-toggle
+file	tools/lock-screen-toggle/kingof9x-lock-toggle.conf	~/.config/systemd/user/omarchy-sleep-lock.service.d/kingof9x-lock-toggle.conf
+file	tools/run-appimage/run-appimage	~/.local/bin/run-appimage
+file	tools/run-appimage/run-appimage.desktop	~/.local/share/applications/run-appimage.desktop
+file	tools/reapply-plugin-customizations/20-reapply-plugin-customizations	~/.config/omarchy/hooks/post-update.d/20-reapply-plugin-customizations
+file	tools/hdmi-capture/60-hdmi-capture-icon	~/.config/omarchy/hooks/theme-set.d/60-hdmi-capture-icon
+commits	tools/screensaver-theme-colors	~/Work/omarchy-screensaver	main..theme-colors
+ignore	-	~/.config/omarchy/hooks/theme-set.d/10-owe-sync
+ignore	-	~/.config/omarchy/hooks/theme-set.d/50-afterburn-extras
+ignore	-	~/.local/bin/cursor-fx
+ignore	-	~/.local/bin/hermes
+ignore	-	~/.local/bin/hermes-acp
+ignore	-	~/.local/bin/hermes-agent
+
+# Config
+file	config/hyprland/bindings.lua	~/.config/hypr/bindings.lua
+file	config/hyprland/looknfeel.lua	~/.config/hypr/looknfeel.lua
+file	config/hyprland/hyprland.lua	~/.config/hypr/hyprland.lua
+file	config/hyprland/monitors.lua	~/.config/hypr/monitors.lua
+file	config/hyprland/input.lua	~/.config/hypr/input.lua
+file	config/hyprland/autostart.lua	~/.config/hypr/autostart.lua
+file	config/shell/shell.toml	~/.config/omarchy/shell.toml
+file	config/shell/omarchy-menu.jsonc	~/.config/omarchy/extensions/omarchy-menu.jsonc
+file	config/fonts/60-opendyslexic.conf	~/.config/fontconfig/conf.d/60-opendyslexic.conf
+
+# Themes
+dir	themes/afterburn-cyber-orange	~/.config/omarchy/themes/afterburn-cyber-orange
+file	themes/afterburn-cyber-orange/cursor-effect/cyber-orange.conf	~/.config/ghostty/cursor-effects/cyber-orange.conf
+file	themes/afterburn-cyber-orange/cursor-effect/cyber-orange-cursor.glsl	~/.config/ghostty/shaders/cyber-orange-cursor.glsl
+commits	themes/afterburn-cyber-orange/afterburn-patches	~/.config/omarchy/themes/afterburn	1be4011..HEAD
+ignore	-	~/.config/omarchy/themes/afterburn
+ignore	-	~/.config/omarchy/themes/afterburn-cyber
+ignore	-	~/.config/omarchy/themes/afterburn-lite
+ignore	-	~/.config/omarchy/themes/afterburn-overdrive
+ignore	-	~/.config/omarchy/themes/afterburn-phantom
+ignore	-	~/.config/omarchy/themes/afterburn-redline
+ignore	-	~/.config/omarchy/themes/afterburn-voltage
+
+# Work folders that are not plugins or tools
+ignore	-	~/Work/tries
+ignore	-	~/Work/omarchy-plugins-and-mods
