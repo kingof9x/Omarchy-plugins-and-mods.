@@ -1,0 +1,13 @@
+{
+  "title": "Opacidade",
+  "tooltip": "Opacidade: %1",
+  "state.opaque": "Opaco",
+  "state.transparent": "%1% · transparente",
+  "state.mixed": "Ativa %1% · inativas %2%",
+  "switch.makeOpaque": "Deixar opaco",
+  "switch.restore": "Restaurar transparência",
+  "row.active": "JANELA ATIVA",
+  "row.inactive": "JANELAS INATIVAS",
+  "presets": "PREDEFINIÇÕES",
+  "hint": "Rodinha no ícone ajusta as duas · clique direito alterna 100%"
+}

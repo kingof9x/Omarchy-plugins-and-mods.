@@ -1,0 +1,129 @@
+diff --git a/Dock.qml b/Dock.qml
+index 949156a..3db11b4 100644
+--- a/Dock.qml
++++ b/Dock.qml
+@@ -3,6 +3,7 @@ import Quickshell
+ import Quickshell.Hyprland
+ import Quickshell.Io
+ import qs.Commons
++import qs.services as Services
+ import "DockModel.js" as DockModel
+ 
+ // An app dock that shows on floating workspaces. A floating workspace has no
+@@ -14,9 +15,28 @@ Item {
+   property var shell: null
+   property var manifest: null
+ 
+-  readonly property var appLibrary: shell ? shell.appLibrary : null
+-  readonly property var dockConfig: shell && shell.shellConfig && shell.shellConfig.dock ? shell.shellConfig.dock : ({})
+-  readonly property var defaultDockConfig: shell && shell.defaultsConfig && shell.defaultsConfig.dock ? shell.defaultsConfig.dock : ({})
++  // Customized: the scoped shell a clone gets has no appLibrary, so the dock
++  // keeps its own copy of the shell's app library for launching pinned apps
++  // and filling the app grid.
++  Services.AppLibrary { id: localAppLibrary }
++  readonly property var appLibrary: shell && shell.appLibrary ? shell.appLibrary : localAppLibrary
++  // Customized: a cloned plugin gets a scoped shell without shellConfig, so the
++  // dock settings (pins, position, auto-hide) are read straight from the config
++  // files instead, and re-read whenever `omarchy dock ...` rewrites them.
++  property var fileDockConfig: ({})
++  property var fileDefaultDockConfig: ({})
++  FileView {
++    path: Quickshell.env("HOME") + "/.config/omarchy/shell.json"
++    watchChanges: true
++    onFileChanged: reload()
++    onLoaded: { try { root.fileDockConfig = JSON.parse(text()).dock || ({}) } catch (e) {} }
++  }
++  FileView {
++    path: (Quickshell.env("OMARCHY_PATH") || "/usr/share/omarchy") + "/config/omarchy/shell.json"
++    onLoaded: { try { root.fileDefaultDockConfig = JSON.parse(text()).dock || ({}) } catch (e) {} }
++  }
++  readonly property var dockConfig: shell && shell.shellConfig && shell.shellConfig.dock ? shell.shellConfig.dock : fileDockConfig
++  readonly property var defaultDockConfig: shell && shell.defaultsConfig && shell.defaultsConfig.dock ? shell.defaultsConfig.dock : fileDefaultDockConfig
+   readonly property string position: DockModel.normalizePosition(dockConfig.position)
+   readonly property bool vertical: DockModel.isVertical(position)
+   readonly property bool autohide: dockConfig.autohide === true
+@@ -341,6 +361,12 @@ Item {
+         Hyprland.refreshWorkspaces()
+         Hyprland.refreshToplevels()
+       }
++      // Customized: track special workspaces (the screensaver opens on one)
++      // so the dock hides under a fullscreen window there.
++      else if (name === "activespecial" || name === "openwindow" || name === "closewindow") {
++        Hyprland.refreshMonitors()
++        Hyprland.refreshToplevels()
++      }
+     }
+   }
+ 
+diff --git a/DockWindow.qml b/DockWindow.qml
+index 855f82c..3242ed0 100644
+--- a/DockWindow.qml
++++ b/DockWindow.qml
+@@ -26,18 +26,27 @@ PanelWindow {
+   readonly property int workspaceId: workspace ? workspace.id : -1
+   // The most fullscreen window on the workspace, as Hyprland counts it: 1 is
+   // maximized, and 2 or 3 fullscreen.
++  // Customized: a special workspace shown on this monitor (the screensaver
++  // runs on one) sits over the active workspace, so its windows count too.
++  readonly property int specialWorkspaceId: {
++    var ipc = monitor ? monitor.lastIpcObject : null
++    return ipc && ipc.specialWorkspace && ipc.specialWorkspace.id ? ipc.specialWorkspace.id : 0
++  }
+   readonly property int fullscreenMode: {
+     var mode = 0
+     var toplevels = Hyprland.toplevels.values
+     for (var i = 0; i < toplevels.length; i++) {
+       var toplevel = toplevels[i]
+-      if (!toplevel.workspace || toplevel.workspace.id !== workspaceId) continue
++      if (!toplevel.workspace) continue
++      var wsId = toplevel.workspace.id
++      if (wsId !== workspaceId && (specialWorkspaceId === 0 || wsId !== specialWorkspaceId)) continue
+       var ipc = toplevel.lastIpcObject
+       mode = Math.max(mode, ipc && ipc.fullscreen ? ipc.fullscreen : 0)
+     }
+     return mode
+   }
+-  readonly property bool shown: !!dock && dock.isFloating(workspaceId) && fullscreenMode < 2
++  // Customized: show the dock on every workspace, not only floating ones.
++  readonly property bool shown: !!dock && fullscreenMode < 2
+   // With auto-hide on, the dock waits off screen until the pointer reaches its
+   // edge, and stays while the pointer, a menu, or a drag still needs it. A
+   // maximized window hides the dock the same way, so it can still be called up.
+@@ -194,10 +203,11 @@ PanelWindow {
+   WlrLayershell.namespace: "omarchy-dock"
+   WlrLayershell.layer: WlrLayer.Top
+   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+-  // Kept clear of the bar's reserved edge, without reserving one of its own:
+-  // floating windows go where they are put.
++  // Kept clear of the bar's reserved edge. Customized: on tiled workspaces the
++  // dock reserves its own strip so tiled windows stop above it; floating
++  // workspaces still reserve nothing, since floating windows go where they are put.
+   exclusionMode: ExclusionMode.Normal
+-  exclusiveZone: 0
++  exclusiveZone: (window.shown && !window.autohide && !(dock && dock.isFloating(window.workspaceId))) ? window.gap + window.slotSize : 0
+ 
+   anchors {
+     top: window.position !== "bottom"
+diff --git a/manifest.json b/manifest.json
+index 84eedf2..a38a0c7 100644
+--- a/manifest.json
++++ b/manifest.json
+@@ -1,7 +1,7 @@
+ {
+   "schemaVersion": 1,
+-  "id": "omarchy.dock",
+-  "name": "Dock",
++  "id": "kingof9x.dock",
++  "name": "My Dock",
+   "version": "1.0.0",
+   "author": "Omarchy",
+   "description": "App dock shown on floating workspaces",
+@@ -10,5 +10,8 @@
+   ],
+   "entryPoints": {
+     "service": "Dock.qml"
++  },
++  "omarchy": {
++    "clonedFrom": "omarchy.dock"
+   }
+ }

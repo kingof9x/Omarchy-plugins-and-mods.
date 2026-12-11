@@ -1,0 +1,99 @@
+diff --git i/Panel.qml w/Panel.qml
+index 9c377c5..bd7b019 100644
+--- i/Panel.qml
++++ w/Panel.qml
+@@ -54,6 +54,9 @@ Panel {
+   property int presetIndex: 0
+   readonly property var rows: ["header", "active", "inactive", "presets"]
+ 
++  // Strings follow the language picked under Setup > Language (i18n/*.json).
++  Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
++
+   implicitWidth: button.implicitWidth
+   implicitHeight: button.implicitHeight
+ 
+@@ -71,9 +74,9 @@ Panel {
+   }
+ 
+   function describe(a, i) {
+-    if (a >= 100 && i >= 100) return "Opaco"
+-    if (a === i) return a + "% · transparente"
+-    return "Ativa " + a + "% · inativas " + i + "%"
++    if (a >= 100 && i >= 100) return strings.t("state.opaque")
++    if (a === i) return strings.t("state.transparent").arg(a)
++    return strings.t("state.mixed").arg(a).arg(i)
+   }
+ 
+   function apply() {
+@@ -92,7 +95,7 @@ Panel {
+   function osd() {
+     if (!showOsd || opened) return
+     Quickshell.execDetached(["omarchy-shell", "osd", "show",
+-      JSON.stringify({ icon: icon(), message: "Opacidade", value: activePercent, max: 100, progressText: activePercent + "%" })])
++      JSON.stringify({ icon: icon(), message: strings.t("title"), value: activePercent, max: 100, progressText: activePercent + "%" })])
+   }
+ 
+   function setPair(a, i, withOsd) {
+@@ -211,7 +214,7 @@ Panel {
+     bar: root.bar
+     text: root.icon()
+     active: root.transparent
+-    tooltipText: root.opened ? "" : "Opacidade: " + root.describe(root.activePercent, root.inactivePercent)
++    tooltipText: root.opened ? "" : strings.t("tooltip").arg(root.describe(root.activePercent, root.inactivePercent))
+     onPressed: function(b) {
+       if (b === Qt.RightButton) root.toggleTransparency()
+       else root.toggle()
+@@ -281,7 +284,7 @@ Panel {
+ 
+             PanelToolTip {
+               visible: powerSwitch.containsMouse
+-              text: root.transparent ? "Deixar opaco" : "Restaurar transparência"
++              text: root.transparent ? strings.t("switch.makeOpaque") : strings.t("switch.restore")
+               fontFamily: root.bar.fontFamily
+             }
+           }
+@@ -296,7 +299,7 @@ Panel {
+             spacing: Style.space(2)
+ 
+             Text {
+-              text: "Opacidade"
++              text: strings.t("title")
+               color: root.bar.foreground
+               font.family: root.bar.fontFamily
+               font.pixelSize: Style.font.title
+@@ -327,7 +330,7 @@ Panel {
+ 
+         OpacityRow {
+           id: activeRow
+-          label: "JANELA ATIVA"
++          label: strings.t("row.active")
+           row: "active"
+           value: root.activePercent
+           slider: activeSlider
+@@ -353,7 +356,7 @@ Panel {
+ 
+         OpacityRow {
+           id: inactiveRow
+-          label: "JANELAS INATIVAS"
++          label: strings.t("row.inactive")
+           row: "inactive"
+           value: root.inactivePercent
+           slider: inactiveSlider
+@@ -382,7 +385,7 @@ Panel {
+           spacing: Style.space(8)
+ 
+           PanelSectionHeader {
+-            text: "PREDEFINIÇÕES"
++            text: strings.t("presets")
+             foreground: root.bar.foreground
+             fontFamily: root.bar.fontFamily
+           }
+@@ -410,7 +413,7 @@ Panel {
+           width: parent.width
+           textFormat: Text.PlainText
+           wrapMode: Text.WordWrap
+-          text: "Rodinha no ícone ajusta as duas · clique direito alterna 100%"
++          text: strings.t("hint")
+           color: Qt.darker(root.bar.foreground, 1.6)
+           font.family: root.bar.fontFamily
+           font.pixelSize: Style.font.caption

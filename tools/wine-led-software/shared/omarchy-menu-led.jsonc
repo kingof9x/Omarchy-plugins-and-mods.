@@ -1,0 +1,5 @@
+  // LED Software: paste these rows inside the top-level object of
+  // ~/.config/omarchy/extensions/omarchy-menu.jsonc
+  "led": {"icon":"󰕮","label":"LED Software","description":"LED processor and wall tools"},
+  "led.tessera": {"icon":"󰍹","label":"Tessera Remote","description":"Brompton Tessera Remote 3.5.2 (Windows, via Bottles)","action":"uwsm-app -- tessera-remote.desktop"},
+  "led.novalct": {"icon":"󰍹","label":"NovaLCT","description":"NovaStar NovaLCT 5.9.2 (Windows, via Bottles)","action":"uwsm-app -- novalct.desktop"},

@@ -27,6 +27,7 @@ Out of the box, Omarchy (and most other distros) boots to a glitched screen on t
 | Wi-Fi | ✅ | |
 | Bluetooth | ⬜ | |
 | Audio (speakers / headphones / mic) | ✅ | Chromebooks usually need an extra audio setup script |
+| Audio (headphone jack after suspend) | ⚠️ | Silent and undetected after suspend until the codec driver is re-probed (see [bug write-up](docs/da7219-headphone-resume-bug.md)) |
 | Webcam | ❌ | Needs a patched libcamera (see [Camera](#camera)) |
 | Screen brightness keys | ✅ | |
 | Keyboard backlight | ✅ | |
@@ -237,3 +238,26 @@ See [plugins/nynex/README.md](../../plugins/nynex/README.md) for how it hooks in
 **Notes:** Notes and fixes for running Omarchy on a Google Pixelbook Go. Boots cleanly with nomodeset for the installer and the LTS kernel with i915 fixes.  
 **Last updated:** 2026-11-09
 
+
+---
+
+## Customizations on this machine (NYNEX)
+
+Added 2026-12-11. Everything else that was changed on the Pixelbook Go after the install, copied from the
+machine as it is live. Each folder has a README with install steps.
+
+| Folder | Root | What it is |
+|---|---|---|
+| [audio/](audio/) | no | WirePlumber rule that forces the **Pro Audio** profile (the only one where the speakers work) and names the outputs; the MAX98373 speaker-gain user service (**currently failing**, notes and a possible fix inside) |
+| [thermal/](thermal/) | yes | Custom thermald config that replaces `--adaptive` (which pinned the CPU near 700 MHz), plus a record of a power-limit loop that made things worse and is disabled |
+| [keyboard-backlight/](keyboard-backlight/) | no | Keyboard backlight follows screen brightness, and comes back after resume |
+| [config/](config/) | no | This machine's Hyprland files (4K monitor, input, brightness and Overview keys), Chromium VA-API flags, Nautilus forward key, bar-hiding workaround for the screensaver |
+| [browser-extensions/](browser-extensions/) | no | `disable-av1`: makes sites send VP9/H.264, which the UHD 615 decodes in hardware |
+| [plugins/](plugins/) | no | `kingof9x.dock` (clone of Omarchy's dock), patches for Screensaver Manager and omaopacity, list of unchanged plugins |
+| [docs/](docs/) | — | [DA7219 headphone jack dead after suspend](docs/da7219-headphone-resume-bug.md): draft kernel bug report |
+
+The Windows LED-processor apps used on this laptop (Brompton Tessera Remote and NovaStar NovaLCT, under Wine
+with Bottles) are in [tools/wine-led-software](../../tools/wine-led-software/), because they work on any machine.
+
+**Firmware** (for the TODO under *Hardware*): `MrChromebox-2609.3` (read from `/sys/class/dmi/id/bios_version`
+on 2026-12-11).

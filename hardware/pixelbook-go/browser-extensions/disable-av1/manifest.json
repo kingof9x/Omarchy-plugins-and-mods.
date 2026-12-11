@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Disable AV1 Software Decode (Prefer Hardware VP9/H.264)",
+  "version": "1.0.0",
+  "description": "Reports AV1 as unsupported on Intel Gen9.5 (UHD 615) so streaming sites serve hardware-accelerated VP9 or H.264.",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["disable-av1.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    }
+  ]
+}

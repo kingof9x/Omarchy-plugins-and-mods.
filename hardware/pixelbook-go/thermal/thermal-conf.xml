@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<!-- Pixelbook Go (Atlas): replaces thermald adaptive mode.
+     Configured for PERFORMANCE with 9W-12W package bounds so thermald never
+     drops RAPL PL1 to 3.5W (which starves the CPU to 400MHz when the GPU is active). -->
+<ThermalConfiguration>
+  <Platform>
+    <Name>Pixelbook Go</Name>
+    <ProductName>Atlas</ProductName>
+    <Preference>PERFORMANCE</Preference>
+    <PPCC>
+      <PowerLimitIndex>0</PowerLimitIndex>
+      <PowerLimitMinimum>9000</PowerLimitMinimum>
+      <PowerLimitMaximum>12000</PowerLimitMaximum>
+      <TimeWindowMinimum>28000</TimeWindowMinimum>
+      <TimeWindowMaximum>28000</TimeWindowMaximum>
+      <StepSize>500</StepSize>
+    </PPCC>
+    <ThermalZones>
+      <ThermalZone>
+        <Type>B0D4</Type>
+        <TripPoints>
+          <TripPoint>
+            <SensorType>B0D4</SensorType>
+            <Temperature>92000</Temperature>
+            <type>passive</type>
+            <ControlType>SEQUENTIAL</ControlType>
+            <CoolingDevice><type>rapl_controller</type><SamplingPeriod>5</SamplingPeriod></CoolingDevice>
+          </TripPoint>
+        </TripPoints>
+      </ThermalZone>
+    </ThermalZones>
+  </Platform>
+</ThermalConfiguration>

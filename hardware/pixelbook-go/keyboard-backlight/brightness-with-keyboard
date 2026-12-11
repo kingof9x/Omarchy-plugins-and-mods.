@@ -1,0 +1,17 @@
+#!/bin/bash
+# Change screen brightness via Omarchy, then set the keyboard backlight to the
+# same percentage (Pixelbook Go has no dedicated keyboard backlight keys).
+# Usage: brightness-with-keyboard [omarchy-brightness-display args...]
+#        brightness-with-keyboard sync   (only match keyboard to current screen level)
+
+[[ ${1:-} == sync ]] || omarchy-brightness-display "$@"
+
+kbd=chromeos::kbd_backlight
+[[ -e /sys/class/leds/$kbd ]] || exit 0
+
+# Only follow the internal panel (Omarchy uses DDC for external monitors).
+display="$(omarchy-hw-display 2>/dev/null)" || exit 0
+percent="$(brightnessctl -d "$display" -m | awk -F, '{ gsub("%", "", $4); print $4 }')"
+[[ -n $percent ]] || exit 0
+
+brightnessctl -d "$kbd" set "${percent}%" >/dev/null

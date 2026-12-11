@@ -47,6 +47,7 @@ Install a plugin folder in `~/.config/omarchy/plugins/`, then run `omarchy resta
 | [run-appimage](tools/run-appimage/) | own | Double-click an AppImage to run it | no |
 | [reapply-plugin-customizations](tools/reapply-plugin-customizations/) | own | After an update, rebuild the clones and apply their patches again | no |
 | [hdmi-capture](tools/hdmi-capture/) | own (own repo) | Desktop glue for the HDMI Capture app | no |
+| [wine-led-software](tools/wine-led-software/) | own (guide + scripts) | Brompton Tessera Remote and NovaStar NovaLCT (Windows LED-processor apps) under Wine with Bottles: install steps, fixes, launchers | firewall only |
 
 ### Hardware (`hardware/`)
 
@@ -65,6 +66,8 @@ Fixes for one laptop model. Don't install them on other hardware.
 **[Google Pixelbook Go](hardware/pixelbook-go/)** (Intel, board Atlas): how to install Omarchy without a glitched
 screen. Ventoy files to boot the installer with `nomodeset`, kernel options for `i915`, the LTS kernel, the boot
 splash fix and a checklist of what works. Was the separate repo `omarchy-pixelbook-go`; its history is kept here.
+Also the customizations made on the Pixelbook after the install: audio (Pro Audio profile), thermald config,
+keyboard backlight, Hyprland and browser config, the `kingof9x.dock` clone and two plugin patches.
 
 ### Themes and config
 

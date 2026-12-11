@@ -1,0 +1,13 @@
+{
+  "title": "Opacity",
+  "tooltip": "Opacity: %1",
+  "state.opaque": "Opaque",
+  "state.transparent": "%1% · transparent",
+  "state.mixed": "Active %1% · inactive %2%",
+  "switch.makeOpaque": "Make opaque",
+  "switch.restore": "Restore transparency",
+  "row.active": "ACTIVE WINDOW",
+  "row.inactive": "INACTIVE WINDOWS",
+  "presets": "PRESETS",
+  "hint": "Scroll on the icon to adjust both · right-click toggles 100%"
+}

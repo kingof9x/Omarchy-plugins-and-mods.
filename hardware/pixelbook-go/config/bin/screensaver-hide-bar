@@ -1,0 +1,34 @@
+#!/bin/bash
+# Hide the Omarchy bar while the screensaver is showing.
+#
+# Since Omarchy 4.5 the screensaver opens on a special workspace, and the bar
+# only fades for fullscreen windows on the monitor's regular workspace, so it
+# stays drawn over the screensaver. This listens to Hyprland's event stream and
+# toggles the bar around screensaver windows. Started from ~/.config/hypr/autostart.lua.
+# Remove it once Omarchy fixes this upstream.
+
+CLASS=org.omarchy.screensaver
+SOCKET="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock"
+hid_bar=false
+
+screensaver_open() {
+  hyprctl clients -j | SC="$CLASS" jq -e 'any(.[]; .class == env.SC)' >/dev/null 2>&1
+}
+
+socat -U - "UNIX-CONNECT:$SOCKET" | while IFS= read -r line; do
+  case $line in
+  openwindow\>\>*",$CLASS,"*)
+    # Leave the bar alone if the user had already hidden it.
+    if ! $hid_bar && ! omarchy-toggle-enabled bar-off; then
+      omarchy-toggle-bar on >/dev/null 2>&1
+      hid_bar=true
+    fi
+    ;;
+  closewindow\>\>*)
+    if $hid_bar && ! screensaver_open; then
+      omarchy-toggle-bar off >/dev/null 2>&1
+      hid_bar=false
+    fi
+    ;;
+  esac
+done
