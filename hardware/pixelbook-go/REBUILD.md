@@ -36,7 +36,8 @@ the checks.
   - `TileSmith-linux-x64.pacman` (TileSmith 3.7.0, vendor download).
   - `Tessera_Remote_v3.5.2_installer.exe` (Brompton) and `NovaLCT V5.9.2.zip` (NovaStar), for the Wine apps.
   - `Blanc-1.46.0.AppImage` (optional browser).
-- Firmware stays as it is: MrChromebox UEFI full ROM `MrChromebox-2609.3`. A reinstall does not touch it.
+- Firmware stays as it is: MrChromebox UEFI full ROM `MrChromebox-2609.3-dirty` (a self-built 2609.3 with the NYNEX
+  boot logo, flashed 2026-12-11, see [firmware/](firmware/)). A reinstall does not touch it.
 
 ---
 

@@ -271,3 +271,13 @@ step-by-step runbook (written so Claude Code can follow it too). It starts with 
 adds the software list in **[PACKAGES.md](PACKAGES.md)** (every package and tool installed after Omarchy, with
 `packages/pacman.txt` and `packages/aur.txt` for one-line installs), the customizations, plugins and the
 Wine LED apps.
+
+---
+
+## Firmware: NYNEX boot logo (2026-12-11)
+
+Added 2026-12-11. The firmware was reflashed with a self-built MrChromebox 2609.3 that shows the NYNEX logo at boot.
+The version now reads `MrChromebox-2609.3-dirty`; `-dirty` only means the build has the logo change. What was
+built, the exact flash steps (the `spi_intel` driver must be unloaded first), the backups, how to roll back and the
+leftover `iomem=relaxed` setting are in **[firmware/README.md](firmware/README.md)**. If a flash ever fails, see
+[coreboot-logo-recover-instructions.md](coreboot-logo-recover-instructions.md).
