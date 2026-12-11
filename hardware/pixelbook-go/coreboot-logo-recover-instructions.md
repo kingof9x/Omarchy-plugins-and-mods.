@@ -4,6 +4,9 @@ How to get a Pixelbook Go (board `ATLAS`) booting again if a self-built coreboot
 
 These steps are collected from the MrChromebox documentation (links at the bottom). They have **not** been tried on this machine. Read them before flashing, not after.
 
+> **2026-12-11:** the NYNEX logo was flashed and booted fine, so these steps weren't needed. What was built, how it was
+> flashed and where the backups are (`~/Documents/firmware-backup/`) is in [firmware/README.md](firmware/README.md).
+
 ## Why this is needed
 
 Changing the coreboot boot logo means building your own MrChromebox UEFI Full ROM and writing it to the flash chip. There is no trial boot and no second firmware slot. If the new image does not boot, the laptop cannot repair itself, and the old firmware has to be written back from a second computer.
