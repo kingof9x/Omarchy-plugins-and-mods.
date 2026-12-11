@@ -195,3 +195,40 @@ function itemLabel(i) {
 }
 
 function shortTime(iso) { return s(iso, 16).replace("T", " ") }
+
+// 2026-12-10, Claude Code session, asked by kingof9x: the GitHub tab. It reads the output of
+// publish-repo.py (one record per line, fields split by TAB). The text comes from a script that
+// reads files on disk, so every field is cut to size and shown as plain text only.
+var PR_RE = /^https:\/\/github\.com\/kingof9x\/[A-Za-z0-9._-]+\/pull\/\d+$/
+function isPrUrl(u) { return PR_RE.test(String(u || "")) }
+var MAX_PUBLISH_ITEMS = 200
+function parsePublish(text) {
+  var r = { base: "", branch: "", last: 0, items: [], blocks: [], warns: [], error: "", pr: "", nothing: "",
+            itemCount: 0, fileCount: 0, newCount: 0 }
+  var lines = String(text || "").split("\n")
+  for (var i = 0; i < lines.length && i < 5000; i++) {
+    var f = lines[i].split("\t")
+    switch (f[0]) {
+    case "BASE": r.base = isPrUrl(f[1]) ? f[1] : "main"; r.branch = s(f[2], 80); break
+    case "LAST": r.last = parseInt(f[1], 10) || 0; break
+    case "ITEM":
+      if (r.items.length < MAX_PUBLISH_ITEMS)
+        r.items.push({ status: f[1] === "new" ? "new" : "changed", dest: s(f[2], 200), count: parseInt(f[3], 10) || 0, files: [] })
+      break
+    case "FILE":
+      if (r.items.length && r.items[r.items.length - 1].files.length < 40)
+        r.items[r.items.length - 1].files.push({ status: s(f[1], 2), path: s(f[2], 300) })
+      break
+    case "BLOCK": if (r.blocks.length < 100) r.blocks.push({ where: s(f[1], 300), why: s(f[2], 120) }); break
+    case "WARN": if (r.warns.length < 50) r.warns.push(s(f[1], 300)); break
+    case "ERR": r.error = s(f[1], 300); break
+    case "PR": if (isPrUrl(f[1])) r.pr = f[1]; break
+    case "NOTHING": r.nothing = s(f[1], 200); break
+    case "SUMMARY":
+      r.itemCount = parseInt(f[1], 10) || 0; r.fileCount = parseInt(f[2], 10) || 0; r.newCount = parseInt(f[3], 10) || 0
+      break
+    }
+  }
+  return r
+}
+function fileStatusWord(st) { return st === "A" ? "new" : st === "D" ? "removed" : "changed" }
