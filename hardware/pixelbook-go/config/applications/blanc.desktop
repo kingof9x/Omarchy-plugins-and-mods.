@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Blanc
+Comment=Minimal Electron browser with built-in ad/tracker blocking
+Exec=/home/kingof9x/appimage/Blanc-1.46.0.AppImage %U
+Icon=blanc
+Terminal=false
+Type=Application
+StartupWMClass=Blanc
+Categories=Network;WebBrowser;

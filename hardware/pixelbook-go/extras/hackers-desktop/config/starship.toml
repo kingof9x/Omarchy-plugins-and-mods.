@@ -1,0 +1,24 @@
+# Prompt for the Hackers desktop only (set via STARSHIP_CONFIG in bashrc).
+add_newline = true
+format = """
+[┌─\\[](#ff00ff)$username[@](#00fff7)$hostname[\\]─\\[](#ff00ff)$directory[\\]](#ff00ff)$git_branch$git_status
+[└─>](#ff00ff) """
+
+[username]
+show_always = true
+format = "[$user](bold #39ff14)"
+
+[hostname]
+ssh_only = false
+format = "[gibson](bold #00fff7)"
+
+[directory]
+format = "[$path](bold #ffe600)"
+truncation_length = 4
+truncate_to_repo = false
+
+[git_branch]
+format = " [⎇ $branch](#b026ff)"
+
+[git_status]
+format = "[$all_status$ahead_behind](#ff0040)"

@@ -1,0 +1,9 @@
+1-pcb-city-anime.webp
+  Background generated with Google Gemini (Nano Banana Pro) from a text prompt, upscaled 4x with waifu2x (cunet anime model) and titled for this theme.
+  Source image: ~/Work/hack-the-planet-build/gen/gemini-pcb-city.jpeg
+
+Title "NYNEX.OS" font: Lexend Zetta (SIL Open Font License), with a dot-matrix treatment modeled on the Hackers (1995) title card.
+
+Earlier photo-based versions (kept in ~/Work/hack-the-planet-build/, not in the theme):
+  final_oldmb.webp - "Old non-working motherboard" by Антон Пищулин, CC BY-SA 4.0, Wikimedia Commons
+  final_mb.webp    - "Motherboard 2013 02 17 18 53 52 0070" by Justin Mathews, CC BY-SA 2.0, Wikimedia Commons

@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Claude Code
+GenericName=AI Coding Agent
+Comment=Claude Code in a terminal
+Exec=xdg-terminal-exec --app-id=com.anthropic.ClaudeCode -e /home/kingof9x/.local/share/mise/command-wrappers/bin/claude
+Path=/home/kingof9x/Work
+Icon=claude-code
+Terminal=false
+StartupNotify=true
+StartupWMClass=com.anthropic.ClaudeCode
+Categories=Development;
+Keywords=claude;ai;code;agent;

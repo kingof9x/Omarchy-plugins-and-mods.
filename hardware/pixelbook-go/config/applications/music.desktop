@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Name=music
+Comment=music
+Exec=xdg-terminal-exec --app-id=TUI.tile -e youtube-music-cli
+Terminal=false
+Type=Application
+Icon=music
+StartupNotify=true

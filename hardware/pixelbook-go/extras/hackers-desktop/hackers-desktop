@@ -1,0 +1,55 @@
+#!/bin/bash
+# HACK THE PLANET: open the Hackers-themed herdr desktop in its own Ghostty window.
+# Uses its own herdr session ("hackers") and config, so your normal herdr is untouched.
+#   hackers-desktop          open (or reattach to) the Gibson
+#   hackers-desktop --reset  stop the session and rebuild it from scratch
+set -u
+D="$HOME/.config/hackers-desktop"
+SESSION=hackers
+export HERDR_CONFIG_PATH="$D/herdr.toml"
+unset HERDR_ENV HERDR_PANE_ID HERDR_TAB_ID HERDR_WORKSPACE_ID HERDR_SOCKET_PATH
+
+cd "$HOME"
+h() { herdr --session "$SESSION" "$@"; }
+running() { h workspace list >/dev/null 2>&1; }
+json() { python3 -I -c "import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1]))" "$1"; }
+
+if [[ "${1:-}" == "--reset" ]]; then
+  herdr session stop "$SESSION" >/dev/null 2>&1
+  sleep 1
+fi
+
+fresh=0
+if ! running; then
+  # Not running: drop any saved layout so it is rebuilt cleanly
+  # (a restored session would come back as plain shells).
+  herdr session delete "$SESSION" >/dev/null 2>&1
+  fresh=1
+fi
+
+ghostty --gtk-single-instance=false --class=hackers.gibson --title="GIBSON" \
+  --config-file="$D/ghostty.conf" -e herdr --session "$SESSION" >/dev/null 2>&1 &
+disown
+
+(( fresh )) || exit 0
+
+# Wait for the new session's server to come up, then build the layout.
+for _ in $(seq 1 50); do running && break; sleep 0.2; done
+running || { echo "hackers-desktop: herdr session did not start" >&2; exit 1; }
+sleep 0.5
+
+ws=$(h workspace list | json 'd["result"]["workspaces"][0]["workspace_id"]')
+root=$(h pane list --workspace "$ws" | json 'd["result"]["panes"][0]["pane_id"]')
+tab=$(h pane list --workspace "$ws" | json 'd["result"]["panes"][0]["tab_id"]')
+
+h workspace rename "$ws" GIBSON >/dev/null
+h tab rename "$tab" "HACK THE PLANET" >/dev/null
+
+right=$(h pane split "$root" --direction right --ratio 0.42 --cwd "$HOME" | json 'd["result"]["pane"]["pane_id"]')
+lower=$(h pane split "$right" --direction down --ratio 0.45 --cwd "$HOME" | json 'd["result"]["pane"]["pane_id"]')
+sleep 0.8
+
+h pane run "$right" "cmatrix -b -u 6 -C green" >/dev/null
+h pane run "$lower" "btop -c $D/btop.conf" >/dev/null
+h pane run "$root" "$D/banner.py" >/dev/null
+h pane focus --pane "$right" --direction left >/dev/null 2>&1 || true
