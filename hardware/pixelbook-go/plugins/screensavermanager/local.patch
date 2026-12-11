@@ -1,0 +1,518 @@
+diff --git i/Panel.qml w/Panel.qml
+index 1eb7cc1..0f9df4a 100644
+--- i/Panel.qml
++++ w/Panel.qml
+@@ -96,7 +96,11 @@ Panel {
+     }
+   }
+ 
++  // Live previews disabled locally: they launch the screensaver itself (CPU heavy).
++  readonly property bool previewsEnabled: false
++
+   function showPreview() {
++    if (!previewsEnabled) return
+     if (!service || !opened || !cursorActive) return
+     var parsed = Model.parseKey(cursorKey)
+     if (parsed.type === "saver") service.preview(parsed.id, "", previewGeometry())
+@@ -576,6 +580,29 @@ Panel {
+               }
+             }
+ 
++            Item {
++              width: parent.width
++              implicitHeight: lockSwitch.implicitHeight
++
++              Text {
++                textFormat: Text.PlainText
++                text: "Lock screen when dismissed"
++                color: root.fg
++                font.family: root.fontFamily
++                font.pixelSize: Style.font.bodySmall
++                anchors.left: parent.left
++                anchors.verticalCenter: parent.verticalCenter
++              }
++
++              ToggleSwitch {
++                id: lockSwitch
++                anchors.right: parent.right
++                checked: root.service ? root.service.lockOnDismiss : false
++                foreground: root.fg
++                onToggled: if (root.service) root.service.setLockOnDismiss(!checked)
++              }
++            }
++
+             Item {
+               visible: root.omarchySelected
+               width: parent.width
+diff --git i/Service.qml w/Service.qml
+index f31ada1..7e7a343 100644
+--- i/Service.qml
++++ w/Service.qml
+@@ -1,6 +1,8 @@
+ import QtQuick
+ import Quickshell
+ import Quickshell.Io
++import Quickshell.Hyprland
++import Quickshell.Wayland
+ 
+ // Headless half of Screensaver Manager. It owns the plugin's state (read from
+ // bin/screensaver-manager, which owns the config file), runs the panel's
+@@ -39,6 +41,7 @@ Item {
+   readonly property bool screensaverEnabled: state.screensaverEnabled !== false
+   readonly property int frameRate: state.frameRate || 120
+   readonly property bool dismissOnMouse: state.dismissOnMouse !== false
++  readonly property bool lockOnDismiss: state.lockOnDismiss === true
+ 
+   readonly property var idleService: shell && typeof shell.serviceFor === "function" ? shell.serviceFor("omarchy.idle") : null
+   readonly property int idleTimeout: idleService ? idleService.screensaverTimeoutSeconds : 150
+@@ -83,6 +86,7 @@ Item {
+   function onlyEffect(name) { run(["effects", "only", name]) }
+   function setFrameRate(fps) { run(["framerate", String(Math.round(fps))]) }
+   function setDismissOnMouse(on) { run(["mouse", on ? "on" : "off"]) }
++  function setLockOnDismiss(on) { run(["lock", on ? "on" : "off"]) }
+   function addCustom(name, command) { run(["custom", "add", name, command]) }
+   function removeCustom(id) { run(["custom", "remove", id]) }
+   function setMenu(on) { run(["menu", on ? "install" : "remove"]) }
+@@ -152,6 +156,48 @@ Item {
+     }
+   }
+ 
++  // Omarchy 4.5 no longer hands third-party plugins its idle service
++  // (serviceFor() only returns the plugin's own), so the takeover above never
++  // fires. Arm our own idle monitor 2 s ahead of Omarchy's screensaver timeout
++  // instead, as the Herdr screensaver plugin does. The launcher carries the
++  // screensaver class in its argv, so Omarchy's launcher steps aside 2 s later.
++  readonly property var idleConfig: shell && shell.shellConfig && shell.shellConfig.idle ? shell.shellConfig.idle : ({})
++  readonly property int ownScreensaverSeconds: {
++    var n = Number(root.idleConfig.screensaver)
++    return isFinite(n) ? Math.round(n) : 150
++  }
++  readonly property int leadTimeout: root.ownScreensaverSeconds > 3 ? root.ownScreensaverSeconds - 2 : 0
++  readonly property bool armWanted: root.idleService === null && root.loaded && root.managed && root.leadTimeout > 0
++
++  onArmWantedChanged: rearmOwnIdle()
++  onLeadTimeoutChanged: rearmOwnIdle()
++  function rearmOwnIdle() {
++    ownIdleLoader.active = false
++    ownIdleArmTimer.restart()
++  }
++
++  Timer {
++    id: ownIdleArmTimer
++    interval: 80
++    onTriggered: {
++      ownIdleLoader.active = root.armWanted
++      console.log("screensaver-manager: own idle monitor " + (root.armWanted ? "armed at " + root.leadTimeout + " s" : "off") + " (idleService=" + (root.idleService !== null) + " loaded=" + root.loaded + " managed=" + root.managed + ")")
++    }
++  }
++
++  Loader {
++    id: ownIdleLoader
++    active: false
++    sourceComponent: Component {
++      IdleMonitor {
++        enabled: true
++        timeout: root.leadTimeout
++        respectInhibitors: true
++        onIsIdleChanged: if (isIdle && root.armWanted && !idleProc.running) idleProc.running = true
++      }
++    }
++  }
++
+   // Quickshell's IdleMonitor keeps the timeout it was armed with: changing
+   // `timeout` later does nothing until the monitor is disabled and enabled
+   // again. Omarchy's idle service only updates the timeout, so a new idle
+@@ -177,6 +223,43 @@ Item {
+     command: [root.cli, "idle-launch", "--marker=org.omarchy.screensaver"]
+   }
+ 
++  // ---- lock on dismiss -----------------------------------------------------
++
++  // Every screensaver window, the stock launcher's and ours, uses Omarchy's
++  // class. Hyprland's closewindow event carries only the address, so the
++  // addresses are remembered as the windows open. The first one to close
++  // (dismissing closes them all) asks the CLI to lock; it checks the setting
++  // and skips if the screen is already locked.
++  property var screensaverWindows: ({})
++  property bool lockFiredThisRun: false
++
++  Connections {
++    target: Hyprland
++    function onRawEvent(event) {
++      if (!event) return
++      var name = String(event.name)
++      var data = String(event.data || "")
++      if (name === "openwindow") {
++        var parts = data.split(",")
++        if (parts.length >= 3 && parts[2] === "org.omarchy.screensaver") {
++          var open = Object.assign({}, root.screensaverWindows)
++          open[parts[0]] = true
++          root.screensaverWindows = open
++          root.lockFiredThisRun = false
++        }
++      } else if (name === "closewindow") {
++        if (!root.screensaverWindows[data]) return
++        var next = Object.assign({}, root.screensaverWindows)
++        delete next[data]
++        root.screensaverWindows = next
++        if (root.lockOnDismiss && !root.lockFiredThisRun) {
++          root.lockFiredThisRun = true
++          Quickshell.execDetached([root.cli, "dismissed"])
++        }
++      }
++    }
++  }
++
+   // ---- plumbing -------------------------------------------------------------
+ 
+   Process {
+@@ -224,6 +307,9 @@ Item {
+     onFileChanged: root.refresh()
+   }
+ 
+-  Component.onCompleted: refresh()
++  Component.onCompleted: {
++    refresh()
++    rearmOwnIdle()
++  }
+   Component.onDestruction: if (root.previewKey !== "") Quickshell.execDetached([root.cli, "preview", "stop"])
+ }
+diff --git i/bin/screensaver-manager w/bin/screensaver-manager
+index f9ed889..a069486 100755
+--- i/bin/screensaver-manager
++++ w/bin/screensaver-manager
+@@ -20,7 +20,8 @@ CATALOG="$PLUGIN_DIR/catalog.json"
+ CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+ CONFIG="${SSM_CONFIG:-$CONFIG_HOME/omarchy/screensaver-manager.json}"
+ BRANDING="$CONFIG_HOME/omarchy/branding/screensaver.txt"
+-OMARCHY_PATH="${OMARCHY_PATH:-$HOME/.local/share/omarchy}"
++OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}"
++[[ -d $OMARCHY_PATH ]] || OMARCHY_PATH="$HOME/.local/share/omarchy"
+ TOGGLE_OFF="$HOME/.local/state/omarchy/toggles/screensaver-off"
+ THEME_COLORS="$HOME/.local/state/omarchy/current/theme/colors.toml"
+ MENU_FILE="$CONFIG_HOME/omarchy/extensions/omarchy-menu.jsonc"
+@@ -52,9 +53,10 @@ config() {
+       disabledEffects: ([$c.disabledEffects[]? | strings] | unique),
+       frameRate: (($c.frameRate // $fr) | tonumber? // $fr),
+       dismissOnMouse: (if ($c | has("dismissOnMouse")) then $c.dismissOnMouse == true else true end),
++      lockOnDismiss: ($c.lockOnDismiss == true),
+       custom: [$c.custom[]? | select(type == "object" and (.id | type) == "string" and (.command | type) == "string")]
+     }' <<<"$raw" 2>/dev/null || jq -nc --argjson fr "$DEFAULT_FRAME_RATE" \
+-    '{version: 1, selected: "omarchy", disabledEffects: [], frameRate: $fr, dismissOnMouse: true, custom: []}'
++    '{version: 1, selected: "omarchy", disabledEffects: [], frameRate: $fr, dismissOnMouse: true, lockOnDismiss: false, custom: []}'
+ }
+ 
+ # Applies a jq filter to the config and writes it back atomically, so the
+@@ -116,14 +118,26 @@ theme_color() {
+ # one "--option color..." line each. The options and their default colors come
+ # from the effect's own help, so new effects are covered without an update.
+ #
+-# The colors the text settles into (final-gradient-stops) become a ramp of the
+-# theme's accent, cyan and foreground. Every other color (rain, sparks, fire,
+-# beams...) becomes the theme color nearest to it in OKLab, so each effect
+-# keeps its character (fire stays warm, rain stays cool) in the theme's palette.
++# Everything is painted in the theme's signature colors: its accent, then the
++# colors of its active window border gradient (or, for a theme without one, a
++# second color picked from its palette). Stock Omarchy's colors are not
++# translated hue for hue, as that only reproduces the stock cyan-and-purple
++# look in any theme. Instead:
++#   - the colors the text settles into (final-gradient-stops) run from the
++#     signature colors to the theme's foreground;
++#   - every other near-grey color (sparks, beam heads...) becomes the theme's
++#     foreground shade closest in lightness;
++#   - every other color walks the signature colors in order, so an effect's
++#     gradients still go from one color to another.
++# The palette is read each time an effect starts, so changing the theme
++# changes the screensaver with no other step.
+ theme_effect_options() {
+-  local effect=$1 palette
++  local effect=$1 palette signature
+   palette=$(theme_palette) || return 1
+-  ttfx "$effect" --help 2>/dev/null | awk -v palette="$palette" '
++  # The border's colors, from e.g. "rgba(ff7a1aee) rgba(b44bffee) 45deg".
++  signature=$(sed -nE 's/^[[:space:]]*hyprland_active_border[[:space:]]*=(.*)/\1/p' "$THEME_COLORS" |
++    grep -oE 'rgba?\([0-9a-fA-F]{6}' | sed -E 's/.*\(//' | tr 'A-F' 'a-f' | tr '\n' ' ')
++  ttfx "$effect" --help 2>/dev/null | awk -v palette="$palette" -v border="$signature" '
+     function lin(c) { c = c / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ^ 2.4 }
+     function cbrt(x) { return x <= 0 ? 0 : exp(log(x) / 3) }
+     function oklab(hex, out,   r, g, b, l, m, s) {
+@@ -137,13 +151,24 @@ theme_effect_options() {
+       out["a"] = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
+       out["b"] = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+     }
+-    function nearest(hex,   want, have, best, bestd, k, d) {
+-      oklab(hex, want)
+-      bestd = -1
+-      for (k = 1; k <= n; k++) {
+-        oklab(hexes[k], have)
+-        d = (want["L"] - have["L"]) ^ 2 + (want["a"] - have["a"]) ^ 2 + (want["b"] - have["b"]) ^ 2
+-        if (bestd < 0 || d < bestd) { bestd = d; best = hexes[k] }
++    function dist(x, y,   p, q) {
++      oklab(x, p); oklab(y, q)
++      return (p["L"] - q["L"]) ^ 2 + (p["a"] - q["a"]) ^ 2 + (p["b"] - q["b"]) ^ 2
++    }
++    function chroma(hex,   p) { oklab(hex, p); return sqrt(p["a"] ^ 2 + p["b"] ^ 2) }
++    function lightness(hex,   p) { oklab(hex, p); return p["L"] }
++    # Adds a color to the signature unless it is (nearly) one already there.
++    function add_sig(hex,   k) {
++      if (hex == "") return
++      for (k = 1; k <= nsig; k++) if (dist(hex, sig[k]) < 0.004) return
++      sig[++nsig] = hex
++    }
++    # The theme foreground shade nearest in lightness to a grey.
++    function neutral(hex,   want, k, d, best, bestd) {
++      want = lightness(hex); bestd = -1
++      for (k = 1; k <= nneu; k++) {
++        d = (lightness(neu[k]) - want) ^ 2
++        if (bestd < 0 || d < bestd) { bestd = d; best = neu[k] }
+       }
+       return best
+     }
+@@ -151,15 +176,24 @@ theme_effect_options() {
+       split(palette, lines, "\n")
+       for (i in lines) {
+         split(lines[i], kv, " ")
+-        if (kv[2] == "") continue
+-        color[kv[1]] = kv[2]
+-        # selection and muted are UI tints, not colors to paint text with.
+-        if (kv[1] != "selection" && kv[1] != "muted") hexes[++n] = kv[2]
++        if (kv[2] != "") color[kv[1]] = kv[2]
+       }
+-      fg = color["foreground"]; accent = color["accent"] ? color["accent"] : fg
+-      cyan = color["cyan"] ? color["cyan"] : fg
+-      ramp[1] = accent; ramp[2] = cyan; ramp[3] = fg
+-      split("red yellow green blue magenta bright_red bright_yellow bright_green", extra, " ")
++      fg = color["foreground"]
++      split("bright_foreground foreground light_foreground dark_foreground", names, " ")
++      for (i = 1; i <= 4; i++) if (color[names[i]] != "") neu[++nneu] = color[names[i]]
++      if (!nneu) neu[++nneu] = fg
++
++      add_sig(color["accent"])
++      split(border, b, " ")
++      for (i = 1; i in b; i++) if (chroma(b[i]) > 0.05) add_sig(b[i])
++      if (nsig < 2) {
++        # No usable border gradient: pair the accent with the first palette
++        # color clearly apart from it.
++        split("cyan magenta blue green yellow red", alt, " ")
++        for (i = 1; i <= 6 && nsig < 2; i++)
++          if (color[alt[i]] != "" && (!nsig || dist(color[alt[i]], sig[1]) > 0.008)) add_sig(color[alt[i]])
++      }
++      if (!nsig) sig[++nsig] = fg
+     }
+     /^ +--[a-z-]+ </ { opt = $1; next }
+     opt != "" && /\[default:/ {
+@@ -167,16 +201,24 @@ theme_effect_options() {
+       count = split(d, defaults, " ")
+       for (i = 1; i <= count; i++) if (defaults[i] !~ /^[0-9a-fA-F]{6}$/) { opt = ""; next }
+       line = opt
+-      for (i = 1; i <= count; i++) {
+-        if (opt == "--final-gradient-stops") {
+-          if (count == 1) c = fg
+-          else if (count == 2) c = (i == 1 ? accent : fg)
+-          else if (i <= 3) c = ramp[i]
+-          else c = color[extra[i - 3]] ? color[extra[i - 3]] : fg
+-        } else {
+-          c = nearest(defaults[i])
++      if (opt == "--final-gradient-stops") {
++        # Signature colors in turn, always ending on the foreground.
++        for (i = 1; i <= count; i++) {
++          if (i == count) c = fg
++          else c = sig[1 + int((i - 1) * nsig / (count - 1)) % nsig]
++          line = line " " c
++        }
++        if (count == 1) line = opt " " fg
++      } else {
++        nchrom = 0
++        for (i = 1; i <= count; i++) if (chroma(defaults[i]) >= 0.04) nchrom++
++        k = 0
++        for (i = 1; i <= count; i++) {
++          if (chroma(defaults[i]) < 0.04) c = neutral(defaults[i])
++          else if (nchrom == 1) c = sig[1 + (single++ % nsig)]
++          else c = sig[1 + int((k++) * nsig / nchrom) % nsig]
++          line = line " " c
+         }
+-        line = line " " c
+       }
+       print line
+       opt = ""
+@@ -237,7 +279,7 @@ savers_json() {
+         owner: ($owners[.id] // null)}
+         | . + {uninstall: (if .installed and .owner then "sudo pacman -Rns \(.owner)" else null end)}]
+     + [$config.custom[] | {id: ("custom:" + .id), name: (.name // .id), description: .command,
+-        kind: "custom", installed: true, command}]
++        kind: "custom", installed: true, command, fontSize: (.fontSize // null)}]
+     | map(. + {selected: (.id == $config.selected)})'
+ }
+ 
+@@ -275,6 +317,7 @@ status_json() {
+       screensaverEnabled: $enabled,
+       frameRate: $cfg.frameRate,
+       dismissOnMouse: $cfg.dismissOnMouse,
++      lockOnDismiss: $cfg.lockOnDismiss,
+       effectsEnabled: ($effects | map(select(.enabled)) | length),
+       effectsTotal: ($effects | length),
+       menuInstalled: $menu,
+@@ -450,9 +493,14 @@ hypr_focus_monitor() {
+ }
+ 
+ hypr_exec() {
+-  local command
++  local command rule=""
+   printf -v command '%q ' "$@"
+-  hyprctl dispatch "hl.dsp.exec_cmd([[$command]])" >/dev/null 2>&1 || hyprctl dispatch exec -- bash -lc "$command" >/dev/null
++  # Omarchy 4.5+ sends every org.omarchy.screensaver window to a hidden
++  # "special:screensaver silent" workspace unless the exec names a workspace,
++  # so the fullscreen launch passes one, as omarchy-launch-screensaver does.
++  [[ -n ${SSM_WORKSPACE:-} ]] && rule="[workspace $SSM_WORKSPACE] "
++  hyprctl dispatch "hl.dsp.exec_cmd([[$rule$command]])" >/dev/null 2>&1 ||
++    hyprctl dispatch exec -- ${rule:+"[workspace $SSM_WORKSPACE]"} bash -lc "$command" >/dev/null
+ }
+ 
+ terminal_id() {
+@@ -486,7 +534,8 @@ spawn_terminal() {
+       ${font_size:+-o "font.size=$font_size"} $([[ $solid == true ]] && echo "-o window.opacity=1") -e "$@"
+     ;;
+   *ghostty*)
+-    hypr_exec ghostty --class="$class" --config-file="$OMARCHY_PATH/default/ghostty/screensaver" \
++    hypr_exec ghostty --class="$class" --gtk-single-instance=false --window-inherit-font-size=false --async-backend=epoll \
++      --config-file="$OMARCHY_PATH/default/ghostty/screensaver" \
+       --font-size="${font_size:-18}" $([[ $solid == true ]] && echo "--background-opacity=1") \
+       $([[ $solid == true ]] && ghostty +show-config --default 2>/dev/null | grep -q '^scrollbar' && echo "--scrollbar=never") \
+       -e "$@"
+@@ -520,10 +569,16 @@ launch() {
+   socket="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock"
+   exec {events}< <(socat -U - "UNIX-CONNECT:$socket")
+ 
+-  local monitor line deadline
+-  for monitor in $(hyprctl monitors -j | jq -r '.[].name'); do
++  local target_id=${id:-$(config | jq -r .selected)}
++  local custom_font_size
++  custom_font_size=$(saver_json "$target_id" | jq -r '.fontSize // empty')
++
++  local monitor special line deadline
++  while read -r monitor special; do
+     hypr_focus_monitor "$monitor"
+-    spawn_terminal "$SCREENSAVER_CLASS" "" "$SELF" run ${id:+"$id"}
++    # Share a special workspace that is already showing, like the scratchpad.
++    SSM_WORKSPACE=${special:-special:screensaver-$monitor} \
++      spawn_terminal "$SCREENSAVER_CLASS" "$custom_font_size" "$SELF" run ${id:+"$id"}
+ 
+     # Wait for this monitor's window before focusing the next, or slow
+     # terminals all pile onto the last monitor.
+@@ -531,7 +586,7 @@ launch() {
+     while ((SECONDS < deadline)) && IFS= read -r -t $((deadline - SECONDS)) -u "$events" line; do
+       [[ $line == openwindow\>\>*,$SCREENSAVER_CLASS,* ]] && break
+     done
+-  done
++  done < <(hyprctl monitors -j | jq -r '.[] | "\(.name) \(.specialWorkspace.name)"')
+ 
+   hypr_focus_monitor "$focused"
+ }
+@@ -543,6 +598,8 @@ launch() {
+ # stock launcher steps aside.
+ idle_launch() {
+   [[ -f $TOGGLE_OFF ]] && return 0
++  # Omarchy's stay-awake toggle (its own idle service honours it; ours must too).
++  [[ -f $HOME/.local/state/omarchy/indicators/stay-awake ]] && return 0
+   [[ $(omarchy-shell lock isLocked 2>/dev/null) == "true" ]] && return 0
+   launch
+ }
+@@ -593,12 +650,17 @@ preview() {
+   # Fit the screensaver text into the preview. Across the supported terminals a
+   # cell comes out a little under one logical pixel wide per point of font size,
+   # and all of them take fractional sizes.
+-  local cols=80 font_size
+-  if [[ -r $BRANDING ]]; then
+-    cols=$(LC_ALL=C.UTF-8 wc -L <"$BRANDING")
++  local cols=80 font_size custom_fs
++  custom_fs=$(saver_json "$id" | jq -r '.fontSize // empty')
++  if [[ -n $custom_fs ]]; then
++    font_size=$(awk -v fs="$custom_fs" 'BEGIN { s = fs * 0.45; if (s < 2.5) s = 2.5; printf "%.1f", s }')
++  else
++    if [[ -r $BRANDING ]]; then
++      cols=$(LC_ALL=C.UTF-8 wc -L <"$BRANDING")
++    fi
++    ((cols < 40)) && cols=40
++    font_size=$(awk -v w="$width" -v c="$cols" 'BEGIN { s = w / (c + 2) / 0.95; if (s < 3) s = 3; if (s > 11) s = 11; printf "%.1f", s }')
+   fi
+-  ((cols < 40)) && cols=40
+-  font_size=$(awk -v w="$width" -v c="$cols" 'BEGIN { s = w / (c + 2) / 0.95; if (s < 3) s = 3; if (s > 11) s = 11; printf "%.1f", s }')
+ 
+   preview_stop
+ 
+@@ -628,7 +690,7 @@ menu_install() {
+   block=$(
+     cat <<EOF
+   $MENU_BEGIN
+-  "style.screensaver.manager": {"icon":"󱄄","label":"Screensaver Manager","action":"$cmd panel"},
++  "appearance.branding.screensaver.manager": {"icon":"󱄄","label":"Screensaver Manager","action":"$cmd panel"},
+   "system.screensaver": {"icon":"󱄄","label":"Screensaver","action":"$cmd launch"},
+   $MENU_END
+ EOF
+@@ -653,7 +715,7 @@ EOF
+       }
+     }' "$MENU_FILE" >"$tmp" && cat "$tmp" >"$MENU_FILE"
+   rm -f "$tmp"
+-  echo "Added Screensaver Manager to the Omarchy menu (Style > Screensaver, and System > Screensaver)"
++  echo "Added Screensaver Manager to the Omarchy menu (Appearance > Branding > Screensaver, and System > Screensaver)"
+ }
+ 
+ menu_remove() {
+@@ -712,6 +774,7 @@ Usage: screensaver-manager <command> [arguments]
+   effects only <effect>...     Turn on just these effects
+   framerate <fps>              Frame rate of Omarchy's text effects (default $DEFAULT_FRAME_RATE)
+   mouse on|off                 Dismiss the screensaver when the mouse moves (default on)
++  lock on|off                  Lock the screen when the screensaver is dismissed (default off)
+ 
+   custom add <name> <command>  Add any terminal command as a screensaver
+   custom remove <id>
+@@ -811,7 +874,8 @@ main() {
+         "Screensaver: \(.selectedName)\(if .selectedAvailable then "" else " (not installed, Omarchy runs instead)" end)",
+         "Idle launch: \(if .screensaverEnabled then (if .managed then "this plugin" else "Omarchy (stock setup)" end) else "off (screensaver disabled)" end)",
+         "Effects: \(.effectsEnabled) of \(.effectsTotal) on, \(.frameRate) fps",
+-        "Mouse movement: \(if .dismissOnMouse then "dismisses" else "ignored" end)"'
++        "Mouse movement: \(if .dismissOnMouse then "dismisses" else "ignored" end)",
++        "Lock on dismiss: \(if .lockOnDismiss then "on" else "off" end)"'
+     fi
+     ;;
+   list)
+@@ -842,6 +906,21 @@ main() {
+     *) die "usage: screensaver-manager mouse on|off" ;;
+     esac
+     ;;
++  lock)
++    case ${1:-} in
++    on) config_update '.lockOnDismiss = true' ;;
++    off) config_update '.lockOnDismiss = false' ;;
++    *) die "usage: screensaver-manager lock on|off" ;;
++    esac
++    ;;
++  # The service calls this when a screensaver window closes. Locks the screen
++  # if lock on dismiss is on and the screen is not locked already (Omarchy's
++  # own lock closes the screensaver too, which lands here).
++  dismissed)
++    [[ $(config | jq -r .lockOnDismiss) == true ]] || exit 0
++    [[ $(omarchy-shell lock isLocked 2>/dev/null) == "true" ]] && exit 0
++    omarchy-system-lock
++    ;;
+   custom) cmd_custom "$@" ;;
+   launch) launch "$@" ;;
+   idle-launch) idle_launch ;;
+diff --git i/tests/cli.test.sh w/tests/cli.test.sh
+index 029253c..0354f04 100755
+--- i/tests/cli.test.sh
++++ w/tests/cli.test.sh
+@@ -85,6 +85,13 @@ refute "stock setup with mouse off is not managed" "$CLI" managed
+ check "mouse on" [ "$(json .dismissOnMouse)" = true ]
+ refute "bad mouse value is refused" "$CLI" mouse maybe 2>/dev/null
+ 
++check "lock on dismiss off by default" [ "$(json .lockOnDismiss)" = false ]
++"$CLI" lock on
++check "lock on" [ "$(json .lockOnDismiss)" = true ]
++"$CLI" lock off
++check "lock off" [ "$(json .lockOnDismiss)" = false ]
++refute "bad lock value is refused" "$CLI" lock maybe 2>/dev/null
++
+ # Custom commands.
+ id=$("$CLI" custom add "Big Clock" "tty-clock -c")
+ check "custom add returns its id" [ "$id" = "custom:big-clock" ]

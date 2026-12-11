@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=NovaLCT
+GenericName=LED Display Configuration
+Comment=NovaStar NovaLCT 5.9.2 (Windows, via Bottles)
+Exec=bottles-cli run -b "NovaLCT 5.9.2" -p "NovaLCT"
+Icon=novalct
+Categories=AudioVideo;Video;
+Keywords=novastar;nova;lct;led;processor;
+StartupWMClass=steam_app_novalct
+Terminal=false

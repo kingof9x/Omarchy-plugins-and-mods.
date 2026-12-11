@@ -1,0 +1,102 @@
+#!/bin/bash
+set -u
+
+apply_profile() {
+  local profile="$1"
+  local pl1_uw pl2_uw hwp_boost tcc_offset gpu_max gpu_boost
+
+  case "$profile" in
+    performance)
+      pl1_uw=12000000
+      pl2_uw=18000000
+      hwp_boost=1
+      tcc_offset=3
+      gpu_max=950
+      gpu_boost=900
+      ;;
+    balanced)
+      pl1_uw=9000000
+      pl2_uw=15000000
+      hwp_boost=1
+      tcc_offset=8
+      gpu_max=900
+      gpu_boost=850
+      ;;
+    power-saver)
+      pl1_uw=6000000
+      pl2_uw=10000000
+      hwp_boost=0
+      tcc_offset=15
+      gpu_max=750
+      gpu_boost=750
+      ;;
+    *)
+      return 0
+      ;;
+  esac
+
+  local pkg_temp=0
+  for z in /sys/class/thermal/thermal_zone*; do
+    if [[ -r "$z/type" && "$(cat "$z/type" 2>/dev/null)" == "x86_pkg_temp" ]]; then
+      pkg_temp=$(cat "$z/temp" 2>/dev/null || echo 0)
+      break
+    fi
+  done
+
+  if (( pkg_temp < 92000 )); then
+    for rapl in /sys/class/powercap/intel-rapl:0 /sys/class/powercap/intel-rapl-mmio:0; do
+      if [[ -w "$rapl/constraint_0_power_limit_uw" ]]; then
+        echo "$pl1_uw" > "$rapl/constraint_0_power_limit_uw" 2>/dev/null || true
+      fi
+      if [[ -w "$rapl/constraint_1_power_limit_uw" ]]; then
+        echo "$pl2_uw" > "$rapl/constraint_1_power_limit_uw" 2>/dev/null || true
+      fi
+    done
+  fi
+
+  if [[ -w /sys/devices/system/cpu/intel_pstate/hwp_dynamic_boost ]]; then
+    echo "$hwp_boost" > /sys/devices/system/cpu/intel_pstate/hwp_dynamic_boost 2>/dev/null || true
+  fi
+  if [[ -w /sys/devices/system/cpu/intel_pstate/no_turbo ]]; then
+    echo 0 > /sys/devices/system/cpu/intel_pstate/no_turbo 2>/dev/null || true
+  fi
+  if [[ -w /sys/devices/system/cpu/intel_pstate/max_perf_pct ]]; then
+    echo 100 > /sys/devices/system/cpu/intel_pstate/max_perf_pct 2>/dev/null || true
+  fi
+
+  for c in /sys/class/thermal/cooling_device*; do
+    if [[ -r "$c/type" && "$(cat "$c/type" 2>/dev/null)" == "TCC Offset" ]]; then
+      echo "$tcc_offset" > "$c/cur_state" 2>/dev/null || true
+    fi
+    if [[ -r "$c/type" && "$(cat "$c/type" 2>/dev/null)" == "Processor" ]]; then
+      echo 0 > "$c/cur_state" 2>/dev/null || true
+    fi
+  done
+
+  for gt in /sys/class/drm/card*/gt/gt0; do
+    if [[ -w "$gt/rps_max_freq_mhz" ]]; then
+      echo "$gpu_max" > "$gt/rps_max_freq_mhz" 2>/dev/null || true
+    fi
+    if [[ -w "$gt/rps_boost_freq_mhz" ]]; then
+      echo "$gpu_boost" > "$gt/rps_boost_freq_mhz" 2>/dev/null || true
+    fi
+  done
+}
+
+get_active_profile() {
+  local raw
+  raw=$(busctl get-property org.freedesktop.UPower.PowerProfiles \
+    /org/freedesktop/UPower/PowerProfiles \
+    org.freedesktop.UPower.PowerProfiles ActiveProfile 2>/dev/null || true)
+  if [[ "$raw" =~ \"([^\"]+)\" ]]; then
+    echo "${BASH_REMATCH[1]}"
+  else
+    echo "performance"
+  fi
+}
+
+while true; do
+  prof=$(get_active_profile)
+  apply_profile "$prof"
+  sleep 2
+done

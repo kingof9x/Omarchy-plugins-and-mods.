@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Tessera Remote
+GenericName=LED Processor Control
+Comment=Brompton Tessera Remote 3.5.2 (Windows, via Bottles)
+Exec=bottles-cli run -b brompton -p "Tessera Remote"
+Icon=tessera-remote
+Categories=AudioVideo;Video;
+Keywords=brompton;tessera;led;processor;
+StartupWMClass=steam_app_tessera
+Terminal=false
