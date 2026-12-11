@@ -1,0 +1,22 @@
+[font]
+# Omarchy's default size, with no per-kind override, so all shell text is in
+# proportion (body 12, menu labels 16, small 11, captions 10). Was base-size 10
+# with a fixed body = 18, which made app names, the clock and popups huge and
+# everything else tiny.
+base-size = 11
+
+[bar]
+# Touch-sized bar. These are pixel sizes at base-size 12; they are scaled by
+# base-size / 12, so they were lowered when base-size went from 10 to 12 to
+# keep the bar exactly as it was: bar 26 px, icons 19 px.
+size-horizontal = 26
+icon-size = 19
+icon-canvas = 23
+icon-font = 20
+icon-slot = 32
+status-slot = 27
+
+[spacing]
+# 30% more room everywhere in the shell, mainly so the workspace numbers
+# have space between them (slots 18 -> 24 px).
+scale = 1.3

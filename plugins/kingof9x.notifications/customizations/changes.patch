@@ -1,0 +1,72 @@
+diff --git c/Toast.qml w/Toast.qml
+index e58cc26..cf4203e 100644
+--- c/Toast.qml
++++ w/Toast.qml
+@@ -180,7 +180,8 @@ Item {
+   // At rest, single-line toasts omit the right-side stamp/close slot so left
+   // and right padding stay even, expanding smoothly on hover for the close mark.
+   readonly property bool dynamicWidth: !hasBody && allDeeds.length === 0
+-  readonly property bool rightSideReserved: !dynamicWidth || hovered || ageText.length > 0
++  // kingof9x touch: always keep room for the always-visible close mark.
++  readonly property bool rightSideReserved: true
+   readonly property real naturalWidth: Math.ceil(
+     plate.contentLeftInset + plate.contentRightInset
+     + Style.space(12) * 2
+@@ -486,20 +487,21 @@ Item {
+             anchors.verticalCenter: title.verticalCenter
+             spacing: Style.space(5)
+ 
+-            // The time and the hover close mark share one square and
+-            // crossfade, so nothing in the headline moves.
++            // kingof9x touch: the time and a larger close mark sit side by side,
++            // both always shown (a finger tap never hovers). See CUSTOMIZATIONS.md.
+             Item {
+-              width: Math.max(stamp.implicitWidth, shut.implicitWidth)
++              width: stamp.implicitWidth + Style.space(6) + shut.implicitWidth
+               height: Math.max(stamp.implicitHeight, shut.implicitHeight)
+               anchors.verticalCenter: parent.verticalCenter
+ 
+               Text {
+                 textFormat: Text.PlainText
+                 id: stamp
+-                anchors.centerIn: parent
++                anchors.left: parent.left
++                anchors.verticalCenter: parent.verticalCenter
+                 text: card.ageText
+                 color: card.dimColor
+-                opacity: card.hovered ? 0 : 1
++                opacity: 1
+                 visible: opacity > 0.01
+                 font.family: Style.font.family
+                 font.pixelSize: Style.font.bodySmall
+@@ -511,9 +513,11 @@ Item {
+                 anchors.right: parent.right
+                 anchors.verticalCenter: parent.verticalCenter
+                 implicitWidth: closeMark.implicitWidth + Style.space(6)
+-                implicitHeight: closeMark.implicitHeight
+-                enabled: card.hovered
+-                opacity: card.hovered ? 1 : 0
++                // kingof9x touch: lay out at the time's height so the big mark
++                // overflows the row instead of making the card taller.
++                implicitHeight: stamp.implicitHeight
++                enabled: true
++                opacity: 1
+                 visible: opacity > 0.01
+                 readonly property bool hot: card.pointerOver(shut)
+                 Behavior on opacity { NumberAnimation { duration: card.fade; easing.type: Easing.InOutQuad } }
+@@ -524,12 +528,13 @@ Item {
+                   textFormat: Text.PlainText
+                   text: "✕"
+                   color: shut.hot ? Commons.Color.notifications.text : card.dimColor
+-                  font.pixelSize: Math.round(Style.font.caption * 1.44)
++                  font.pixelSize: Math.round(Style.font.body * 2.2)
+                 }
+ 
+                 MouseArea {
+                   anchors.fill: parent
+-                  anchors.margins: -Style.space(3)
++                  // Touch target reaches well past the mark without growing the card.
++                  anchors.margins: -Style.space(16)
+                   cursorShape: Qt.PointingHandCursor
+                   onClicked: card.dismissed()
+                 }

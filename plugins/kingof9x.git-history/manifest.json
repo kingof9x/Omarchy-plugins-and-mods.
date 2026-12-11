@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "kingof9x.git-history",
+  "name": "Change History",
+  "version": "1.1.0",
+  "author": "kingof9x",
+  "license": "MIT",
+  "description": "Shows the git history of ~/.config, /etc, ~/.agents and Claude Code's memory, undoes a change with git revert, and lists installed software (repo, AUR, AppImage, Snap, Flatpak, loose binaries)",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Change History",
+    "description": "System changes logged in git, with undo",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

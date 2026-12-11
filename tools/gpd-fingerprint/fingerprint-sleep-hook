@@ -1,0 +1,21 @@
+#!/bin/sh
+# systemd-sleep hook (linked from /usr/lib/systemd/system-sleep/gpd-fingerprint).
+# Hooks run while user.slice is frozen, so the lock screen can't start fprintd
+# (D-Bus activation) in the middle. Replaces fprintd-sleep-stop/start.service,
+# which raced with the lock screen. Omarchy's own fprintd-resume hook only
+# try-restarts fprintd, a no-op once it is stopped here.
+#
+# $1 = pre|post, $2 = suspend|hibernate|hybrid-sleep|suspend-then-hibernate.
+# Only hibernation leaves the reader stuck ("invalid context state"), so only
+# then reconnect it. After plain suspend a reconnect left it not responding
+# ("Device not responding to setup address") when fprintd opened it.
+case "$1" in
+  pre)  systemctl stop fprintd.service ;;
+  post) systemctl stop fprintd.service
+        case "$2" in
+          hibernate|hybrid-sleep|suspend-then-hibernate)
+            /etc/gpd-pocket4/fingerprint-reset.sh
+            sleep 2 ;;  # the reader's firmware needs time after reconnecting
+        esac ;;
+esac
+exit 0

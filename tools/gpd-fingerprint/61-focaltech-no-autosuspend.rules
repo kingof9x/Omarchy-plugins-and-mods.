@@ -1,0 +1,4 @@
+# FocalTech 2808:0752 (GPD Pocket 4): it fails to wake from USB autosuspend and
+# re-enumerates, so fprintd loses it. Overrides power/control=auto set by
+# libfprint-ft9201's 60-libfprint-2.rules.
+ACTION=="add|change", SUBSYSTEM=="usb", ATTR{idVendor}=="2808", ATTR{idProduct}=="0752", TEST=="power/control", ATTR{power/control}="on"

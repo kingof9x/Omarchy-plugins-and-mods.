@@ -1,0 +1,1040 @@
+diff --git i/BarWidget.qml w/BarWidget.qml
+index 38fb1e8..071b17f 100644
+--- i/BarWidget.qml
++++ w/BarWidget.qml
+@@ -1,6 +1,9 @@
+ import QtQuick
++import QtQuick.Effects
+ import Quickshell
+ import Quickshell.Io
++import Quickshell.Services.UPower
++import Quickshell.Wayland
+ import qs.Commons
+ import qs.Commons as Commons
+ import qs.Ui
+@@ -27,6 +30,19 @@ import qs.Ui
+ //   waiting   faces you, waves and hops with a "!" (permission prompt)
+ //   done      a little arms-up double hop, then idle
+ //
++// Local change (kingof9x, see ~/.config/omarchy/plugin-patches/): while a
++// claude-terminal-touch question card is hidden, it calls
++// `omarchy-shell claude-waiting show <card>` and the critter goes into help
++// mode: it runs back to its bed and jumps there waving, with a "!" and a speech bubble.
++// Tapping it reopens the card (`qs ipc -p <card> call claudeTouch restore`).
++// Otherwise a click opens the Claude Pulse panel (omarchy-shell claude-pulse toggle).
++//
++// kingof9x: with Hyprland animations off (power-saver on battery) it stays on
++// its bed but keeps animating there: blinks, looks about, waves, hops, types.
++// Right-click the bed for a menu: "Clawd animations" lets it roam anyway
++// (saved in ~/.local/state/claude-critter/settings.json) and "Ghostty cursor
++// FX" switches cursor-fx on or off (cursor-fx.sh).
++//
+ // The sprite is the banner from Claude Code's welcome screen, read pixel by
+ // pixel out of its quadrant block characters:
+ //    ▐▛███▜▌
+@@ -43,10 +59,36 @@ BarWidget {
+ 
+   property bool alive: false
+   property string reported: "idle"
+-  readonly property string mood: !alive ? "sleep" : (reported === "done" ? "idle" : reported)
++  // kingof9x: a hidden claude-terminal-touch card waiting on you (its shell.qml path).
++  // kingof9x: question cards waiting for you, oldest first (claude-terminal-touch).
++  // Each is {card: shell.qml path, pid: its quickshell pid (0 = an older card that
++  // gave none), open: shown now, t: when it first arrived}.
++  property var cards: []
++  readonly property var waitingCards: cards.filter(c => !c.open)
++  readonly property int waitingCount: waitingCards.length
++  readonly property bool helping: waitingCount > 0
++  property bool draining: false   // you opened one from the line: open the next when it's done
++  property bool queueAll: false   // "Enable queue": every card waits here instead of popping up
++  // kingof9x (2026-12-10, a Claude Code session, requested by kingof9x): a card
++  // that is open on screen also means Claude waits for you. Before, the critter
++  // showed "done" and idled while the Stop hook's question card was open.
++  readonly property bool cardOpen: cards.some(c => c.open)
++  readonly property string mood: helping ? "waiting" : !alive ? "sleep" : cardOpen ? "waiting" : (reported === "done" ? "idle" : reported)
+   property string lastMood: "sleep"
+ 
+-  readonly property bool motion: !Style.reduceMotion
++  // kingof9x: on battery (UPower) it
++  // stays on its bed but still animates there, at normal speed. `motion` is
++  // in-place animation (always on); roaming is canRoam. It roams when plugged
++  // in and stays home on battery. "Clawd animations" in the right-click
++  // menu overrides that until the next plug or unplug.
++  readonly property bool motion: true
++  // On battery, from UPower: Hyprland's animation switch is not seen until a config reload.
++  readonly property bool lowPower: UPower.onBattery
++  property var roamOverride: null   // null: follow power; true/false: the menu's choice
++  onLowPowerChanged: roamOverride = null
++  readonly property bool clawdAnimations: roamOverride !== null ? roamOverride : !lowPower
++  property bool themeColor: true
++  function dur(ms) { return ms }
+   readonly property var busyMoods: ["thinking", "reading", "typing", "running", "working"]
+   readonly property bool busy: busyMoods.indexOf(mood) >= 0
+ 
+@@ -60,7 +102,9 @@ BarWidget {
+   property real hopOffset: 0
+   property int legInterval: 110
+ 
+-  readonly property color bodyColor: "#D97757"
++  // kingof9x: the active theme's accent (live on theme change), or Claude
++  // orange with "Follow theme colour" off in the right-click menu.
++  readonly property color bodyColor: themeColor ? Commons.Color.accent : "#D97757"
+   readonly property int colW: 2
+   readonly property int rowH: 3
+ 
+@@ -70,7 +114,7 @@ BarWidget {
+   property real groundY: 0
+   property real minX: 0
+   property real maxX: 0
+-  readonly property bool canRoam: host !== null && !vertical && motion
++  readonly property bool canRoam: host !== null && !vertical && clawdAnimations
+ 
+   // The clock/weather cluster in the middle of the bar is never walked
+   // over: crossing it goes through a portal at each end.
+@@ -294,14 +338,14 @@ BarWidget {
+ 
+   SequentialAnimation {
+     id: trailFade
+-    NumberAnimation { target: trail; property: "opacity"; to: 0; duration: Style.duration(900); easing.type: Easing.OutCubic }
++    NumberAnimation { target: trail; property: "opacity"; to: 0; duration: root.dur(900); easing.type: Easing.OutCubic }
+     ScriptAction { script: { codeTokens.clear(); trail.opacity = 1 } }
+   }
+ 
+   Timer {
+     interval: 40
+     repeat: true
+-    running: root.host !== null && root.alive && root.motion
++    running: root.host !== null && root.alive && root.canRoam
+     onTriggered: { root.writeTick(); root.eatTick() }
+   }
+   Timer { id: crumbsClear; interval: 400; onTriggered: crumbs.clear() }
+@@ -335,7 +379,8 @@ BarWidget {
+   }
+ 
+   onCodingChanged: {
+-    if (!alive || !canRoam) return
++    if (!alive) return
++    if (!canRoam) { gaze = coding ? "down" : "mid"; return }
+     mover.stop()
+     cancelWarp()
+     codePhase = "write"
+@@ -347,6 +392,116 @@ BarWidget {
+ 
+   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+ 
++  // ---------------------------------------------------------------- options menu
++  //
++  // kingof9x: right-click the bed. "Clawd animations" lets it roam (for the
++  // current power state), "Follow theme colour" picks its colour, and
++  // "Ghostty cursor FX" switches cursor-fx on or off.
++  property bool menuOpen: false
++  property string cursorFx: "missing"   // active effect, "off", or "missing"
++  readonly property bool cursorFxOn: cursorFx !== "off" && cursorFx !== "missing"
++  function close() { menuOpen = false }
++  function toggleMenu() {
++    menuOpen = !menuOpen
++    if (menuOpen && !cursorProbe.running) cursorProbe.running = true
++  }
++
++  readonly property string scriptDir: decodeURIComponent(Qt.resolvedUrl(".").toString().replace(/^file:\/\//, ""))
++  readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/claude-critter"
++
++  Process {
++    id: cursorProbe
++    command: ["sh", root.scriptDir + "cursor-fx.sh", "state"]
++    stdout: StdioCollector {
++      waitForEnd: true
++      onStreamFinished: {
++        var v = String(text || "").trim()
++        root.cursorFx = /^[a-z0-9_-]{1,32}$/.test(v) ? v : "missing"
++      }
++    }
++  }
++  Process {
++    id: cursorSwitch
++    onExited: if (!cursorProbe.running) cursorProbe.running = true
++  }
++  function setCursorFx(on) {
++    if (cursorSwitch.running) return
++    cursorFx = on ? "on" : "off"   // shown at once; the probe after the switch corrects it
++    cursorSwitch.command = ["sh", scriptDir + "cursor-fx.sh", on ? "on" : "off"]
++    cursorSwitch.running = true
++  }
++
++  // Made at start, so the first save has somewhere to go.
++  Process { id: mkStateDir; running: true; command: ["mkdir", "-p", root.stateDir] }
++  FileView {
++    id: settingsFile
++    path: root.stateDir + "/settings.json"
++    blockLoading: true
++    atomicWrites: true
++    printErrors: false
++    onLoaded: {
++      try {
++        var d = JSON.parse(text())
++        if (typeof d.themeColor === "boolean") root.themeColor = d.themeColor
++        if (typeof d.queue === "boolean") root.queueAll = d.queue
++      } catch (e) {}
++    }
++  }
++  function saveSettings() {
++    // claude-terminal-touch reads "queue" from this file too.
++    settingsFile.setText(JSON.stringify({ themeColor: themeColor, queue: queueAll }) + "\n")
++  }
++  function setClawdAnimations(on) { roamOverride = on }
++  function setQueueAll(on) {
++    queueAll = on
++    saveSettings()
++  }
++  function setThemeColor(on) {
++    themeColor = on
++    saveSettings()
++  }
++
++  PopupCard {
++    id: menu
++    anchorItem: root
++    bar: root.bar
++    owner: root
++    open: root.menuOpen
++    contentWidth: menu.fittedContentWidth(Math.max(Style.space(200), queueRow.contentWidth, animRow.contentWidth, colorRow.contentWidth, fxRow.contentWidth))
++    contentHeight: menu.fittedContentHeight(menuColumn.implicitHeight)
++
++    Column {
++      id: menuColumn
++      width: parent.width
++
++      PopupMenuRow {
++        id: queueRow
++        text: strings.t("menu.queue")
++        checked: root.queueAll
++        onTriggered: { root.setQueueAll(!root.queueAll); root.close() }
++      }
++      PopupMenuRow {
++        id: animRow
++        text: strings.t("menu.animations")
++        checked: root.clawdAnimations
++        onTriggered: { root.setClawdAnimations(!root.clawdAnimations); root.close() }
++      }
++      PopupMenuRow {
++        id: colorRow
++        text: strings.t("menu.themeColor")
++        checked: root.themeColor
++        onTriggered: { root.setThemeColor(!root.themeColor); root.close() }
++      }
++      PopupMenuRow {
++        id: fxRow
++        visible: root.cursorFx !== "missing"
++        text: strings.t("menu.cursorFx")
++        checked: root.cursorFxOn
++        onTriggered: { root.setCursorFx(!root.cursorFxOn); root.close() }
++      }
++    }
++  }
++
+   // ---------------------------------------------------------------- polling
+   //
+   // One small shell a second: which sessions are alive, and what their mood
+@@ -391,10 +546,124 @@ BarWidget {
+     onExited: (exitCode, exitStatus) => { if (exitCode !== 0 && root.mood !== "sleep") root.nudge() }
+   }
+ 
++  // kingof9x: help mode. Questions from claude-terminal-touch wait here in a line,
++  // oldest first. Each is one hook run (run = its pid; it may show several cards in
++  // turn: a question, its text box, the next question), with pid = the quickshell
++  // pid of its current card, or 0 for an older card that gives only its path.
++  // Tapping opens the oldest; when its run ends, the next one opens.
++  Process { id: cardCaller }
++  function openCard(c) {
++    if (c.pid <= 0 && c.run > 0) return
++    cardCaller.command = c.pid > 0
++      ? ["qs", "ipc", "--pid", String(c.pid), "call", "claudeTouch", "restore"]
++      : ["qs", "ipc", "-n", "-p", c.card, "call", "claudeTouch", "restore"]
++    cardCaller.running = true
++    put(c.run, c.card, c.pid, true)
++  }
++  function reopenCard() {
++    if (!helping || cardCaller.running) return false
++    draining = true
++    openCard(waitingCards[0])
++    return true
++  }
++  function same(c, run, card) { return run > 0 ? c.run === run : (c.run === 0 && c.card === card) }
++  function put(run, card, pid, open) {
++    let found = false
++    const next = cards.map(c => {
++      if (!same(c, run, card)) return c
++      found = true
++      return Object.assign({}, c, { card: card || c.card, pid: pid > 0 ? pid : c.pid, open: open })
++    })
++    if (!found) next.push({ card: card, run: run, pid: pid, open: open, t: Date.now() })
++    next.sort((a, b) => a.t - b.t)
++    cards = next
++  }
++  function drop(run, card) {
++    const was = cards.find(c => same(c, run, card))
++    cards = cards.filter(c => !same(c, run, card))
++    // You just answered the open question: open the next waiting one (with "Enable
++    // queue" on, only while working through the line from a tap on Clawd).
++    if (was && was.open && (draining || !queueAll)) {
++      if (helping) Qt.callLater(() => { if (!cardCaller.running && root.helping) root.openCard(root.waitingCards[0]) })
++      else draining = false
++    }
++  }
++  function validCard(path) { return path.startsWith("/") && path.endsWith("/shell.qml") && path.length <= 1024 }
++  // Hook runs that ended without saying so (killed, timed out) leave the line.
++  Process {
++    id: cardSweep
++    property var runs: []
++    command: ["sh", "-c", 'for p in "$@"; do [ -d /proc/$p ] || echo "$p"; done', "sh"].concat(runs.map(String))
++    stdout: StdioCollector {
++      waitForEnd: true
++      onStreamFinished: String(text).split("\n").filter(x => x).forEach(p => root.drop(Number(p), ""))
++    }
++  }
++  Timer {
++    interval: 5000; repeat: true
++    running: root.cards.some(c => c.run > 0)
++    onTriggered: if (!cardSweep.running) { cardSweep.runs = root.cards.filter(c => c.run > 0).map(c => c.run); cardSweep.running = true }
++  }
++  IpcHandler {
++    target: "claude-waiting"
++    // A new question (hook run) asks how to start, and takes its place at once so
++    // two arriving together never both pop up: "wait" (join the line: the queue
++    // is on, or another question is open or waiting) or "show". hidden=1: it
++    // will start hidden anyway (a fullscreen app is focused).
++    function policy(path: string, run: int, hidden: int): string {
++      if (!validCard(path) || run <= 0) return "show"
++      const wait = hidden === 1 || root.queueAll || root.cards.some(c => c.run !== run)
++      root.put(run, path, 0, !wait)
++      return wait ? "wait" : "show"
++    }
++    // Its card hid itself or started hidden: it waits in the line.
++    function wait(path: string, run: int, pid: int): string {
++      if (!validCard(path) || run <= 0 || pid <= 0) return "refused"
++      if (root.cards.some(c => root.same(c, run, path) && c.open)) root.draining = false   // you put it away
++      root.put(run, path, pid, false)
++      return "ok"
++    }
++    // Its card is on screen (it opened, or you brought it back).
++    function opened(path: string, run: int, pid: int): string {
++      if (!validCard(path) || run <= 0 || pid <= 0) return "refused"
++      root.put(run, path, pid, true)
++      return "ok"
++    }
++    // The question is answered (or given up): it leaves the line.
++    function done(run: int): void { root.drop(run, "") }
++    // Older cards: show(path) / hide().
++    function show(path: string): string {
++      if (!validCard(path)) return "refused"
++      root.put(0, path, 0, false)
++      return "ok"
++    }
++    function hide(): void { root.cards = root.cards.filter(c => c.run !== 0) }
++    function ping(): string { return "ok" }
++    // For checking: the line as JSON.
++    function list(): string { return JSON.stringify(root.cards.map(c => ({ run: c.run, pid: c.pid, open: c.open }))) }
++  }
++
++  // kingof9x: a click opens the Claude Pulse panel (io.github.iammhador.claude-pulse)
++  // right under the critter (patched Pulse: openAt x width, in bar-window coordinates);
++  // if Pulse isn't on the bar, it focuses Claude Code's window as before.
++  Process {
++    id: pulseToggle
++    onExited: function(code) { if (code !== 0 && !focuser.running) focuser.running = true }
++  }
++  function openPulse() {
++    var win = critter.QsWindow.window
++    var p = win ? critter.mapToItem(win.contentItem, 0, 0) : null
++    var cmd = ["omarchy-shell", "claude-pulse", "toggle"]
++    if (p && p.x >= 0) cmd = ["omarchy-shell", "claude-pulse", "openAt", String(Math.round(p.x)), String(Math.round(critter.width))]
++    pulseToggle.command = cmd
++    pulseToggle.running = true
++  }
++
+   function focusClaude() {
++    if (reopenCard()) { hop(); return }
+     if (mood === "sleep") stir()
+     else hop()
+-    if (!focuser.running) focuser.running = true
++    if (!pulseToggle.running) openPulse()
+   }
+ 
+   // "Nothing to focus": a dim long enough not to read as a flicker, no
+@@ -466,7 +735,7 @@ BarWidget {
+     react(previous)
+   }
+ 
+-  onReportedChanged: if (reported === "done" && alive) celebrate()
++  onReportedChanged: if (reported === "done" && alive && !cardOpen) celebrate()   // kingof9x: no hop while a card asks
+ 
+   function react(previous) {
+     mover.stop()
+@@ -480,7 +749,7 @@ BarWidget {
+ 
+     if (mood === "sleep") {
+       fadeTrail()
+-      if (canRoam && Math.abs(critter.x - homeX) > 2) {
++      if (host && Math.abs(critter.x - homeX) > 2) {
+         sitting = false
+         walkTo(homeX, 55)
+       } else {
+@@ -491,13 +760,13 @@ BarWidget {
+ 
+     sitting = false
+     if (previous === "sleep") hop()
+-    if (!canRoam) return
++    if (!canRoam && goHome()) return
+     brain.interval = previous === "sleep" ? 450 : 120
+     brain.restart()
+   }
+ 
+   function settleAsleep() {
+-    if (canRoam) critter.x = homeX
++    if (host) critter.x = homeX
+     sitting = true
+     look = 0
+     gaze = "mid"
+@@ -551,7 +820,7 @@ BarWidget {
+     look = target > critter.x ? 1 : -1
+     legInterval = speed > 90 ? 65 : (speed > 45 ? 100 : 150)
+     mover.to = target
+-    mover.duration = Style.duration(Math.max(120, distance / speed * 1000))
++    mover.duration = root.dur(Math.max(120, distance / speed * 1000))
+     mover.restart()
+   }
+ 
+@@ -601,25 +870,26 @@ BarWidget {
+   SequentialAnimation {
+     id: warpSeq
+     // Both portals open.
+-    NumberAnimation { target: root; property: "portalOpen"; from: 0; to: 1; duration: Style.duration(180); easing.type: Easing.OutCubic }
++    NumberAnimation { target: root; property: "portalOpen"; from: 0; to: 1; duration: root.dur(180); easing.type: Easing.OutCubic }
+     // In it goes, squeezing into the near portal.
+     ParallelAnimation {
+-      NumberAnimation { target: root; property: "warp"; from: 0; to: 1; duration: Style.duration(220); easing.type: Easing.OutCubic }
+-      NumberAnimation { target: critter; property: "x"; from: root.warpFromX; to: root.warpToX; duration: Style.duration(220); easing.type: Easing.OutCubic }
++      NumberAnimation { target: root; property: "warp"; from: 0; to: 1; duration: root.dur(220); easing.type: Easing.OutCubic }
++      NumberAnimation { target: critter; property: "x"; from: root.warpFromX; to: root.warpToX; duration: root.dur(220); easing.type: Easing.OutCubic }
+     }
+     ScriptAction { script: { root.warpEntering = false; critter.x = root.exitFromX } }
+-    PauseAnimation { duration: Style.duration(90) }
++    PauseAnimation { duration: root.dur(90) }
+     // And out of the far one.
+     ParallelAnimation {
+-      NumberAnimation { target: root; property: "warp"; from: 1; to: 0; duration: Style.duration(220); easing.type: Easing.OutCubic }
+-      NumberAnimation { target: critter; property: "x"; from: root.exitFromX; to: root.exitToX; duration: Style.duration(220); easing.type: Easing.OutCubic }
++      NumberAnimation { target: root; property: "warp"; from: 1; to: 0; duration: root.dur(220); easing.type: Easing.OutCubic }
++      NumberAnimation { target: critter; property: "x"; from: root.exitFromX; to: root.exitToX; duration: root.dur(220); easing.type: Easing.OutCubic }
+     }
+-    NumberAnimation { target: root; property: "portalOpen"; to: 0; duration: Style.duration(120); easing.type: Easing.OutCubic }
++    NumberAnimation { target: root; property: "portalOpen"; to: 0; duration: root.dur(120); easing.type: Easing.OutCubic }
+     ScriptAction { script: root.finishWarp() }
+   }
+ 
+   function step() {
+-    if (!canRoam || mood === "sleep") return
++    if (mood === "sleep") return
++    if (!canRoam) { fidget(); return }
+     var x = critter.x
+     var r = Math.random()
+     sitting = false
+@@ -682,12 +952,67 @@ BarWidget {
+ 
+     case "waiting":
+       gaze = "mid"
++      if (helping) {
++        // Run home to its bed and jump and wave there, so it's easy to tap.
++        if (mover.running) return
++        if (Math.abs(x - homeX) > 2) { walkTo(homeX, 140); return }
++        look = 0
++        hop()
++        pause(rand(550, 800)); return
++      }
+       look = 0
+       hop()
+       pause(1400); return
+     }
+   }
+ 
++  // kingof9x: not roaming any more: walk back to the bed (no portals, no code).
++  // True while it is on its way.
++  function goHome() {
++    if (!host) return false
++    if (Math.abs(critter.x - homeX) <= 2) { critter.x = homeX; return false }
++    sitting = false
++    walkTo(homeX, 70)
++    return true
++  }
++
++  // kingof9x: on its bed, not roaming (power-saver): act the mood out in place.
++  function fidget() {
++    if (mover.running || warping) return
++    if (goHome()) return
++    var r = Math.random()
++    if (coding && mood !== "waiting") { sitting = false; gaze = "down"; look = 0; pause(rand(1500, 3000)); return }
++    switch (mood) {
++    case "idle":
++      gaze = "mid"
++      if (r < 0.45) { sitting = false; look = Math.floor(rand(-1, 2)); pause(rand(1500, 4000)); return }
++      if (r < 0.85) { sitting = true; look = 0; pause(rand(3000, 8000)); return }
++      sitting = false; hop(); pause(1200); return
++    case "thinking":
++      sitting = false; gaze = "up"
++      look = Math.floor(rand(-1, 2)); pause(rand(900, 2000)); return
++    case "reading":
++      sitting = false; gaze = "down"
++      look = r < 0.5 ? -1 : 1; pause(rand(600, 1400)); return
++    case "typing":
++      sitting = false; gaze = "down"; look = 0; pause(1500); return
++    case "running":
++      sitting = false; gaze = "mid"
++      look = look === 1 ? -1 : 1
++      if (r < 0.35) hop()
++      pause(rand(350, 700)); return
++    case "working":
++      sitting = false; gaze = "mid"
++      look = Math.floor(rand(-1, 2))
++      if (r < 0.2) hop()
++      pause(rand(600, 1400)); return
++    case "waiting":
++      sitting = false; gaze = "mid"; look = 0
++      hop()
++      pause(helping ? rand(550, 800) : 1400); return
++    }
++  }
++
+   function hop() {
+     if (!motion || hopAnim.running) return
+     hopAnim.loops = 1
+@@ -706,8 +1031,8 @@ BarWidget {
+ 
+   SequentialAnimation {
+     id: hopAnim
+-    NumberAnimation { target: root; property: "hopOffset"; to: -5; duration: Style.duration(140); easing.type: Easing.OutCubic }
+-    NumberAnimation { target: root; property: "hopOffset"; to: 0; duration: Style.duration(170); easing.type: Easing.OutQuad }
++    NumberAnimation { target: root; property: "hopOffset"; to: -5; duration: root.dur(140); easing.type: Easing.OutCubic }
++    NumberAnimation { target: root; property: "hopOffset"; to: 0; duration: root.dur(170); easing.type: Easing.OutQuad }
+   }
+ 
+   // Legs while walking.
+@@ -785,6 +1110,7 @@ BarWidget {
+       critter.parent = item
+       trail.parent = item
+       minisLayer.parent = item
++      helpBubble.parent = item
+       portalLeft.parent = item
+       portalRight.parent = item
+       host = item
+@@ -806,18 +1132,32 @@ BarWidget {
+     } else {
+       // It roams between the workspace numbers on the left and its bed on
+       // the right, never over either end's widgets.
+-      minX = Math.min(leftLimit(), homeX)
+-      maxX = Math.max(minX, homeX)
++      var left = leftLimit()
++      if (left > homeX + critter.width / 2) {
++        // kingof9x: its bed is in the left section itself. Roam the open bar
++        // to its right instead, up to where the centre widgets (clock...) start.
++        measureGate()
++        // gateL is set whenever the centre widgets were found, even when the
++        // portals are off (hasGate false).
++        var right = gateL > homeX ? gateL : host.width - 2
++        minX = homeX
++        maxX = Math.max(homeX, Math.round(right - critter.width - 4))
++        hasGate = false   // never cross the centre from here
++      } else {
++        minX = Math.min(left, homeX)
++        maxX = Math.max(minX, homeX)
++      }
+       // Workspaces grew under it: step clear.
+       if (critter.x < minX && !mover.running && !warping) {
+         if (canRoam && mood !== "sleep") walkTo(minX + 4, 40)
+         else critter.x = minX
+       }
+     }
+-    measureGate()
++    if (!(leftLimit() > homeX + critter.width / 2)) measureGate()  // kingof9x: see above
+     purgeTrail()
++    collectObstacles()
+     if (!mover.running && !warping && critter.x > maxX) critter.x = maxX
+-    if (mood === "sleep" && !mover.running && !warping) critter.x = homeX
++    if ((mood === "sleep" || !canRoam) && !mover.running && !warping) critter.x = homeX
+   }
+ 
+   // The span of the bar's centre sections (indicators, clock, weather...)
+@@ -841,7 +1181,10 @@ BarWidget {
+ 
+   function findCenterSections(item, depth) {
+     return findItem(item, depth, function(it) {
+-      return it.boxStart !== undefined && it.besideRight !== undefined && it.active === true
++      // kingof9x: Omarchy 4.6's CenterSections has no boxStart any more; match
++      // it by besideRight + pool + window instead (either shape works).
++      return it.besideRight !== undefined && it.active === true
++        && (it.boxStart !== undefined || (it.pool !== undefined && it.window !== undefined))
+     })
+   }
+ 
+@@ -850,6 +1193,38 @@ BarWidget {
+   // region is "left".
+   property Item leftSection: null
+ 
++  // kingof9x: every other bar widget's span on this bar window, [x0, x1] in
++  // host coordinates, so the help bubble can stay clear of them. Bar widgets
++  // (built-in and plugins) all carry `moduleName`; the critter's own bed is left out.
++  property var obstacles: []
++  function collectObstacles() {
++    if (!host || vertical) { obstacles = []; return }
++    var out = []
++    var mine = []   // the bed and the bar's slot around it
++    for (var a = root; a; a = a.parent) mine.push(a)
++    function walk(item, depth) {
++      if (!item || depth > 14 || !item.visible) return
++      if (mine.indexOf(item) < 0 && item.moduleName !== undefined && item.width > 0) {
++        var p = host.mapFromItem(item, 0, 0)
++        out.push([Math.round(p.x), Math.round(p.x + item.width)])
++        return
++      }
++      var kids = item.children
++      for (var i = 0; i < kids.length; i++)
++        if (kids[i] !== critter && kids[i] !== trail && kids[i] !== minisLayer && kids[i] !== helpBubble) walk(kids[i], depth + 1)
++    }
++    walk(host, 0)
++    if (JSON.stringify(out) !== JSON.stringify(obstacles)) obstacles = out
++  }
++  // How many pixels of [a, b] are covered by widgets or fall off the bar.
++  function blocked(a, b) {
++    var w = host ? host.width : 0
++    var cost = Math.max(0, 2 - a) + Math.max(0, b - (w - 2))
++    for (var i = 0; i < obstacles.length; i++)
++      cost += Math.max(0, Math.min(b, obstacles[i][1]) - Math.max(a, obstacles[i][0]))
++    return cost
++  }
++
+   function leftLimit() {
+     if (!leftSection || !leftSection.visible || leftSection.region !== "left")
+       leftSection = findItem(host, 0, function(it) {
+@@ -889,8 +1264,20 @@ BarWidget {
+   }
+ 
+   Component.onCompleted: Qt.callLater(attach)
+-  Component.onDestruction: { critter.visible = false; trail.visible = false; minisLayer.visible = false; portalLeft.visible = false; portalRight.visible = false }
+-  onCanRoamChanged: if (canRoam && mood !== "sleep") { brain.interval = 200; brain.restart() }
++  Component.onDestruction: { critter.visible = false; trail.visible = false; minisLayer.visible = false; helpBubble.visible = false; portalLeft.visible = false; portalRight.visible = false }
++  onCanRoamChanged: {
++    if (canRoam) { if (mood !== "sleep") { brain.interval = 200; brain.restart() } return }
++    // Roaming off: walk back to bed, code trail gone; keep fidgeting there.
++    mover.stop()
++    brain.stop()
++    cancelWarp()
++    legFrame = 0
++    eatPlan = NaN
++    fadeTrail()
++    if (goHome()) return
++    if (mood === "sleep") settleAsleep()
++    else { brain.interval = 200; brain.restart() }
++  }
+ 
+   // ---------------------------------------------------------------- the bed
+ 
+@@ -905,9 +1292,14 @@ BarWidget {
+     pressFeedbackButtons: Qt.NoButton
+     fixedWidth: root.vertical ? -1 : 36
+     fixedHeight: root.vertical ? root.barSize : -1
+-    tooltipText: strings.t("tooltip." + (root.coding && root.mood !== "waiting" ? "coding" : root.mood))
+-    // Left click focuses Claude Code; the other buttons just get a hop.
+-    onPressed: function(button) { if (button === Qt.LeftButton) root.focusClaude(); else root.hop() }
++    tooltipText: root.helping ? strings.t("tooltip.help")
++      : strings.t("tooltip." + (root.coding && root.mood !== "waiting" ? "coding" : root.mood))
++    // Left click focuses Claude Code; right click opens the options menu.
++    onPressed: function(button) {
++      if (button === Qt.LeftButton) root.focusClaude()
++      else if (button === Qt.RightButton) root.toggleMenu()
++      else root.hop()
++    }
+     onWidthChanged: root.refreshGeometry()
+     onXChanged: root.refreshGeometry()
+ 
+@@ -968,8 +1360,8 @@ BarWidget {
+       SequentialAnimation on opacity {
+         running: portal.visible && portal.animate
+         loops: Animation.Infinite
+-        NumberAnimation { to: 0.55; duration: Style.duration(160); easing.type: Easing.OutCubic }
+-        NumberAnimation { to: 0.25; duration: Style.duration(160); easing.type: Easing.OutCubic }
++        NumberAnimation { to: 0.55; duration: root.dur(160); easing.type: Easing.OutCubic }
++        NumberAnimation { to: 0.25; duration: root.dur(160); easing.type: Easing.OutCubic }
+       }
+     }
+     // Rim.
+@@ -1020,8 +1412,8 @@ BarWidget {
+         Component.onCompleted: if (root.motion) popIn.start()
+         ParallelAnimation {
+           id: popIn
+-          NumberAnimation { target: tok; property: "drop"; from: -5; to: 0; duration: Style.duration(180); easing.type: Easing.OutCubic }
+-          NumberAnimation { target: tok; property: "opacity"; from: 0; to: 1; duration: Style.duration(140); easing.type: Easing.OutCubic }
++          NumberAnimation { target: tok; property: "drop"; from: -5; to: 0; duration: root.dur(180); easing.type: Easing.OutCubic }
++          NumberAnimation { target: tok; property: "opacity"; from: 0; to: 1; duration: root.dur(140); easing.type: Easing.OutCubic }
+         }
+       }
+     }
+@@ -1042,9 +1434,9 @@ BarWidget {
+         Component.onCompleted: gulp.start()
+         ParallelAnimation {
+           id: gulp
+-          NumberAnimation { target: crumb; property: "y"; to: root.codeY - 4; duration: Style.duration(160); easing.type: Easing.OutCubic }
+-          NumberAnimation { target: crumb; property: "scale"; to: 0.2; duration: Style.duration(160); easing.type: Easing.OutCubic }
+-          NumberAnimation { target: crumb; property: "opacity"; to: 0; duration: Style.duration(160); easing.type: Easing.OutCubic }
++          NumberAnimation { target: crumb; property: "y"; to: root.codeY - 4; duration: root.dur(160); easing.type: Easing.OutCubic }
++          NumberAnimation { target: crumb; property: "scale"; to: 0.2; duration: root.dur(160); easing.type: Easing.OutCubic }
++          NumberAnimation { target: crumb; property: "opacity"; to: 0; duration: root.dur(160); easing.type: Easing.OutCubic }
+         }
+       }
+     }
+@@ -1111,7 +1503,7 @@ BarWidget {
+           look = target > x ? 1 : -1
+           legMs = speed > 90 ? 60 : (speed > 45 ? 90 : 140)
+           walker.to = target
+-          walker.duration = Style.duration(Math.max(100, d / speed * 1000))
++          walker.duration = root.dur(Math.max(100, d / speed * 1000))
+           walker.restart()
+         }
+ 
+@@ -1184,25 +1576,25 @@ BarWidget {
+         SequentialAnimation {
+           id: arrival
+           ParallelAnimation {
+-            NumberAnimation { target: mini; property: "appear"; to: 1; duration: Style.duration(220); easing.type: Easing.OutCubic }
+-            NumberAnimation { target: mini; property: "hop"; to: -6; duration: Style.duration(160); easing.type: Easing.OutCubic }
++            NumberAnimation { target: mini; property: "appear"; to: 1; duration: root.dur(220); easing.type: Easing.OutCubic }
++            NumberAnimation { target: mini; property: "hop"; to: -6; duration: root.dur(160); easing.type: Easing.OutCubic }
+           }
+-          NumberAnimation { target: mini; property: "hop"; to: 0; duration: Style.duration(160); easing.type: Easing.OutQuad }
++          NumberAnimation { target: mini; property: "hop"; to: 0; duration: root.dur(160); easing.type: Easing.OutQuad }
+           ScriptAction { script: mini.leaving ? mini.leave() : mini.step() }
+         }
+ 
+         SequentialAnimation {
+           id: jump
+-          NumberAnimation { target: mini; property: "hop"; to: -4; duration: Style.duration(120); easing.type: Easing.OutCubic }
+-          NumberAnimation { target: mini; property: "hop"; to: 0; duration: Style.duration(150); easing.type: Easing.OutQuad }
++          NumberAnimation { target: mini; property: "hop"; to: -4; duration: root.dur(120); easing.type: Easing.OutCubic }
++          NumberAnimation { target: mini; property: "hop"; to: 0; duration: root.dur(150); easing.type: Easing.OutQuad }
+         }
+ 
+         // Through the centre cluster in a blink.
+         SequentialAnimation {
+           id: blinkThrough
+-          NumberAnimation { target: mini; property: "warp"; to: 1; duration: Style.duration(180); easing.type: Easing.OutCubic }
++          NumberAnimation { target: mini; property: "warp"; to: 1; duration: root.dur(180); easing.type: Easing.OutCubic }
+           ScriptAction { script: mini.x = mini.doorFor(mini.side(mini.routeTarget)) }
+-          NumberAnimation { target: mini; property: "warp"; to: 0; duration: Style.duration(180); easing.type: Easing.OutCubic }
++          NumberAnimation { target: mini; property: "warp"; to: 0; duration: root.dur(180); easing.type: Easing.OutCubic }
+           ScriptAction {
+             script: {
+               var t = mini.routeTarget
+@@ -1215,10 +1607,10 @@ BarWidget {
+ 
+         SequentialAnimation {
+           id: goodbye
+-          NumberAnimation { target: mini; property: "hop"; to: -3; duration: Style.duration(110); easing.type: Easing.OutCubic }
++          NumberAnimation { target: mini; property: "hop"; to: -3; duration: root.dur(110); easing.type: Easing.OutCubic }
+           ParallelAnimation {
+-            NumberAnimation { target: mini; property: "hop"; to: 0; duration: Style.duration(160); easing.type: Easing.OutQuad }
+-            NumberAnimation { target: mini; property: "appear"; to: 0; duration: Style.duration(200); easing.type: Easing.OutCubic }
++            NumberAnimation { target: mini; property: "hop"; to: 0; duration: root.dur(160); easing.type: Easing.OutQuad }
++            NumberAnimation { target: mini; property: "appear"; to: 0; duration: root.dur(200); easing.type: Easing.OutCubic }
+           }
+           ScriptAction { script: Qt.callLater(root.dropMini, mini.aid) }
+         }
+@@ -1305,6 +1697,121 @@ BarWidget {
+     }
+   }
+ 
++  // kingof9x: comic speech bubble in help mode, drawn on the bar over the other
++  // widgets (like the critter, in the bar window's content item; attach() moves
++  // it there). It sits to the critter's right with its tail pointing at him,
++  // follows him as he walks, and flips to his left where there's no room.
++  Item {
++    id: helpBubble
++    z: 1001
++    readonly property bool shown: root.helping && !!root.host
++    readonly property real tailW: 6
++    readonly property real gap: 3
++    // Right of the critter (clear of its "!") unless that side is more covered
++    // by other widgets or runs off the bar; re-chosen as it walks.
++    readonly property real rightX: critter.x + critter.width + 8
++    readonly property real leftX: critter.x - gap - width
++    readonly property bool onLeft: root.obstacles, root.blocked(leftX, leftX + width) < root.blocked(rightX, rightX + width)
++    width: bubbleBody.width + tailW
++    height: bubbleBody.height
++    x: onLeft ? leftX : rightX
++    y: Math.round(root.groundY + critter.height / 2 - height / 2)
++    visible: opacity > 0
++    opacity: shown ? 1 : 0
++    scale: shown ? 1 : 0.95
++    transformOrigin: onLeft ? Item.Right : Item.Left
++    Behavior on opacity { NumberAnimation { duration: helpBubble.shown ? 180 : 120; easing.type: Easing.OutCubic } }
++    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
++
++    readonly property color ink: root.bar ? root.bar.urgent : Commons.Color.urgent
++    readonly property color paper: Commons.Color.foreground
++
++    // The tail: a small triangle from the body's edge to the critter.
++    Canvas {
++      id: bubbleTail
++      width: helpBubble.tailW + 2
++      height: 10
++      x: helpBubble.onLeft ? bubbleBody.width - 1 : 0
++      y: helpBubble.height / 2 - height / 2
++      readonly property string key: [helpBubble.onLeft, helpBubble.ink, helpBubble.paper].join(",")
++      onKeyChanged: requestPaint()
++      onPaint: {
++        var ctx = getContext("2d")
++        ctx.reset()
++        var w = width, h = height, left = !helpBubble.onLeft
++        ctx.beginPath()
++        if (left) { ctx.moveTo(w, 1); ctx.lineTo(0, h / 2); ctx.lineTo(w, h - 1) }
++        else { ctx.moveTo(0, 1); ctx.lineTo(w, h / 2); ctx.lineTo(0, h - 1) }
++        ctx.closePath()
++        ctx.fillStyle = helpBubble.paper
++        ctx.fill()
++        ctx.lineWidth = 1.5
++        ctx.strokeStyle = helpBubble.ink
++        ctx.beginPath()
++        if (left) { ctx.moveTo(w, 1); ctx.lineTo(0, h / 2); ctx.lineTo(w, h - 1) }
++        else { ctx.moveTo(0, 1); ctx.lineTo(w, h / 2); ctx.lineTo(0, h - 1) }
++        ctx.stroke()
++      }
++    }
++
++    Rectangle {
++      id: bubbleBody
++      x: helpBubble.onLeft ? 0 : helpBubble.tailW
++      width: helpText.implicitWidth + 12 + (countBadge.visible ? countBadge.width + 4 : 0)
++      height: Math.min(helpText.implicitHeight + 4, Math.max(14, root.barSize - 4))
++      radius: height / 2
++      color: helpBubble.paper
++      border.width: 1.5
++      border.color: helpBubble.ink
++      Text {
++        id: helpText
++        anchors.verticalCenter: parent.verticalCenter
++        x: 6
++        textFormat: Text.PlainText
++        text: strings.t("bubble.help")
++        color: Commons.Color.background
++        font.family: root.bar ? root.bar.fontFamily : Style.font.family
++        font.pixelSize: Style.font.caption
++        font.bold: true
++      }
++      // How many questions are waiting: tap for the oldest.
++      Rectangle {
++        id: countBadge
++        visible: root.waitingCount > 0
++        anchors.verticalCenter: parent.verticalCenter
++        anchors.right: parent.right
++        anchors.rightMargin: 3
++        height: Math.max(10, parent.height - 4)
++        width: Math.max(height, countText.implicitWidth + 6)
++        radius: height / 2
++        color: helpBubble.ink
++        Text {
++          id: countText
++          anchors.centerIn: parent
++          textFormat: Text.PlainText
++          text: Commons.I18n.formatNumber(root.waitingCount)
++          color: Commons.Color.background
++          font.family: root.bar ? root.bar.fontFamily : Style.font.family
++          font.pixelSize: Style.font.caption
++          font.bold: true
++        }
++      }
++    }
++    // Covers the tail seam so body and tail read as one outline.
++    Rectangle {
++      x: helpBubble.onLeft ? bubbleBody.width - 2 : helpBubble.tailW - 1
++      y: helpBubble.height / 2 - 3.5
++      width: 3; height: 7
++      color: helpBubble.paper
++    }
++    MouseArea {
++      anchors.fill: parent
++      enabled: helpBubble.shown
++      cursorShape: Qt.PointingHandCursor
++      onClicked: root.focusClaude()
++    }
++  }
++
+   // ---------------------------------------------------------------- critter
+ 
+   Item {
+@@ -1312,6 +1819,17 @@ BarWidget {
+     z: 1000
+     width: sprite.width
+     height: sprite.height
++    // kingof9x: a soft drop shadow, so it reads as walking above the bar's widgets.
++    layer.enabled: true
++    layer.effect: MultiEffect {
++      shadowEnabled: true
++      shadowColor: "#000000"
++      shadowOpacity: 0.85
++      shadowBlur: 0.45
++      shadowHorizontalOffset: 1.5
++      shadowVerticalOffset: 2
++      autoPaddingEnabled: true
++    }
+     y: root.groundY + (root.legFrame === 1 ? -1 : 0) + root.hopOffset
+     opacity: (1 - 0.85 * root.warp) * (root.nudged ? 0.35 : 1)
+     // Squeezed toward the portal it is going into or coming out of.
+@@ -1343,7 +1861,7 @@ BarWidget {
+       antialiasing: false
+ 
+       readonly property string pose: [root.look, root.gaze, root.arms, root.sitting, root.blinking,
+-        root.legFrame, root.mood === "sleep", root.stirring].join(",")
++        root.legFrame, root.mood === "sleep", root.stirring, root.bodyColor].join(",")
+       onPoseChanged: requestPaint()
+ 
+       onPaint: {
+@@ -1424,8 +1942,8 @@ BarWidget {
+       SequentialAnimation on opacity {
+         running: bang.visible && root.motion
+         loops: Animation.Infinite
+-        NumberAnimation { to: 0.35; duration: Style.duration(350); easing.type: Easing.OutCubic }
+-        NumberAnimation { to: 1; duration: Style.duration(350); easing.type: Easing.OutCubic }
++        NumberAnimation { to: 0.35; duration: root.dur(350); easing.type: Easing.OutCubic }
++        NumberAnimation { to: 1; duration: root.dur(350); easing.type: Easing.OutCubic }
+       }
+     }
+ 
+@@ -1447,13 +1965,13 @@ BarWidget {
+         PropertyAction { target: zee; property: "y"; value: 2 }
+         PropertyAction { target: zee; property: "opacity"; value: 0 }
+         ParallelAnimation {
+-          NumberAnimation { target: zee; property: "y"; to: -6; duration: Style.duration(1400); easing.type: Easing.OutCubic }
++          NumberAnimation { target: zee; property: "y"; to: -6; duration: root.dur(1400); easing.type: Easing.OutCubic }
+           SequentialAnimation {
+-            NumberAnimation { target: zee; property: "opacity"; to: 0.9; duration: Style.duration(300); easing.type: Easing.OutCubic }
+-            NumberAnimation { target: zee; property: "opacity"; to: 0; duration: Style.duration(1100); easing.type: Easing.OutCubic }
++            NumberAnimation { target: zee; property: "opacity"; to: 0.9; duration: root.dur(300); easing.type: Easing.OutCubic }
++            NumberAnimation { target: zee; property: "opacity"; to: 0; duration: root.dur(1100); easing.type: Easing.OutCubic }
+           }
+         }
+-        PauseAnimation { duration: Style.duration(1200) }
++        PauseAnimation { duration: root.dur(1200) }
+       }
+     }
+   }
+diff --git i/claude-hook.sh w/claude-hook.sh
+index 0d1f4c7..2a97c78 100755
+--- i/claude-hook.sh
++++ w/claude-hook.sh
+@@ -23,10 +23,11 @@ dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/claude-critter"
+ # event sets the mood again). One field per line, newlines flattened.
+ mapfile -t f < <({ head -c 8388608; cat >/dev/null; } | jq -r '
+   [.session_id, .agent_id, .agent_type, .tool_name, .cwd,
+-   .notification_type, ((.message // "") | tostring | test("[Pp]ermission"))]
++   .notification_type, ((.message // "") | tostring | test("[Pp]ermission")),
++   .transcript_path]
+   | map((. // "") | tostring | gsub("[\r\n]"; " ")) | .[]' 2>/dev/null)
+ sid=${f[0]-} aid=${f[1]-} atype=${f[2]-} tool=${f[3]-} cwd=${f[4]-}
+-ntype=${f[5]-} asks_permission=${f[6]-}
++ntype=${f[5]-} asks_permission=${f[6]-} transcript=${f[7]-}
+ 
+ [[ $sid =~ ^[A-Za-z0-9_-]{1,128}$ ]] || exit 0
+ 
+@@ -168,4 +169,27 @@ case "$event" in
+ esac
+ 
+ printf '%s\n' "$state" >"$file.tmp" && mv -f "$file.tmp" "$file"
++
++# kingof9x (2026-12-10, a Claude Code session, requested by kingof9x):
++# another Stop hook can send Claude back to work (uncommitted changes, or an
++# answer from a claude-terminal-touch card). No hook event tells us that, so
++# the critter stayed "done" while Claude worked. Claude Code writes a
++# "Stop hook feedback:" entry to the transcript at once when that happens.
++# A detached watcher looks for it and sets "thinking". It stops when any
++# other event replaces this "done" (each write makes a new inode), when the
++# session ends, or after a day.
++if [[ $event == Stop && -f $transcript ]]; then
++  off=$(stat -c %s "$transcript" 2>/dev/null) ino=$(stat -c %i "$file" 2>/dev/null)
++  [[ $off =~ ^[0-9]+$ && $ino =~ ^[0-9]+$ ]] && setsid -f bash -c '
++    t=$1 off=$2 f=$3 ino=$4
++    for ((i = 0; i < 43200; i++)); do
++      sleep 2
++      [[ $(stat -c %i "$f" 2>/dev/null) == "$ino" ]] || exit 0
++      (( $(stat -c %s "$t" 2>/dev/null || echo 0) > off )) || continue
++      if tail -c +$((off + 1)) "$t" | grep -q "\"content\":\"Stop hook feedback:"; then
++        printf "thinking\n" >"$f.tmp" && mv -f "$f.tmp" "$f"
++        exit 0
++      fi
++    done' _ "$transcript" "$off" "$file" "$ino" </dev/null >/dev/null 2>&1
++fi
+ exit 0
+diff --git i/cursor-fx.sh w/cursor-fx.sh
+new file mode 100755
+index 0000000..cdb83a0
+--- /dev/null
++++ w/cursor-fx.sh
+@@ -0,0 +1,28 @@
++#!/bin/sh
++# kingof9x: Ghostty cursor effects for the critter's right-click menu.
++#   cursor-fx.sh state   prints the active effect, "off", or "missing" (no cursor-fx)
++#   cursor-fx.sh on      back to the last effect used (else Afterburn's CURSOR_FX, else embers)
++#   cursor-fx.sh off     plain cursor
++# Afterburn's watcher turns the effect off when the power-saver profile starts and back
++# on when it ends; it only acts on a change, so a choice made here lasts until then.
++command -v cursor-fx >/dev/null 2>&1 || { echo missing; exit 0; }
++
++conf=${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/config
++[ -e "$conf" ] || conf=$conf.ghostty
++
++case $1 in
++  state)
++    v=$(sed -nE 's/^[[:space:]]*config-file[[:space:]]*=[[:space:]]*\??"?\??cursor-effects\/([^."/]+)\.conf.*$/\1/p' \
++        "$conf" 2>/dev/null | tail -n1)
++    echo "${v:-off}" ;;
++  on)
++    [ "$("$0" state)" = off ] || exit 0
++    # Back to the last effect you used; Afterburn's CURSOR_FX (else embers) if there is none.
++    cursor-fx toggle >/dev/null 2>&1 && [ "$("$0" state)" != off ] && exit 0
++    fx=$(afterburn get CURSOR_FX 2>/dev/null)
++    case $fx in ''|off|*[!a-z]*) fx=embers ;; esac
++    exec cursor-fx "$fx" >/dev/null 2>&1 ;;
++  off)
++    exec cursor-fx off >/dev/null 2>&1 ;;
++  *) echo "usage: cursor-fx.sh state|on|off" >&2; exit 2 ;;
++esac
+diff --git i/i18n/en.json w/i18n/en.json
+index 0c29044..48592f6 100644
+--- i/i18n/en.json
++++ w/i18n/en.json
+@@ -7,5 +7,11 @@
+   "tooltip.running": "Claude Code is running a command",
+   "tooltip.working": "Claude Code is working",
+   "tooltip.waiting": "Claude Code needs you",
+-  "tooltip.coding": "Claude Code is writing code"
++  "tooltip.coding": "Claude Code is writing code",
++  "tooltip.help": "Questions are waiting. Tap to answer the oldest.",
++  "bubble.help": "I need your help!",
++  "menu.animations": "Clawd animations",
++  "menu.cursorFx": "Ghostty cursor FX",
++  "menu.themeColor": "Follow theme colour",
++  "menu.queue": "Enable queue"
+ }
+diff --git i/i18n/fr.json w/i18n/fr.json
+index 57d7197..30d16a7 100644
+--- i/i18n/fr.json
++++ w/i18n/fr.json
+@@ -7,5 +7,11 @@
+   "tooltip.running": "Claude Code lance une commande",
+   "tooltip.working": "Claude Code travaille",
+   "tooltip.waiting": "Claude Code a besoin de vous",
+-  "tooltip.coding": "Claude Code écrit du code"
++  "tooltip.coding": "Claude Code écrit du code",
++  "tooltip.help": "Des questions attendent. Touchez pour répondre à la plus ancienne.",
++  "bubble.help": "J'ai besoin d'aide !",
++  "menu.animations": "Animations de Clawd",
++  "menu.cursorFx": "Effets de curseur Ghostty",
++  "menu.themeColor": "Couleur du thème",
++  "menu.queue": "Activer la file d'attente"
+ }

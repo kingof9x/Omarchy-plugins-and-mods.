@@ -1,0 +1,7 @@
+#!/bin/bash
+# After an Omarchy update, rebuild each cloned built-in plugin that carries a
+# customizations/ folder from the new built-in and re-apply its saved patch
+# (no-op where the built-in is unchanged). Notes: each clone's CUSTOMIZATIONS.md.
+for s in "$HOME"/.config/omarchy/plugins/*/customizations/reapply.sh; do
+  [ -x "$s" ] && "$s" || true
+done

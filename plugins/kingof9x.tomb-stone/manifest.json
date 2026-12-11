@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "kingof9x.tomb-stone",
+  "name": "Tomb Stone (GPD)",
+  "version": "0.2.6-gpd.1",
+  "author": "kingof9x (based on djc's Tomb Stone, MIT)",
+  "license": "MIT",
+  "description": "Touch dock at the top edge, shown and hidden from a bar button, with Pin to reserve its space and Hide",
+  "kinds": [
+    "service",
+    "overlay",
+    "bar-widget"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml",
+    "overlay": "Dock.qml",
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Tomb Stone",
+    "description": "Show or hide the touch dock",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "left"
+  }
+}

@@ -1,0 +1,10 @@
+[Unit]
+Description=GPD Pocket 4 fan: restart the boost service after sleep
+After=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl --no-block start gpd-fan-boost.service
+
+[Install]
+WantedBy=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target

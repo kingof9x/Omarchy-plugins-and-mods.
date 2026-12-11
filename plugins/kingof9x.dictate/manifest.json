@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "kingof9x.dictate",
+  "name": "Dictate",
+  "version": "1.0.0",
+  "author": "kingof9x",
+  "description": "Tap to start and stop a Superwhisper dictation into the focused window",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Dictate",
+    "description": "Tap to start and stop a Superwhisper dictation",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

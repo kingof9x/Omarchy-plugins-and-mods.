@@ -1,0 +1,46 @@
+{
+  // Extend the Quickshell Omarchy menu with JSONC.
+  //
+  // IDs are object keys. The parent is inferred from the dotted id, so
+  // "personal.notes" appears under "personal", and "personal" appears on the
+  // root menu. Reuse an existing id to override/extend it.
+  //
+  // Fields:
+  //   icon        Nerd Font glyph shown in the icon column.
+  //   label       Visible row title.
+  //   action      Shell command to run. If omitted, the row is a submenu.
+  //   target      Existing submenu id to open. Use for links/aliases.
+  //   provider    Name of a shell-defined runtime row source (e.g. "fonts").
+  //   aliases     alternate `omarchy menu summon <name>` routes; also searchable.
+  //   description Optional subtitle and extra search text.
+  //   when        Shell condition; hide row when it fails.
+  //   checked     Shell condition; append ✓ when it succeeds.
+  //   alt         Id of another action entry shown and run instead while Alt is held.
+  //
+  // Examples:
+  // "personal": {"icon":"","label":"Personal"},
+  // "personal.notes": {"icon":"󰎞","label":"Notes","action":"omarchy-launch-editor ~/notes"},
+  // "personal.files": {"icon":"","label":"Files","action":"uwsm-app -- folio ~/Documents"},
+  //
+  // provider can only reference row sources the shell already defines (the
+  // providers map in Menu.qml). Static submenus only need dotted ids.
+  //
+  // Example: replace the default About action by reusing the same id. Existing
+  // fields are kept unless overridden.
+  // "system.about": {"icon":"","label":"About","action":"omarchy-launch-or-focus-tui \"zsh -c 'fastfetch; read -k 1'\""},
+
+  // kingof9x: switch the idle screensaver off/on from the System menu (same toggle as Trigger > Toggle).
+  "system.screensaver-disable": {"icon":"󱄄","label":"Disable Screensaver","when":"! omarchy-toggle-enabled screensaver-off","action":"omarchy-toggle-screensaver"},
+  "system.screensaver-enable": {"icon":"󱄄","label":"Enable Screensaver","when":"omarchy-toggle-enabled screensaver-off","action":"omarchy-toggle-screensaver"},
+
+  // kingof9x: turn automatic locking (after idle and before sleep) off/on. Locking by hand still works.
+  "system.lock-disable": {"icon":"󰌿","label":"Disable Lock Screen","when":"! omarchy-toggle-enabled lock-off","action":"$HOME/.local/bin/omarchy-lock-screen-toggle off"},
+  "system.lock-enable": {"icon":"󰌾","label":"Enable Lock Screen","when":"omarchy-toggle-enabled lock-off","action":"$HOME/.local/bin/omarchy-lock-screen-toggle on"},
+
+  // 2026-12-10, Claude Code session, asked by kingof9x: take a system snapshot with your own note.
+  // It shows in System > Snapshots. Only the newest 3 of these are kept (`tasks snapshot`, ~/.agents/bin/tasks).
+  "system.snapshot-take": {"icon":"󰄀","label":"Take Snapshot…","description":"Snapshot of the system with a note","action":"omarchy-launch-floating-terminal-with-presentation $HOME/.local/bin/snapshot-note"},
+  // 2026-12-10, Claude Code session, asked by kingof9x: undo or redo one Claude task (steps or a script you read first).
+  "system.task-undo": {"icon":"󰕌","label":"Undo a Task…","action":"omarchy-launch-floating-terminal-with-presentation $HOME/.local/bin/undo-task"},
+  "system.task-redo": {"icon":"󰑎","label":"Redo a Task…","action":"omarchy-launch-floating-terminal-with-presentation $HOME/.local/bin/redo-task"},
+}

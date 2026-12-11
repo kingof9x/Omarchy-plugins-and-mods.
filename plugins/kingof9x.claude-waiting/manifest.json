@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "kingof9x.claude-waiting",
+  "name": "Claude Waiting",
+  "version": "1.0.0",
+  "author": "kingof9x",
+  "description": "Shows an icon while a claude-terminal-touch question is hidden. Tap it to bring the question back.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Claude Waiting",
+    "description": "Icon for a hidden Claude question; tap to reopen it",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

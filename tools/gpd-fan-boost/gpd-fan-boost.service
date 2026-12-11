@@ -1,0 +1,16 @@
+[Unit]
+Description=GPD Pocket 4 fan: two extra speeds above the firmware curve
+Documentation=file:///etc/gpd-pocket4/fan-boost.py
+# Stop (and return the fan to automatic) before sleep/hibernate.
+Conflicts=sleep.target
+Before=sleep.target
+
+[Service]
+ExecStart=/etc/gpd-pocket4/fan-boost.py
+# Belt and braces: hand the fan back to the firmware however we exit.
+ExecStopPost=/bin/sh -c 'for d in /sys/class/hwmon/hwmon*; do [ "$(cat $d/name)" = gpdfan ] && echo 2 > $d/pwm1_enable; done; true'
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

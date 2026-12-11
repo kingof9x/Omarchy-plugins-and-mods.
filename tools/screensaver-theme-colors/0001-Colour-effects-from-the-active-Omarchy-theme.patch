@@ -1,0 +1,625 @@
+From 8cee4ef2d6478f50ee914d27d6a050882b5ae2f4 Mon Sep 17 00:00:00 2001
+From: kingof9x <5854946+kingof9x@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 18:25:08 -0800
+Subject: [PATCH] Colour effects from the active Omarchy theme
+
+Each ttfx effect's colour options are set to its defaults mapped onto the
+active theme's colors.toml, so the screensaver matches the desktop.
+
+The palette is the theme's look: accent, backgrounds, foregrounds,
+selection, the active-border gradient stops, neutrals, and ANSI colours
+within 45 degrees (OKLCh) of the accent's hue.
+
+Matching is OKLab-based, with three changes so effects come out vivid
+in the theme's colour instead of grey or brown:
+- hue difference is weighted down (HUE_WEIGHT 0.08), so a vivid blue
+  becomes the theme's vivid colour of similar lightness, not a grey
+- colourful mid-tones (ttfx's 8A008A purple, pure blue, deep greens)
+  are matched as if at lightness 0.70; near-blacks and greys are left
+  alone, so fades stay dark
+- colourful targets are pulled toward the accent's hue (ACCENT_PULL 0.5)
+
+On by default; `omarchy-toggle screensaver-theme-colors-off` or
+--no-theme-colors keeps each effect's own colours. blackhole is left out
+of the random pick while theme colours are on, because ttfx's explosion
+ignores --star-colors.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ README.md      |   2 +
+ src/engine.rs  |  22 ++-
+ src/launch.rs  |  14 +-
+ src/lib.rs     |   1 +
+ src/main.rs    |   9 +-
+ src/options.rs |  10 ++
+ src/theme.rs   | 367 +++++++++++++++++++++++++++++++++++++++++++++++++
+ 7 files changed, 418 insertions(+), 7 deletions(-)
+ create mode 100644 src/theme.rs
+
+diff --git a/README.md b/README.md
+index b1ef7b7..72803e2 100644
+--- a/README.md
++++ b/README.md
+@@ -8,6 +8,7 @@ Omarchy installs it as the `omarchy-screensaver` package, at `/usr/lib/omarchy-s
+ 
+ - draws the text in `~/.config/omarchy/branding/screensaver.txt`, falling back to the bundled `assets/screensaver.txt`
+ - stays off while the `screensaver-off` toggle is set (`omarchy toggle screensaver`), or while the session is locked
++- colours each effect from the active theme (`~/.local/state/omarchy/current/theme/colors.toml`), unless the `screensaver-theme-colors-off` toggle is set (`omarchy-toggle screensaver-theme-colors-off`)
+ - maps one layer surface per display under the namespace `org.omarchy.screensaver`, which is how Omarchy's tools find it
+ - runs one instance at a time, and on Hyprland hides the cursor while it is up and restores it when it exits
+ - appears and disappears at once, exiting on input, `SIGTERM`, `SIGINT`, `SIGHUP` or `SIGQUIT`
+@@ -23,6 +24,7 @@ omarchy-launch-screensaver [force] [options]
+ - `--effect NAME`: pin one effect instead of picking at random; the names are ttfx's effects (`ttfx --help`)
+ - `--include-effects LIST`, `--exclude-effects LIST`: narrow the random pick
+ - `--seed N`: repeat the same effect and animation
++- `--theme-colors`, `--no-theme-colors`: colour effects from the active theme, or keep each effect's own colours; either one overrides the toggle
+ - `--headless --frames N --cols N --rows N`: render without a display, for tests
+ 
+ `--help` lists the rest.
+diff --git a/src/engine.rs b/src/engine.rs
+index efd3a94..c8e694c 100644
+--- a/src/engine.rs
++++ b/src/engine.rs
+@@ -13,6 +13,7 @@ use ttfx::{
+ 
+ use crate::{
+     options::Options,
++    theme,
+     vt::{self, Cell},
+ };
+ 
+@@ -123,6 +124,7 @@ fn build_effect(input: &str, options: &Options, cols: i32, rows: i32) -> Result<
+         options.effect.as_deref(),
+         &options.include_effects,
+         &options.exclude_effects,
++        options.theme_colors.unwrap_or(true),
+         &mut rng,
+     )?;
+     let config = terminal_config(options, cols, rows);
+@@ -143,8 +145,14 @@ fn effect_names() -> Vec<String> {
+         .collect()
+ }
+ 
+-fn effect_by_name(name: &str) -> Result<ttfx::effects::EffectCommand> {
+-    match Cli::try_parse_from(["ttfx", name]) {
++/// The effect with its colour options set from the active theme (when `themed` and a theme is found).
++fn effect_by_name(name: &str, themed: bool) -> Result<ttfx::effects::EffectCommand> {
++    let palette = if themed { theme::load_palette() } else { None };
++    let mut argv = vec!["ttfx".to_owned(), name.to_owned()];
++    if let Some(palette) = &palette {
++        argv.extend(theme::effect_args(name, palette));
++    }
++    match Cli::try_parse_from(&argv) {
+         Ok(Cli {
+             effect: Some(effect),
+             ..
+@@ -158,6 +166,7 @@ fn pick_effect(
+     requested: Option<&str>,
+     include: &[String],
+     exclude: &[String],
++    themed: bool,
+     rng: &mut Rng,
+ ) -> Result<(String, ttfx::effects::EffectCommand)> {
+     let all = effect_names();
+@@ -181,6 +190,13 @@ fn pick_effect(
+                 names.retain(|name| include.contains(name));
+             }
+             names.retain(|name| !exclude.contains(name));
++            // Theme colours on: leave out effects that paint fixed colours no option can change,
++            // unless --include-effects names them.
++            if themed {
++                names.retain(|name| {
++                    !theme::IGNORES_THEME.contains(&name.as_str()) || include.contains(name)
++                });
++            }
+             if names.is_empty() {
+                 bail!("no effects left after include/exclude");
+             }
+@@ -193,7 +209,7 @@ fn pick_effect(
+             name.to_owned()
+         }
+     };
+-    let command = effect_by_name(&name).with_context(|| format!("selecting effect '{name}'"))?;
++    let command = effect_by_name(&name, themed).with_context(|| format!("selecting effect '{name}'"))?;
+     Ok((name, command))
+ }
+ 
+diff --git a/src/launch.rs b/src/launch.rs
+index 116abc3..38527b9 100644
+--- a/src/launch.rs
++++ b/src/launch.rs
+@@ -49,16 +49,26 @@ pub fn acquire_lock() -> Option<File> {
+ }
+ 
+ pub fn toggled_off() -> bool {
++    toggle_enabled("screensaver-off")
++}
++
++/// `omarchy-toggle screensaver-theme-colors-off` keeps each effect's own colours.
++pub fn theme_colors_toggled_off() -> bool {
++    toggle_enabled("screensaver-theme-colors-off")
++}
++
++/// An Omarchy toggle flag (`omarchy-toggle <name>`): set when its flag file exists.
++fn toggle_enabled(name: &str) -> bool {
+     if command_exists("omarchy-toggle-enabled") {
+         return Command::new("omarchy-toggle-enabled")
+-            .arg("screensaver-off")
++            .arg(name)
+             .stdout(Stdio::null())
+             .stderr(Stdio::null())
+             .status()
+             .is_ok_and(|status| status.success());
+     }
+     env::var_os("HOME").map(PathBuf::from).is_some_and(|home| {
+-        home.join(".local/state/omarchy/toggles/screensaver-off")
++        home.join(".local/state/omarchy/toggles").join(name)
+             .exists()
+     })
+ }
+diff --git a/src/lib.rs b/src/lib.rs
+index 93aa21b..8c022a9 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -2,5 +2,6 @@ pub mod engine;
+ pub mod launch;
+ pub mod options;
+ pub mod raster;
++pub mod theme;
+ pub mod vt;
+ pub mod wayland;
+diff --git a/src/main.rs b/src/main.rs
+index 0f621e9..0369108 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -11,10 +11,14 @@ fn main() -> ExitCode {
+             return ExitCode::from(2);
+         }
+     };
+-    let Some(options) = parsed else {
++    let Some(mut options) = parsed else {
+         options::print_help();
+         return ExitCode::SUCCESS;
+     };
++    // Checked once here, so the engine does not run the toggle check on every effect.
++    options
++        .theme_colors
++        .get_or_insert_with(|| !launch::theme_colors_toggled_off());
+     let input = match options::load_input(&options) {
+         Ok(input) => input,
+         Err(error) => {
+@@ -65,6 +69,7 @@ fn run_headless(options: Options, input: String) -> Result<i32> {
+     let cols = if options.cols > 0 { options.cols } else { 80 };
+     let rows = if options.rows > 0 { options.rows } else { 24 };
+     let frame_count = options.frames;
++    let theme_colors = if options.theme_colors.unwrap_or(true) { "on" } else { "off" };
+     let mut animation = Animation::new(input, options, cols, rows)?;
+     let mut frames = 0;
+     while frames < frame_count {
+@@ -82,7 +87,7 @@ fn run_headless(options: Options, input: String) -> Result<i32> {
+         empty_rows += usize::from(occupied == 0);
+     }
+     println!(
+-        "frames={frames} cells={}x{} non_space={non_space} empty_rows={empty_rows} effect={} backend=rust",
++        "frames={frames} cells={}x{} non_space={non_space} empty_rows={empty_rows} effect={} backend=rust theme_colors={theme_colors}",
+         animation.cols(),
+         animation.rows(),
+         animation.effect_name(),
+diff --git a/src/options.rs b/src/options.rs
+index 6c52042..a40d4b5 100644
+--- a/src/options.rs
++++ b/src/options.rs
+@@ -21,6 +21,9 @@ pub struct Options {
+     pub seed: Option<u64>,
+     pub include_effects: Vec<String>,
+     pub exclude_effects: Vec<String>,
++    /// Map each effect's colours onto the active Omarchy theme's palette. None: on, unless the
++    /// `screensaver-theme-colors-off` toggle is set. The command-line switches override the toggle.
++    pub theme_colors: Option<bool>,
+ }
+ 
+ impl Default for Options {
+@@ -43,6 +46,7 @@ impl Default for Options {
+             seed: None,
+             include_effects: Vec::new(),
+             exclude_effects: Vec::new(),
++            theme_colors: None,
+         }
+     }
+ }
+@@ -91,6 +95,8 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Option<Options>>
+                 out.canvas_height = int("--canvas-height", take("--canvas-height")?)?
+             }
+             "--reuse-canvas" => out.reuse_canvas = true,
++            "--theme-colors" => out.theme_colors = Some(true),
++            "--no-theme-colors" => out.theme_colors = Some(false),
+             "--anchor-canvas" => out.anchor_canvas = take("--anchor-canvas")?,
+             "--anchor-text" => out.anchor_text = take("--anchor-text")?,
+             "--no-eol" => out.no_eol = true,
+@@ -162,6 +168,10 @@ Frames are committed only after content invalidation and compositor readiness.
+   -R, --random-effect     pick a random effect (default)
+   --include-effects LIST  limit random pick (comma-separated)
+   --exclude-effects LIST  skip these when random
++  --theme-colors          colour effects from the active Omarchy theme
++                          (default, unless `omarchy-toggle
++                          screensaver-theme-colors-off` is set)
++  --no-theme-colors       keep each effect's own colours
+   --canvas-width N        0 = output width
+   --canvas-height N       0 = output height
+   --reuse-canvas          keep canvas between frames (default on)
+diff --git a/src/theme.rs b/src/theme.rs
+new file mode 100644
+index 0000000..48d995c
+--- /dev/null
++++ b/src/theme.rs
+@@ -0,0 +1,367 @@
++//! Effect colours from the active Omarchy theme.
++//!
++//! Every ttfx effect ships its own colour defaults (purple-to-cyan beams, a yellow-to-red burn, ...).
++//! Here each default colour of the picked effect is swapped for the nearest colour of the active
++//! theme's `colors.toml`, measured in OKLab. The effect keeps its light and dark structure (a burn
++//! still runs bright to dark), but every colour on screen comes from the theme.
++
++use std::{env, fs, path::PathBuf};
++
++use clap::CommandFactory;
++use ttfx::cli::Cli;
++
++pub type Rgb = [u8; 3];
++
++/// The colours effects may use, and the theme's accent (None when the theme names none).
++#[derive(Debug, Clone, PartialEq)]
++pub struct Palette {
++    pub colours: Vec<Rgb>,
++    pub accent: Option<Rgb>,
++}
++
++/// Effects with colours hard-coded in ttfx that no option reaches. `blackhole`'s explosion uses a
++/// fixed six-colour list and ignores its own `--star-colors` (ttfx v0.5.1).
++pub const IGNORES_THEME: &[&str] = &["blackhole"];
++
++/// Where `omarchy-theme-set` stages the active theme.
++fn colors_path() -> Option<PathBuf> {
++    let state = env::var_os("XDG_STATE_HOME")
++        .filter(|value| !value.is_empty())
++        .map(PathBuf::from)
++        .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/state")))?;
++    Some(state.join("omarchy/current/theme/colors.toml"))
++}
++
++/// The active theme's palette, or None when there is no theme or it has no colours.
++pub fn load_palette() -> Option<Palette> {
++    let text = fs::read_to_string(colors_path()?).ok()?;
++    let palette = theme_palette(&text);
++    (!palette.colours.is_empty()).then_some(palette)
++}
++
++/// Keys that make up a theme's look rather than the terminal's ANSI slots.
++const LOOK_KEYS: &[&str] = &[
++    "accent", "selection", "muted",
++    "background", "dark_background", "darker_background", "lighter_background",
++    "foreground", "dark_foreground", "light_foreground", "bright_foreground",
++];
++
++/// An ANSI colour joins the palette only within this many degrees of the accent's hue (OKLCh).
++const ACCENT_HUE_RANGE: f32 = 45.0;
++/// Below this OKLCh chroma a colour is a neutral (grey, black, white) and always fits.
++const NEUTRAL_CHROMA: f32 = 0.04;
++
++/// The colours that are the theme's look: the accent, backgrounds, foregrounds and selection, the
++/// stops of the window border gradient, and those ANSI colours (red, magenta, ...) that sit near the
++/// accent's hue. The ANSI slots keep meanings of their own (errors red, magenta for a violet), so a
++/// one-colour theme still carries them, and without this filter an effect's purple default would
++/// land on a violet that is nowhere in the theme's look. A theme with no `accent` uses every colour.
++pub fn theme_palette(text: &str) -> Palette {
++    let entries = parse_entries(text);
++    let Some(accent) = entries.iter().find(|(key, _)| key == "accent").map(|(_, rgb)| *rgb) else {
++        return Palette { colours: parse_palette(text), accent: None };
++    };
++    let accent_hue = hue(accent);
++    let mut out = Vec::new();
++    let add = |rgb: Rgb, out: &mut Vec<Rgb>| {
++        if !out.contains(&rgb) {
++            out.push(rgb);
++        }
++    };
++    for (key, rgb) in &entries {
++        let near_accent = chroma(*rgb) < NEUTRAL_CHROMA || hue_distance(hue(*rgb), accent_hue) <= ACCENT_HUE_RANGE;
++        if LOOK_KEYS.contains(&key.as_str()) || near_accent {
++            add(*rgb, &mut out);
++        }
++    }
++    for rgb in border_stops(text) {
++        add(rgb, &mut out);
++    }
++    Palette { colours: out, accent: Some(accent) }
++}
++
++/// `key = "#rrggbb"` lines, in file order.
++fn parse_entries(text: &str) -> Vec<(String, Rgb)> {
++    let mut out = Vec::new();
++    for line in text.lines() {
++        let line = line.trim();
++        if line.starts_with('#') {
++            continue;
++        }
++        let Some((key, value)) = line.split_once('=') else { continue };
++        if let Some(rgb) = parse_hex(unquote(value.trim())) {
++            out.push((key.trim().to_owned(), rgb));
++        }
++    }
++    out
++}
++
++/// The rgba() stops of `hyprland_active_border`: the theme's own gradient.
++fn border_stops(text: &str) -> Vec<Rgb> {
++    let Some(line) = text.lines().map(str::trim).find(|line| line.starts_with("hyprland_active_border")) else {
++        return Vec::new();
++    };
++    line.split("rgba(")
++        .skip(1)
++        .filter_map(|rest| parse_hex(rest.get(..6)?))
++        .collect()
++}
++
++/// A quoted string ends at its closing quote; a bare value at the first space (comment after it).
++fn unquote(value: &str) -> &str {
++    match value.chars().next() {
++        Some(quote @ ('"' | '\'')) => value[1..].split(quote).next().unwrap_or(""),
++        _ => value.split_whitespace().next().unwrap_or(""),
++    }
++}
++
++fn chroma(rgb: Rgb) -> f32 {
++    let [_, a, b] = oklab(rgb);
++    a.hypot(b)
++}
++
++fn hue(rgb: Rgb) -> f32 {
++    let [_, a, b] = oklab(rgb);
++    b.atan2(a).to_degrees().rem_euclid(360.0)
++}
++
++fn hue_distance(x: f32, y: f32) -> f32 {
++    let d = (x - y).rem_euclid(360.0);
++    d.min(360.0 - d)
++}
++
++/// Every `key = "#rrggbb"` line, in file order, without repeats. Other values (`mode`, the
++/// Hyprland border strings with several rgba() colours) are skipped.
++pub fn parse_palette(text: &str) -> Vec<Rgb> {
++    let mut out = Vec::new();
++    for (_, rgb) in parse_entries(text) {
++        if !out.contains(&rgb) {
++            out.push(rgb);
++        }
++    }
++    out
++}
++
++/// `#rrggbb` or `rrggbb`.
++pub fn parse_hex(value: &str) -> Option<Rgb> {
++    let hex = value.strip_prefix('#').unwrap_or(value);
++    if hex.len() != 6 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
++        return None;
++    }
++    let byte = |i: usize| u8::from_str_radix(&hex[i..i + 2], 16).ok();
++    Some([byte(0)?, byte(2)?, byte(4)?])
++}
++
++fn to_hex(rgb: Rgb) -> String {
++    format!("{:02x}{:02x}{:02x}", rgb[0], rgb[1], rgb[2])
++}
++
++fn oklab(rgb: Rgb) -> [f32; 3] {
++    let lin = |c: u8| {
++        let c = f32::from(c) / 255.0;
++        if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
++    };
++    let (r, g, b) = (lin(rgb[0]), lin(rgb[1]), lin(rgb[2]));
++    let l = (0.412_221_47 * r + 0.536_332_55 * g + 0.051_445_995 * b).cbrt();
++    let m = (0.211_903_5 * r + 0.680_699_5 * g + 0.107_396_96 * b).cbrt();
++    let s = (0.088_302_46 * r + 0.281_718_85 * g + 0.629_978_7 * b).cbrt();
++    [
++        0.210_454_26 * l + 0.793_617_8 * m - 0.004_072_047 * s,
++        1.977_998_5 * l - 2.428_592_2 * m + 0.450_593_7 * s,
++        0.025_904_037 * l + 0.782_771_77 * m - 0.808_675_77 * s,
++    ]
++}
++
++/// How much a difference in hue counts against lightness and colourfulness when matching.
++/// At 1.0 this would be plain OKLab distance; there, an effect colour whose hue is nowhere in the
++/// theme (a blue against an orange theme) is about as far from every vivid colour as from grey,
++/// so it lands on a grey and the screensaver looks washed out. With hue counting less, a vivid blue
++/// becomes the theme's vivid colour of the same lightness.
++const HUE_WEIGHT: f32 = 0.08;
++
++/// OKLCh: lightness, chroma, hue in radians.
++fn oklch(rgb: Rgb) -> [f32; 3] {
++    let [l, a, b] = oklab(rgb);
++    [l, a.hypot(b), b.atan2(a)]
++}
++
++/// Colourful effect colours from this lightness up count as at least MID_LIFT_TO.
++const MID_LIFT_FROM: f32 = 0.35;
++const MID_LIFT_TO: f32 = 0.70;
++
++/// ttfx's defaults are mostly mid-dark saturated colours (the purple `8A008A` that starts nearly
++/// every final gradient, pure blue, deep greens). They read as vivid on black, but their theme
++/// match by lightness is a dark, dull colour (an orange theme's brown). So a colourful mid-tone is
++/// matched as if it were as light as a theme's vivid accent colours. Near-black colours (fades)
++/// and greys are left alone, so the effect keeps its dark ends.
++fn lifted(l: f32, c: f32) -> f32 {
++    if c >= NEUTRAL_CHROMA && l >= MID_LIFT_FROM { l.max(MID_LIFT_TO) } else { l }
++}
++
++/// How strongly a colourful effect colour is drawn to palette colours of the accent's hue, so an
++/// orange theme's effects come out orange rather than in its red or yellow ANSI slots. Same scale
++/// as HUE_WEIGHT; it only acts between colours of similar lightness and chroma.
++const ACCENT_PULL: f32 = 0.5;
++
++/// The palette colour closest to `rgb`: lightness and chroma as in OKLab, hue weighted down, and
++/// colourful targets pulled toward the accent's hue.
++pub fn nearest(rgb: Rgb, palette: &Palette) -> Rgb {
++    let [tl, tc, th] = oklch(rgb);
++    let tl = lifted(tl, tc);
++    let accent_hue = palette.accent.filter(|_| tc >= NEUTRAL_CHROMA).map(|accent| oklch(accent)[2]);
++    let distance = |candidate: &Rgb| {
++        let [l, c, h] = oklch(*candidate);
++        // OKLab's own hue term, 2·sqrt(c1·c2)·sin(Δh/2), scaled by HUE_WEIGHT.
++        let dh = 2.0 * (tc * c).sqrt() * ((th - h) / 2.0).sin();
++        let pull = accent_hue.map_or(0.0, |ah| (2.0 * c * ((h - ah) / 2.0).sin()).powi(2));
++        (tl - l).powi(2) + (tc - c).powi(2) + HUE_WEIGHT * dh.powi(2) + ACCENT_PULL * pull
++    };
++    palette
++        .colours
++        .iter()
++        .copied()
++        .min_by(|a, b| distance(a).total_cmp(&distance(b)))
++        .unwrap_or(rgb)
++}
++
++/// A colour option: its long name says colour and all its defaults are hex colours.
++/// (`--color-swap-chance` is a ratio, so its default does not parse as one.)
++fn is_colour_option(long: &str, defaults: &[String]) -> bool {
++    (long.contains("color") || long.ends_with("gradient-stops"))
++        && !defaults.is_empty()
++        && defaults.iter().all(|value| parse_hex(value).is_some())
++}
++
++/// ttfx arguments that set every colour option of `effect` to its defaults mapped onto `palette`.
++pub fn effect_args(effect: &str, palette: &Palette) -> Vec<String> {
++    let mut args = Vec::new();
++    if palette.colours.is_empty() {
++        return args;
++    }
++    let command = Cli::command();
++    let Some(sub) = command.find_subcommand(effect) else { return args };
++    for arg in sub.get_arguments() {
++        let Some(long) = arg.get_long() else { continue };
++        let defaults: Vec<String> = arg
++            .get_default_values()
++            .iter()
++            .map(|value| value.to_string_lossy().into_owned())
++            .collect();
++        if !is_colour_option(long, &defaults) {
++            continue;
++        }
++        args.push(format!("--{long}"));
++        for value in &defaults {
++            let rgb = parse_hex(value).expect("checked by is_colour_option");
++            args.push(to_hex(nearest(rgb, palette)));
++        }
++    }
++    args
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use clap::Parser;
++
++    const AFTERBURN: &str = r##"
++mode = "dark"
++accent = "#f59145"
++background = "#0c0d0b"
++foreground = "#e8e4dc"
++blue = "#f59145"  # repeat of accent
++hyprland_active_border = "rgba(f59145ee) rgba(ff5a1fee) 45deg"
++"##;
++
++    #[test]
++    fn palette_keeps_hex_values_once_in_order() {
++        assert_eq!(
++            parse_palette(AFTERBURN),
++            vec![[0xf5, 0x91, 0x45], [0x0c, 0x0d, 0x0b], [0xe8, 0xe4, 0xdc]]
++        );
++    }
++
++    #[test]
++    fn nearest_keeps_light_and_dark() {
++        let palette = Palette { colours: parse_palette(AFTERBURN), accent: None };
++        assert_eq!(nearest([255, 255, 255], &palette), [0xe8, 0xe4, 0xdc]);
++        assert_eq!(nearest([0x10, 0, 0], &palette), [0x0c, 0x0d, 0x0b]);
++        assert_eq!(nearest([0xfe, 0x65, 0x0d], &palette), [0xf5, 0x91, 0x45]);
++    }
++
++    #[test]
++    fn every_effect_colour_comes_from_the_palette() {
++        let palette = theme_palette(AFTERBURN);
++        let hexes: Vec<String> = palette.colours.iter().copied().map(to_hex).collect();
++        let command = Cli::command();
++        let mut themed = 0;
++        for sub in command.get_subcommands() {
++            let args = effect_args(sub.get_name(), &palette);
++            for value in args.iter().filter(|arg| !arg.starts_with("--")) {
++                assert!(hexes.contains(value), "{}: {value} is not a theme colour", sub.get_name());
++            }
++            // The themed arguments must still parse as this effect.
++            let mut argv = vec!["ttfx".to_owned(), sub.get_name().to_owned()];
++            argv.extend(args.iter().cloned());
++            Cli::try_parse_from(&argv).unwrap_or_else(|e| panic!("{}: {e}", sub.get_name()));
++            themed += usize::from(!args.is_empty());
++        }
++        assert!(themed > 30, "only {themed} effects had colour options");
++    }
++
++    const ORANGE_WITH_ANSI: &str = r##"
++accent = "#f59145"
++background = "#0c0d0b"
++foreground = "#e8e4dc"
++red = "#ff6467"
++green = "#8ee07a"
++orange = "#ff7a1a"
++magenta = "#c678dd"
++bright_magenta = "#dd9aee"
++hyprland_active_border = "rgba(f59145ee) rgba(ff5a1fee) rgba(ffc48aee) 45deg"
++"##;
++
++    #[test]
++    fn theme_palette_drops_ansi_colours_far_from_the_accent() {
++        let palette = theme_palette(ORANGE_WITH_ANSI);
++        let colours = &palette.colours;
++        assert!(colours.contains(&[0xff, 0x7a, 0x1a]), "orange is near the accent");
++        assert!(colours.contains(&[0xff, 0x5a, 0x1f]), "border stops are kept");
++        assert!(colours.contains(&[0xff, 0xc4, 0x8a]), "border stops are kept");
++        assert!(!colours.contains(&[0xc6, 0x78, 0xdd]), "violet magenta is not the theme's look");
++        assert!(!colours.contains(&[0xdd, 0x9a, 0xee]));
++        assert!(!colours.contains(&[0x8e, 0xe0, 0x7a]), "green is not the theme's look");
++        // An effect's purple default lands on the theme's colours, not on a violet.
++        let purple = nearest([0x8b, 0x5c, 0xf6], &palette);
++        assert!(colours.contains(&purple) && purple != [0xc6, 0x78, 0xdd]);
++    }
++
++    #[test]
++    fn colourful_defaults_become_vivid_accent_colours() {
++        let palette = theme_palette(ORANGE_WITH_ANSI);
++        // ttfx's purple that starts nearly every final gradient, and pure blue: a vivid orange,
++        // not a grey, the brown, or the theme's red.
++        for default in [[0x8a, 0x00, 0x8a], [0x00, 0x00, 0xff]] {
++            let got = nearest(default, &palette);
++            assert!(
++                [[0xff, 0x7a, 0x1a], [0xf5, 0x91, 0x45], [0xff, 0x5a, 0x1f]].contains(&got),
++                "{default:?} -> {}", to_hex(got)
++            );
++        }
++        // Near-black stays dark, grey stays neutral.
++        assert_eq!(nearest([0x10, 0x00, 0x10], &palette), [0x0c, 0x0d, 0x0b]);
++        assert_eq!(nearest([0xff, 0xff, 0xff], &palette), [0xe8, 0xe4, 0xdc]);
++    }
++
++    #[test]
++    fn theme_palette_without_accent_uses_every_colour() {
++        let text = "red = \"#ff0000\"\nmagenta = \"#c678dd\"\n";
++        assert_eq!(theme_palette(text), Palette { colours: parse_palette(text), accent: None });
++    }
++
++    #[test]
++    fn color_swap_chance_is_not_a_colour() {
++        assert!(!is_colour_option("color-swap-chance", &["0.5".into()]));
++    }
++}
++
+-- 
+2.56.1
+

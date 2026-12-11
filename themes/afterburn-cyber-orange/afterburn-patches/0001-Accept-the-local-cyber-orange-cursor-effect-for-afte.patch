@@ -1,0 +1,30 @@
+From 1d8eeeec0ff01d97310bc02ec777dbdd1e5bed2f Mon Sep 17 00:00:00 2001
+From: kingof9x <5854946+kingof9x@users.noreply.github.com>
+Date: Wed, 9 Dec 2026 11:27:25 -0800
+Subject: [PATCH 1/2] Accept the local cyber-orange cursor effect for
+ afterburn-cyber-orange
+
+The afterburn-cyber-orange theme (Cyber recoloured to orange) uses an orange
+copy of the cyber data-rain shader; the name has to pass CURSOR_FX validation.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ extras/afterburn-theme.sh | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/extras/afterburn-theme.sh b/extras/afterburn-theme.sh
+index 117587f..a5563fe 100644
+--- a/extras/afterburn-theme.sh
++++ b/extras/afterburn-theme.sh
+@@ -316,7 +316,7 @@ ab_recolor_glow() {
+ #   GLOW_RANGE   4 to 30, the shadow range at the normal level (base: 14)
+ #   EMBER_STYLE  rise|fall|drift|spark|pulse|burst             (base: rise)
+ AB_EDITION_KEYS="CURSOR_FX ROTATE DIM GLOW_RANGE EMBER_STYLE"
+-AB_CURSOR_FX_NAMES="cyber lightning glitch neon phosphor embers shockwave katana teleport fireworks aurora mecha hologram"
++AB_CURSOR_FX_NAMES="cyber cyber-orange lightning glitch neon phosphor embers shockwave katana teleport fireworks aurora mecha hologram"
+ AB_EMBER_STYLES="rise fall drift spark pulse burst"
+ 
+ # Sets AB_VAL to the base theme's value for an edition key.
+-- 
+2.56.1
+
