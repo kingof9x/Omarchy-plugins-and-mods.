@@ -18,7 +18,7 @@ Install a plugin folder in `~/.config/omarchy/plugins/`, then run `omarchy resta
 | Folder | Kind | What it does |
 |---|---|---|
 | [kingof9x.dictate](plugins/kingof9x.dictate/) | own | Mic button: tap to dictate with Superwhisper into the focused window |
-| [kingof9x.git-history](plugins/kingof9x.git-history/) | own | Change History: git log of the system's config repos, undo with revert, installed-software list |
+| [kingof9x.git-history](plugins/kingof9x.git-history/) | own | Change History: git log of the system's config repos, undo with revert, installed-software list, and the GitHub tab that keeps this repo up to date |
 | [kingof9x.claude-waiting](plugins/kingof9x.claude-waiting/) | own | Icon while a Claude touch question is hidden (fallback for the critter patch) |
 | [kingof9x.tomb-stone](plugins/kingof9x.tomb-stone/) | modified (djc's Tomb Stone) | Touch dock with a bar button, pin, hide and screen + touch rotation |
 | [kingof9x.omawin](plugins/kingof9x.omawin/) | modified (Omawin) | Windows VM from the bar, plus a USB passthrough page (winplug) |
@@ -57,6 +57,12 @@ Install a plugin folder in `~/.config/omarchy/plugins/`, then run `omarchy resta
 |---|---|
 | [themes/afterburn-cyber-orange](themes/afterburn-cyber-orange/) | Orange edition of the Afterburn theme, its cursor effect and two patches to Afterburn |
 | [config/](config/) | Hyprland, shell, menu and font config with the changes the tools above need |
+
+## Keeping this repo up to date
+
+The **GitHub** tab of [Change History](plugins/kingof9x.git-history/#github-tab-keeps-this-repo-up-to-date)
+copies every item again from the machine, finds new ones, removes private words, scans for secrets and opens a
+pull request. [`sync/sources.tsv`](sync/sources.tsv) says where each item comes from.
 
 ## Not in this repo
 

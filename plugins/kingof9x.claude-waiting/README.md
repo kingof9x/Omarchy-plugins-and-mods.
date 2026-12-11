@@ -7,10 +7,10 @@ question card is hidden. Tap it to bring the card back. It has no width when not
 
 IPC: `omarchy-shell claude-waiting show <card shell.qml>|hide|ping`.
 
-## Status: turned off, kept as a fallback
+## Status: a fallback for the critter
 
 The [Claude Critter patch](../airtzro.claude-critter/) now answers the same `claude-waiting` IPC target, with a
-waving critter and a speech bubble. **Turn on only one of the two**, or both answer the same calls.
+waving critter and a speech bubble. **Turn on only one of the two.** If both are on, the shell uses one handler and logs a warning for the other.
 Use this widget if you don't use Claude Critter.
 
 ## Install

@@ -14,6 +14,11 @@ import "Model.js" as Model
 // per Claude task (`tasks list --json`, ~/.agents/bin/tasks) with its parts and its undo/redo log.
 // Undo and Redo open a terminal (undo-task / redo-task), so kingof9x sees the steps or reads the
 // script before anything runs. Nothing is undone from the bar itself.
+// 2026-12-10, Claude Code session, asked by kingof9x: a GitHub tab after Tasks. "Check" runs
+// publish-repo.py check: it copies every plugin, mod and tool listed in the repo's sync/sources.tsv
+// into a temporary copy of github.com/kingof9x/Omarchy-plugins-and-mods., finds new ones, removes
+// private words and scans for secrets. "Publish" pushes that to a sync/ branch and opens (or updates)
+// a pull request. Nothing reaches main until kingof9x merges the pull request on GitHub.
 BarWidget {
   id: root
   moduleName: "kingof9x.git-history"
@@ -47,6 +52,30 @@ BarWidget {
     if (tag !== "" && !Model.isTag(tag)) return
     Quickshell.execDetached(["omarchy-launch-floating-terminal-with-presentation",
       root.home + "/.local/bin/" + cmd + (tag !== "" ? " " + tag : "")])
+    root.popupOpen = false
+  }
+
+  // GitHub tab (publish-repo.py). Runs only when kingof9x presses Check or Publish: no timer.
+  readonly property bool ghTab: tab === repos.length + 2
+  readonly property string ghRepoUrl: "https://github.com/kingof9x/Omarchy-plugins-and-mods."
+  property var gh: Model.parsePublish("")
+  property string ghState: ""        // "" | checking | checked | publishing | published | failed
+  property bool ghConfirm: false
+  property string ghOpenItem: ""
+  readonly property bool ghBusy: ghState === "checking" || ghState === "publishing"
+  readonly property bool ghCanPublish: ghState === "checked" && gh.error === "" && gh.blocks.length === 0 && gh.fileCount > 0
+  function ghRun(mode) {
+    if (ghProc.running) return
+    ghConfirm = false
+    ghOpenItem = ""
+    ghState = mode === "publish" ? "publishing" : "checking"
+    ghProc.command = ["/usr/bin/python3", "-I", Qt.resolvedUrl("publish-repo.py").toString().replace(/^file:\/\//, ""), mode]
+    ghProc.running = true
+  }
+  // Opens only a URL that matches github.com/kingof9x/<repo>/pull/<n>, or the repo itself.
+  function ghOpen(url) {
+    if (url !== root.ghRepoUrl && !Model.isPrUrl(url)) return
+    Quickshell.execDetached(["xdg-open", url])
     root.popupOpen = false
   }
 
@@ -288,6 +317,24 @@ BarWidget {
     }
   }
 
+  Process {
+    id: ghProc
+    stdout: StdioCollector { id: ghOut; waitForEnd: true }
+    stderr: StdioCollector { id: ghErr; waitForEnd: true }
+    onExited: function(code) {
+      var r = Model.parsePublish(ghOut.text)
+      if (code !== 0 && code !== 2 && r.error === "") {
+        var e = String(ghErr.text || "").trim().split("\n")
+        r.error = (e[e.length - 1] || "publish-repo.py failed").slice(0, 300)
+      }
+      var publishing = root.ghState === "publishing"
+      root.gh = r
+      root.ghState = r.error !== "" ? "failed" : publishing && r.pr !== "" ? "published" : "checked"
+      if (root.ghState === "published")
+        Quickshell.execDetached(["notify-send", "Change History", "Sent to GitHub. Merge the pull request to finish."])
+    }
+  }
+
   Timer {
     interval: 60000
     running: true
@@ -386,11 +433,19 @@ BarWidget {
           selected: root.tasksTab
           onClicked: { root.tab = root.repos.length + 1; root.resetSelection(); root.message = ""; root.refreshTasks() }
         }
+        Chip {
+          label: "GitHub"
+          selected: root.ghTab
+          onClicked: { root.tab = root.repos.length + 2; root.resetSelection(); root.message = "" }
+        }
       }
 
       PlainText {
         width: parent.width
-        text: root.tasksTab
+        text: root.ghTab
+          ? "Omarchy-plugins-and-mods. on GitHub (public)"
+            + (root.gh.last > 0 ? " · main last changed " + Model.ago(root.gh.last, root.now) : "")
+          : root.tasksTab
           ? (root.tasksLoaded ? "Claude's tasks · " + root.taskData.tasks.length + " · undo or redo a whole task or parts of it" : "Reading tasks…")
           : root.pkgTab
           ? (pkgProc.running && !root.pkgLoaded ? "Reading installed software…"
@@ -946,6 +1001,145 @@ BarWidget {
                 }
               }
             }
+          }
+        }
+      }
+
+      // ------------------------------------------------ GitHub tab
+      // 2026-12-10, Claude Code session, asked by kingof9x: send new and changed plugins, mods and
+      // tools to the public repo as a pull request. Check first; Publish needs a second tap.
+      Column {
+        visible: root.ghTab
+        width: parent.width
+        spacing: Style.space(6)
+
+        PlainText {
+          width: parent.width
+          wrapMode: Text.WordWrap
+          font.pixelSize: Style.font.caption
+          opacity: 0.8
+          text: root.ghState === "" ? "Check copies every plugin, mod and tool from this machine into a temporary copy of the repo, finds new ones, and scans for private words and secrets. Nothing is sent until you publish, and nothing reaches main until you merge the pull request."
+            : root.ghState === "checking" ? "Checking… (copying and scanning, a few seconds)"
+            : root.ghState === "publishing" ? "Sending to GitHub…"
+            : root.ghState === "failed" ? "Didn't work: " + root.gh.error
+            : root.ghState === "published" ? "Sent. Open the pull request, look at Files changed, and merge it."
+            : root.gh.nothing !== "" || root.gh.fileCount === 0 ? "Nothing to send: the repo already matches this machine."
+            : root.gh.blocks.length > 0 ? "Stopped: the scan found something that must not go to a public repo. Fix the lines below, then check again."
+            : root.gh.itemCount + (root.gh.itemCount === 1 ? " item" : " items") + " to send, " + root.gh.fileCount
+              + (root.gh.fileCount === 1 ? " file" : " files")
+              + (root.gh.newCount > 0 ? ", " + root.gh.newCount + " new (they get a README to fill in)" : "")
+              + (Model.isPrUrl(root.gh.base) ? ". Adds to the open sync pull request." : ". Opens a new pull request.")
+          color: root.ghState === "failed" || root.gh.blocks.length > 0 ? Commons.Color.urgent : Commons.Color.popups.text
+        }
+
+        // What the scan stopped on: file and line only, never the value.
+        Repeater {
+          model: root.ghTab ? root.gh.blocks : []
+          PlainText {
+            required property var modelData
+            width: parent.width
+            elide: Text.ElideMiddle
+            font.pixelSize: Style.font.caption
+            color: Commons.Color.urgent
+            text: "\u{F0026}  " + modelData.where + " · " + modelData.why
+          }
+        }
+        Repeater {
+          model: root.ghTab ? root.gh.warns : []
+          PlainText {
+            required property var modelData
+            width: parent.width
+            wrapMode: Text.WordWrap
+            font.pixelSize: Style.font.caption
+            color: Commons.Color.warning
+            text: modelData
+          }
+        }
+
+        ListView {
+          id: ghList
+          width: parent.width
+          height: root.ghTab ? Math.min(contentHeight, Style.space(360)) : 0
+          clip: true
+          spacing: Style.space(2)
+          boundsBehavior: Flickable.StopAtBounds
+          model: root.ghTab && (root.ghState === "checked" || root.ghState === "published") ? root.gh.items : []
+          delegate: Column {
+            id: ghItem
+            required property var modelData
+            readonly property bool expanded: root.ghOpenItem === modelData.dest
+            width: ghList.width
+            spacing: Style.space(2)
+            Rectangle {
+              width: parent.width
+              implicitHeight: ghItemText.implicitHeight + Style.space(8)
+              radius: Style.cornerRadius
+              color: ghArea.containsMouse || ghItem.expanded ? Qt.rgba(1, 1, 1, 0.07) : "transparent"
+              PlainText {
+                id: ghItemText
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Style.space(6)
+                elide: Text.ElideMiddle
+                font.pixelSize: Style.font.caption
+                color: ghItem.modelData.status === "new" ? Commons.Color.accent : Commons.Color.popups.text
+                text: (ghItem.expanded ? "\u{F0140} " : "\u{F0142} ") + (ghItem.modelData.status === "new" ? "NEW  " : "")
+                  + ghItem.modelData.dest + "  · " + ghItem.modelData.count + (ghItem.modelData.count === 1 ? " file" : " files")
+              }
+              MouseArea {
+                id: ghArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.ghOpenItem = ghItem.expanded ? "" : ghItem.modelData.dest
+              }
+            }
+            Repeater {
+              model: ghItem.expanded ? ghItem.modelData.files : []
+              PlainText {
+                required property var modelData
+                width: ghItem.width
+                leftPadding: Style.space(16)
+                elide: Text.ElideMiddle
+                font.pixelSize: Style.font.caption
+                opacity: 0.75
+                text: Model.fileStatusWord(modelData.status) + "  " + modelData.path
+              }
+            }
+          }
+        }
+
+        Flow {
+          width: parent.width
+          spacing: Style.space(6)
+          Chip {
+            visible: !root.ghBusy
+            label: root.ghState === "" ? "\u{F0450}  Check for changes" : "\u{F0450}  Check again"
+            onClicked: root.ghRun("check")
+          }
+          Chip {
+            visible: root.ghCanPublish
+            danger: root.ghConfirm
+            label: root.ghConfirm ? "Confirm: send to the public repo" : "\u{F0552}  Publish to GitHub"
+            onClicked: {
+              if (root.ghConfirm) root.ghRun("publish")
+              else root.ghConfirm = true
+            }
+          }
+          Chip {
+            visible: root.ghConfirm && !root.ghBusy
+            label: "Cancel"
+            onClicked: root.ghConfirm = false
+          }
+          Chip {
+            visible: root.gh.pr !== "" || Model.isPrUrl(root.gh.base)
+            label: "\u{F04C2}  Open pull request"
+            onClicked: root.ghOpen(root.gh.pr !== "" ? root.gh.pr : root.gh.base)
+          }
+          Chip {
+            label: "\u{F02A4}  Open repo"
+            onClicked: root.ghOpen(root.ghRepoUrl)
           }
         }
       }
