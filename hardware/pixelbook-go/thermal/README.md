@@ -36,10 +36,11 @@ Undo: `sudo rm /etc/systemd/system/thermald.service.d/override.conf && sudo syst
 - After a thermald update, check the journal line above and that PL1 is not stuck low:
   `cat /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw`.
 
-## `power-profile-sync-disabled/` — do not enable
+## Removed: `pixelbook-power-profile-sync`
 
 `pixelbook-power-profile-sync` (+ its service) was added by another AI agent (Antigravity) on 2026-11-07. It rewrote RAPL
 PL1/PL2, HWP boost, the TCC offset and GPU clocks every 2 seconds to match the power profile. It caused the
-400 MHz ↔ 3.4 GHz cycling above and was **disabled**. The files are still on the machine
-(`/usr/local/bin/pixelbook-power-profile-sync`, `/etc/systemd/system/pixelbook-power-profile-sync.service`,
-service `disabled`/`inactive`) and are kept here only as a record. Don't install them.
+400 MHz ↔ 3.4 GHz cycling above and was disabled, then **deleted from the machine on 2026-12-11**
+(`/usr/local/bin/pixelbook-power-profile-sync` and `/etc/systemd/system/pixelbook-power-profile-sync.service`).
+The copy that used to live in this folder was removed too. To read the old script, see it in git history at commit
+`a3d9c80` (`hardware/pixelbook-go/thermal/power-profile-sync-disabled/`). Don't reinstall it.
