@@ -1,0 +1,58 @@
+#!/bin/bash
+# Turn Omarchy's automatic screen locking off or on (kingof9x).
+#
+#   off: no lock after idle (shell.json idle.lock = 0, old value kept) and
+#        no lock before suspend/hibernate (omarchy-sleep-lock.service stopped;
+#        its drop-in keeps it stopped after login while the flag exists).
+#   on:  restores both.
+#
+# Locking by hand (Super+Ctrl+L, System > Lock) always works.
+#
+# Usage: omarchy-lock-screen-toggle [toggle|on|off|status]
+
+set -euo pipefail
+
+flag="$HOME/.local/state/omarchy/toggles/lock-off"
+saved="$HOME/.local/state/omarchy/lock-screen-idle-seconds"
+config="$HOME/.config/omarchy/shell.json"
+unit="omarchy-sleep-lock.service"
+
+set_idle_lock() {
+  local tmp
+  tmp=$(mktemp "${config}.XXXXXX")
+  if jq --indent 2 --argjson s "$1" '.idle.lock = $s' "$config" >"$tmp"; then
+    mv "$tmp" "$config"
+  else
+    rm -f "$tmp"
+    return 1
+  fi
+}
+
+turn_off() {
+  local current
+  current=$(jq -r '.idle.lock // 300' "$config")
+  [[ $current =~ ^[0-9]+$ ]] && (( current > 0 )) && echo "$current" >"$saved"
+  mkdir -p "${flag%/*}"
+  touch "$flag"
+  set_idle_lock 0
+  systemctl --user stop "$unit" 2>/dev/null || true
+  omarchy-notification-send -g 󰌿 "Lock screen off" "No lock after idle or before sleep" || true
+}
+
+turn_on() {
+  local seconds=300
+  [[ -f $saved ]] && read -r seconds <"$saved"
+  [[ $seconds =~ ^[0-9]+$ ]] && (( seconds > 0 )) || seconds=300
+  rm -f "$flag"
+  set_idle_lock "$seconds"
+  systemctl --user start "$unit" 2>/dev/null || true
+  omarchy-notification-send -g 󰌾 "Lock screen on" "Locks after $((seconds / 60)) min idle and before sleep" || true
+}
+
+case ${1:-toggle} in
+  off) turn_off ;;
+  on) turn_on ;;
+  toggle) if [[ -e $flag ]]; then turn_on; else turn_off; fi ;;
+  status) [[ -e $flag ]] && echo off || echo on ;;
+  *) echo "Usage: omarchy-lock-screen-toggle [toggle|on|off|status]" >&2; exit 2 ;;
+esac

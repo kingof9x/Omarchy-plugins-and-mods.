@@ -1,0 +1,386 @@
+diff --git i/BarWidget.qml w/BarWidget.qml
+index 262047e..a72a104 100644
+--- i/BarWidget.qml
++++ w/BarWidget.qml
+@@ -71,7 +71,10 @@ BarWidget {
+   property var status: ({ indicator: "none", description: "", incidents: [], degraded: [] })
+   property var inventory: null
+   property var themePal: Model.parseTheme("")
+-  readonly property var pal: claudeScheme ? Model.claudePalette(themePal.mode) : themePal
++  // kingof9x: theme mode is built from the theme's accent (Model.accentPalette).
++  function hexOf(c) { return Model.hex([c.r * 255, c.g * 255, c.b * 255]) }
++  readonly property var pal: claudeScheme ? Model.claudePalette(themePal.mode)
++    : Model.accentPalette(themePal, hexOf(Commons.Color.accent), hexOf(Commons.Color.foreground), hexOf(Commons.Color.background))
+   property real now: Date.now() / 1000
+ 
+   property var sessionTrack: ({})
+@@ -128,6 +131,26 @@ BarWidget {
+   function open() { popupOpen = true }
+   function close() { popupOpen = false }
+   function toggle() { popupOpen = !popupOpen }
++
++  // kingof9x (see ~/.config/omarchy/plugin-patches/): open the panel under another
++  // spot on the bar, given in bar-window coordinates (the Claude Critter uses this).
++  // Back to dropping from this widget's own icon once it closes.
++  property bool farOpen: false
++  Item {
++    id: farAnchor
++    parent: button.QsWindow.window ? button.QsWindow.window.contentItem : root
++    visible: false
++    y: 0
++    height: button.height
++  }
++  function openAt(x, w) {
++    if (popupOpen && farOpen) { close(); return }
++    if (!(x >= 0) || !(w > 0)) { toggle(); return }
++    farAnchor.x = x
++    farAnchor.width = w
++    farOpen = true
++    popupOpen = true
++  }
+   function openTab(name) {
+     var i = tabNames.indexOf(String(name || "").toLowerCase())
+     if (i >= 0) tab = i
+@@ -135,7 +158,8 @@ BarWidget {
+   }
+ 
+   onPopupOpenChanged: {
+-    if (!popupOpen) return
++    if (popupOpen) menuOpen = false  // kingof9x: the right-click menu
++    if (!popupOpen) { farOpen = false; return }  // kingof9x: back to the own icon
+     now = Date.now() / 1000
+     selected = -1
+     if (!stats || now - (stats.now || 0) > 60) runScan()
+@@ -606,6 +630,59 @@ BarWidget {
+   }
+   Timer { id: copiedTimer; interval: 1500; onTriggered: root.copiedId = "" }
+ 
++  // kingof9x (2026-12-10, Claude Code session, asked by kingof9x): end a live session.
++  // A session stays in the list while its claude process runs, also after you say "done".
++  // The first click arms the button. A second click within 3 s sends SIGTERM to the
++  // claude process (only if /proc says it is claude). Claude Code then exits cleanly.
++  property string endArmed: ""
++  Timer { id: endTimer; interval: 3000; onTriggered: root.endArmed = "" }
++  function endSession(s) {
++    if (!s || !(Number(s.pid) > 1)) return
++    var key = String(s.sessionId || s.pid)
++    if (endArmed !== key) { endArmed = key; endTimer.restart(); return }
++    endArmed = ""
++    endTimer.stop()
++    // kingof9x (2026-12-10): a background job is owned by the Claude daemon, which keeps
++    // it alive after SIGTERM. Stop it with "claude stop <job id>" instead.
++    if (s.kind === "bg" && /^[0-9a-z-]{4,64}$/i.test(String(s.jobId || ""))) {
++      Quickshell.execDetached(["claude", "stop", String(s.jobId)])
++      endRefresh.restart()
++      return
++    }
++    Quickshell.execDetached(["sh", "-c", 'case "$(cat /proc/$1/comm 2>/dev/null)" in claude*) kill -TERM "$1";; esac', "sh", String(Math.floor(Number(s.pid)))])
++    endRefresh.restart()
++  }
++  // kingof9x (2026-12-10, Claude Code session, asked by kingof9x): dismiss a background
++  // job from the list. Two clicks, like End session. It runs "claude stop" (if it still
++  // runs) and then "claude rm". Claude Code keeps the conversation: "claude --resume" lists it.
++  // If claude rm refuses (for example, unpushed commits in its worktree), show why.
++  Process {
++    id: jobRmProc
++    property string jobName: ""
++    stdout: StdioCollector { id: jobRmOut }
++    stderr: StdioCollector { id: jobRmErr }
++    onExited: function(code, status) {
++      if (code !== 0)
++        root.raiseAlert({ kind: "info", title: "Couldn't dismiss job", project: jobRmProc.jobName,
++                          body: String(jobRmErr.text || jobRmOut.text || "claude rm failed").trim().slice(0, 300) })
++      if (!jobsProc.running) jobsProc.running = true
++      root.runSessions()
++    }
++  }
++  function dismissJob(j) {
++    if (!j || !/^[0-9a-z-]{4,64}$/i.test(String(j.id || ""))) return
++    var key = "job:" + j.id
++    if (endArmed !== key) { endArmed = key; endTimer.restart(); return }
++    endArmed = ""
++    endTimer.stop()
++    if (jobRmProc.running) return
++    jobRmProc.jobName = j.name || j.id
++    jobRmProc.command = ["sh", "-c", 'claude stop "$1" >/dev/null 2>&1; claude rm "$1"', "sh", String(j.id)]
++    jobRmProc.running = true
++  }
++  // Read the session list again after the process has had time to exit.
++  Timer { id: endRefresh; interval: 1500; onTriggered: if (!sessionsProc.running) sessionsProc.running = true }
++
+   // ---------------------------------------------------------------- keyboard
+ 
+   function listLength() { return tab === 0 ? sessions.length : tab === 3 ? historyRows.length : 0 }
+@@ -647,6 +724,7 @@ BarWidget {
+     function toggle(): void { root.toggle() }
+     function open(): void { root.open() }
+     function close(): void { root.close() }
++    function openAt(x: real, w: real): void { root.openAt(x, w) }
+     function openTab(name: string): void { root.openTab(name) }
+     function refresh(): void { root.refreshAll() }
+     function focusWaiting(): bool { return root.focusWaiting() }
+@@ -701,6 +779,13 @@ BarWidget {
+   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
+   readonly property int radius: Math.max(2, Math.round(Style.space(4)))
+   function gauge(p) { return Model.gaugeColor(p, pal) }
++  // kingof9x (see ~/.config/omarchy/plugin-patches/): the bar icon in theme mode is the theme's
++  // accent, shading to the theme's red from 75 % to 90 % of the limit (the gauge starts at ANSI green).
++  function themeMark(p) {
++    var t = Math.max(0, Math.min(1, ((Number(p) || 0) - 75) / 15))
++    var a = Commons.Color.accent, b = Qt.color(pal.red || Commons.Color.urgent)
++    return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1)
++  }
+   function projectColor(name) { return Model.projectColor(name, pal) }
+   function modelColor(name) { return Model.modelColor(name, pal) }
+ 
+@@ -735,7 +820,7 @@ BarWidget {
+     fixedHeight: root.vertical ? face.implicitHeight + Style.space(10) : -1
+     tooltipText: root.popupOpen ? "" : root.tooltip()
+     onPressed: function(b) {
+-      if (b === Qt.RightButton) { if (!root.focusWaiting()) root.toggle() }
++      if (b === Qt.RightButton) { root.close(); root.menuOpen = !root.menuOpen }  // kingof9x: options menu
+       else if (b === Qt.MiddleButton) root.refreshAll()
+       else root.toggle()
+     }
+@@ -758,7 +843,7 @@ BarWidget {
+           font.pixelSize: Math.round(Style.font.body * 1.15)
+           color: !root.colorBar ? (root.bar ? root.bar.barForeground : root.fg)
+                  : root.claudeScheme ? Model.claudeMark(root.mainWin ? root.mainWin.pct : 0, root.pal)
+-                 : (root.mainWin ? root.gauge(root.mainWin.pct) : (root.bar ? root.bar.barForeground : root.fg))
++                 : root.themeMark(root.mainWin ? root.mainWin.pct : 0)  // kingof9x: theme accent, red near a limit
+           transform: Rotation { id: wobble; origin.x: glyph.width / 2; origin.y: glyph.height / 2; angle: 0 }
+           SequentialAnimation on opacity {
+             running: root.busy > 0 && root.waiting === 0
+@@ -905,9 +990,46 @@ BarWidget {
+   property var searchField: null
+   property var keyCatcher: null
+ 
++  // kingof9x (see ~/.config/omarchy/plugin-patches/): right-click menu.
++  // "Follow system theme" switches the colorScheme setting between theme and claude.
++  property bool menuOpen: false
++  QtObject { id: menuOwner; function close() { root.menuOpen = false } }
++
++  PopupCard {
++    id: optionsMenu
++    anchorItem: button
++    bar: root.bar
++    owner: menuOwner
++    open: root.menuOpen
++    contentWidth: optionsMenu.fittedContentWidth(Math.max(Style.space(200), themeRow.contentWidth, waitRow.contentWidth))
++    contentHeight: optionsMenu.fittedContentHeight(optionsColumn.implicitHeight)
++
++    Column {
++      id: optionsColumn
++      width: parent.width
++
++      PopupMenuRow {
++        id: themeRow
++        text: "Follow system theme"
++        checked: !root.claudeScheme
++        onTriggered: { root.setSetting("colorScheme", root.claudeScheme ? "theme" : "claude"); root.menuOpen = false }
++      }
++      PopupMenuRow {
++        id: waitRow
++        visible: root.waiting > 0
++        text: "Go to waiting session"
++        onTriggered: { root.menuOpen = false; root.focusWaiting() }
++      }
++      PopupMenuRow {
++        text: "Open Claude Pulse"
++        onTriggered: { root.menuOpen = false; root.open() }
++      }
++    }
++  }
++
+   KeyboardPanel {
+     id: panel
+-    anchorItem: button
++    anchorItem: root.farOpen ? farAnchor : button
+     bar: root.bar
+     owner: root
+     open: root.popupOpen
+@@ -1663,7 +1785,9 @@ BarWidget {
+     width: hintText.implicitWidth + Style.space(12)
+     height: hintText.implicitHeight + Style.space(6)
+     radius: root.radius
+-    color: root.panelBg
++    // kingof9x (2026-12-10, Claude Code session, asked by kingof9x): fully opaque, so text
++    // under the hint does not show through. The popup colour has some transparency.
++    color: Qt.rgba(root.panelBg.r, root.panelBg.g, root.panelBg.b, 1)
+     border.width: 1; border.color: root.line
+     Text { id: hintText; anchors.centerIn: parent; textFormat: Text.PlainText; text: hint.label; color: root.fg; font.family: root.fontFamily; font.pixelSize: Style.font.caption }
+   }
+@@ -1778,21 +1902,25 @@ BarWidget {
+     property string glyph: ""
+     property string hint: ""
+     property bool done: false
++    property bool armed: false  // kingof9x (2026-12-10): red, waiting for a second click
++    property string armedHint: "Click again to end"
+     signal clicked()
+     width: Style.space(24)
+     height: Style.space(22)
+     radius: root.radius
+-    color: raHover.hovered ? Qt.alpha(root.fg, 0.1) : "transparent"
++    color: ra.armed ? Qt.alpha(root.urgentColor, 0.18) : raHover.hovered ? Qt.alpha(root.fg, 0.1) : "transparent"
+     HoverHandler { id: raHover; cursorShape: Qt.PointingHandCursor }
+     MouseArea { anchors.fill: parent; onClicked: ra.clicked() }
+     Text {
+       anchors.centerIn: parent
+       textFormat: Text.PlainText
+       text: ra.done ? "\u{f012c}" : ra.glyph
+-      color: ra.done ? root.pal.green : (raHover.hovered ? root.fg : root.dim)
++      color: ra.done ? root.pal.green : ra.armed ? root.urgentColor : (raHover.hovered ? root.fg : root.dim)
+       font.family: root.fontFamily; font.pixelSize: Style.font.bodySmall
+     }
+-    Hint { shown: raHover.hovered; label: ra.done ? "Copied" : ra.hint; anchors.bottom: parent.top; anchors.bottomMargin: Style.space(3); anchors.right: parent.right }
++    // kingof9x (2026-12-10, Claude Code session, asked by kingof9x): show the hint under the
++    // button. Above it, the list cut the hint off on the top row, under the tabs.
++    Hint { shown: raHover.hovered || ra.armed; label: ra.done ? "Copied" : ra.armed ? ra.armedHint : ra.hint; anchors.top: parent.bottom; anchors.topMargin: Style.space(3); anchors.right: parent.right }
+   }
+ 
+   component Tab: Item {
+@@ -2141,10 +2269,12 @@ BarWidget {
+     readonly property color tint: /blocked|failed|error/.test(st) ? root.urgentColor
+                                  : /done|completed|finished/.test(st) ? root.pal.green : root.accent
+     implicitHeight: jrBody.implicitHeight + Style.space(16)
++    z: jrHover.hovered ? 2 : 0  // kingof9x (2026-12-10): a hint is drawn over the next job row
+     radius: root.radius
+     color: jrHover.hovered ? root.subtle : "transparent"
+     HoverHandler { id: jrHover; cursorShape: Qt.PointingHandCursor }
+-    TapHandler { onTapped: root.resume({ sessionId: jr.j.sessionId, cwd: jr.j.cwd }) }
++    // kingof9x (2026-12-10): a tap on a button does not also resume the job.
++    TapHandler { onTapped: if (!jrActionsHover.hovered) root.resume({ sessionId: jr.j.sessionId, cwd: jr.j.cwd }) }
+     RowLayout {
+       id: jrBody
+       anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+@@ -2155,10 +2285,22 @@ BarWidget {
+         Layout.fillWidth: true
+         spacing: Style.space(3)
+         RowLayout {
++          z: 5  // kingof9x (2026-12-10): draw the button hints over the lines below
+           width: parent.width
+           spacing: Style.space(8)
+           Text { Layout.fillWidth: true; textFormat: Text.PlainText; text: jr.j.name; color: root.fg; font.family: root.fontFamily; font.pixelSize: Style.font.bodySmall; font.bold: true; elide: Text.ElideRight }
+-          Tag { label: jr.st; tint: jr.tint }
++          Tag { visible: !jrActions.visible; label: jr.st; tint: jr.tint }
++          // kingof9x (2026-12-10, Claude Code session, asked by kingof9x): on hover, show
++          // "Resume in new session" and "Dismiss job" in place of the state tag.
++          Row {
++            id: jrActions
++            z: 5
++            visible: jrHover.hovered || root.endArmed === "job:" + jr.j.id
++            spacing: Style.space(2)
++            HoverHandler { id: jrActionsHover }
++            RowAction { glyph: "\u{f0e7a}"; hint: "Resume in new session"; onClicked: root.resume({ sessionId: jr.j.sessionId, cwd: jr.j.cwd }) }
++            RowAction { glyph: "\u{f0156}"; hint: "Dismiss job"; armedHint: "Click again to dismiss"; armed: root.endArmed === "job:" + jr.j.id; onClicked: root.dismissJob(jr.j) }
++          }
+         }
+         Text {
+           width: parent.width
+@@ -2167,11 +2309,13 @@ BarWidget {
+           text: jr.j.needs || jr.j.detail || jr.j.intent || ""
+           color: /blocked|failed|error/.test(jr.st) ? root.urgentColor : root.dim
+           font.family: root.fontFamily; font.pixelSize: Style.font.caption
+-          elide: Text.ElideRight
++          // kingof9x (2026-12-10, Claude Code session, asked by kingof9x): wrap a long
++          // description onto more lines instead of cutting it off.
++          wrapMode: Text.Wrap
+         }
+         Text {
+           textFormat: Text.PlainText
+-          text: jr.j.project + "  ·  " + Model.tokens(jr.j.tokens) + " tok  ·  updated " + Model.ago(jr.j.updatedAt, root.now) + (jrHover.hovered ? "  ·  click to resume" : "")
++          text: jr.j.project + "  ·  " + Model.tokens(jr.j.tokens) + " tok  ·  updated " + Model.ago(jr.j.updatedAt, root.now) + (jrHover.hovered && !jrActionsHover.hovered ? "  ·  click to resume" : "")
+           color: root.faint; font.family: root.fontFamily; font.pixelSize: Math.round(Style.font.caption * 0.92)
+         }
+       }
+@@ -2469,6 +2613,7 @@ BarWidget {
+ 
+         // project · status (or actions on hover)
+         Item {
++          z: 5  // kingof9x (2026-12-10): draw the button hints over the lines below
+           width: parent.width
+           height: Math.max(nameText.implicitHeight, Style.space(22))
+           Text {
+@@ -2507,11 +2652,15 @@ BarWidget {
+             visible: sr.open
+             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+             spacing: Style.space(2)
++            // kingof9x (2026-12-10, Claude Code session, asked by kingof9x): "New Claude Code
++            // session" opens a terminal with claude in this folder (it replaces "New session
++            // here", which opened the prompt launcher). "End session" stops this session.
++            RowAction { glyph: "\u{f0415}"; hint: "New Claude Code session"; onClicked: root.newSession(sr.s.cwd) }
++            RowAction { glyph: "\u{f0156}"; hint: "End session"; armed: root.endArmed === String(sr.s.sessionId || sr.s.pid); onClicked: root.endSession(sr.s) }
+             RowAction { glyph: "\u{f018f}"; hint: "Copy session ID"; done: root.copiedId === sr.s.sessionId; onClicked: root.copyText(sr.s.sessionId) }
+             RowAction { glyph: "\u{f0770}"; hint: "Open folder"; onClicked: root.openFolder(sr.s.cwd) }
+             RowAction { glyph: "\u{f0a1e}"; hint: "Open in editor"; onClicked: root.openEditor(sr.s.cwd) }
+             RowAction { glyph: root.isPinned(sr.s.cwd) ? "\u{f0403}" : "\u{f0931}"; hint: root.isPinned(sr.s.cwd) ? "Unpin project" : "Pin project"; onClicked: root.togglePin(sr.s.cwd) }
+-            RowAction { glyph: "\u{f0415}"; hint: "New session here"; onClicked: root.openLauncher(sr.s.cwd) }
+             RowAction { glyph: "\u{f0b2a}"; hint: "Go to terminal"; onClicked: root.focusSession(sr.s) }
+           }
+         }
+@@ -2712,6 +2861,7 @@ BarWidget {
+         Layout.fillWidth: true
+         spacing: Style.space(3)
+         Item {
++          z: 5  // kingof9x (2026-12-10): draw the button hints over the lines below
+           width: parent.width
+           height: Math.max(hTitle.implicitHeight, Style.space(22))
+           Text {
+diff --git i/Model.js w/Model.js
+index 7f42b11..c7afdab 100644
+--- i/Model.js
++++ w/Model.js
+@@ -87,6 +87,28 @@ function mix(a, b, t) {
+   return hex([x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t])
+ }
+ 
++// kingof9x (see ~/.config/omarchy/plugin-patches/): theme mode built from the
++// theme's accent, so gauges, charts and cards look like the theme rather than its
++// ANSI colours (a bright green or a purple on an orange theme). "Good" is the
++// accent, warnings warm toward the theme's red, and identity colours (projects,
++// models, chart series) are tints and shades of the accent.
++function accentPalette(themePal, accent, fg, bg) {
++  var red = themePal.red || DEFAULT_PALETTE.red
++  var out = {}
++  for (var k in themePal) out[k] = themePal[k]
++  out.green = accent
++  out.yellow = mix(accent, red, 0.15)
++  out.orange = mix(accent, red, 0.5)
++  out.red = red
++  out.blue = accent
++  out.cyan = mix(accent, fg, 0.5)
++  out.magenta = mix(accent, bg, 0.4)
++  out.clay = mix(fg, bg, 0.4)
++  out.projects = [accent, mix(accent, fg, 0.45), mix(accent, bg, 0.35), mix(accent, red, 0.3),
++                  mix(fg, bg, 0.3), mix(accent, fg, 0.75), mix(accent, bg, 0.55), mix(fg, bg, 0.55)]
++  return out
++}
++
+ // A thermometer: green at 0, yellow at 50, orange at 75, red from 90.
+ function gaugeColor(pct, pal) {
+   pal = pal || DEFAULT_PALETTE
+diff --git i/bin/claude-pulse-helper w/bin/claude-pulse-helper
+index a5ab7fd..3380bba 100755
+--- i/bin/claude-pulse-helper
++++ w/bin/claude-pulse-helper
+@@ -457,6 +457,8 @@ def cmd_sessions():
+             row = {
+                 "pid": pid, "sessionId": sid, "cwd": cwd, "project": project_name(cwd),
+                 "name": d.get("name") or "", "kind": d.get("kind") or "",
++                # kingof9x (2026-12-10): the job id lets the panel end a job with "claude stop".
++                "jobId": d.get("jobId") or "",
+                 "status": "busy" if status == "busy" else "waiting", "rawStatus": status,
+                 "since": int(d.get("statusUpdatedAt") or d.get("updatedAt") or d.get("startedAt") or 0) / 1000,
+                 "startedAt": int(d.get("startedAt") or 0) / 1000,
+@@ -527,8 +529,9 @@ def cmd_jobs(days: int = 7):
+         cwd = d.get("cwd") or ""
+         rows.append({
+             "id": os.path.basename(os.path.dirname(path)), "name": d.get("name") or d.get("daemonShort") or "job",
+-            "state": str(d.get("state") or "unknown"), "detail": clip(d.get("detail"), 160), "needs": clip(d.get("needs"), 160),
+-            "intent": clip(d.get("intent"), 160), "cwd": cwd, "project": project_name(cwd),
++            # kingof9x (2026-12-10): 600 characters, not 160. The panel now wraps the text.
++            "state": str(d.get("state") or "unknown"), "detail": clip(d.get("detail"), 600), "needs": clip(d.get("needs"), 600),
++            "intent": clip(d.get("intent"), 600), "cwd": cwd, "project": project_name(cwd),
+             "tokens": int(d.get("tokens") or 0), "updatedAt": updated, "createdAt": iso_to_epoch(d.get("createdAt")),
+             "sessionId": d.get("resumeSessionId") or d.get("sessionId") or "",
+         })

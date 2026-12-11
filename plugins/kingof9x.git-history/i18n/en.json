@@ -1,0 +1,4 @@
+{
+  "tooltip": "Change history (config, system, notes, memory, packages)",
+  "tooltip.dirty": "Change history · %1 uncommitted change(s)"
+}

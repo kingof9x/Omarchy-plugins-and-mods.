@@ -1,0 +1,20 @@
+[Unit]
+Description=GPD Pocket 4 touchpad: reverse scroll direction
+Documentation=file:///etc/gpd-pocket4/touchpad-scroll-fix.py
+# Keep retrying while the touchpad is away (boot, suspend, hibernate).
+StartLimitIntervalSec=0
+
+[Service]
+ExecStartPre=-/usr/bin/modprobe uinput
+ExecStart=/usr/bin/python3 -I /etc/gpd-pocket4/touchpad-scroll-fix.py
+Restart=always
+RestartSec=2
+# It only needs /dev/input and /dev/uinput.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

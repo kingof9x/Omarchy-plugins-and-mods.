@@ -1,0 +1,8 @@
+{
+  "name": "claude-terminal-touch",
+  "version": "0.28.0",
+  "description": "Shows Claude's questions and approval prompts as a big, touch-friendly Omarchy menu, so you can tap your answer. Falls back to a zoomed-in terminal prompt.",
+  "author": {
+    "name": "kingof9x"
+  }
+}

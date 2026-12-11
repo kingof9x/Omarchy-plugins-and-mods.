@@ -1,0 +1,5 @@
+{
+  "tooltip.idle": "Tap to dictate into the focused window",
+  "tooltip.recording": "Recording: tap to stop and paste (right-click cancels)",
+  "tooltip.busy": "Turning speech into text…"
+}

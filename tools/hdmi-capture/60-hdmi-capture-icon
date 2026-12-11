@@ -1,0 +1,5 @@
+#!/bin/bash
+# Recolors the HDMI Capture icon (~/Work/hdmi) for the theme that was just set.
+# Then the launcher, dock and bar show the icon in the theme colors.
+command -v hdmi-capture >/dev/null && hdmi-capture icon >/dev/null
+exit 0

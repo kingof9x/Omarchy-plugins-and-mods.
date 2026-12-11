@@ -1,0 +1,16 @@
+#!/bin/bash
+# Opens an AppImage on double-click (handler for run-appimage.desktop).
+# Runs the file only if it really is an AppImage (magic bytes "AI" 0x02 at offset 8)
+# and already executable; any other program gets a notice and is not run.
+# Added 2026-12-08, see ~/.agents/system-changes.md.
+f=${1:-}
+name=${f##*/}
+fail() { notify-send -a "Run AppImage" "Run AppImage" "$1"; exit 1; }
+
+[ -f "$f" ] || fail "Not a file: $f"
+magic=$(head -c 11 -- "$f" 2>/dev/null | tail -c 3 | od -An -tx1 | tr -d ' \n')
+[ "$magic" = "414902" ] || fail "$name is a program but not an AppImage, so it was not run. Start it from a terminal if you trust it."
+[ -x "$f" ] || fail "$name is not executable yet. In Folio, mark it executable (or run chmod +x on it), then open it again."
+
+cd "$(dirname -- "$f")" || exit 1
+exec setsid -f uwsm-app -- "$f" </dev/null >/dev/null 2>&1

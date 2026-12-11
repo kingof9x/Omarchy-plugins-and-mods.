@@ -1,0 +1,90 @@
+diff --git c/Panel.qml w/Panel.qml
+index 3d1c07f..2b2f879 100644
+--- c/Panel.qml
++++ w/Panel.qml
+@@ -452,12 +452,22 @@ Panel {
+     }
+   }
+ 
+-  BarIconButton {
++  // kingof9x gauge: a wide horizontal battery that drains, coloured by level
++  // (green >= 30%, yellow 20-30, orange 10-20, red < 10). See CUSTOMIZATIONS.md.
++  readonly property color gaugeColor: root.batteryFraction >= 0.30 ? "#9ece6a"
++    : root.batteryFraction >= 0.20 ? "#e0af68"
++    : root.batteryFraction >= 0.10 ? "#ff9e64" : "#f7768e"
++
++  WidgetButton {
+     id: button
+     anchors.fill: parent
+     bar: root.bar
++    // Text stays set so the bar treats the button as visible and tappable;
++    // the gauge below draws in its place.
+     text: root.batteryIcon()
+-    labelText: root.showPercentage && !vertical ? Commons.I18n.formatNumber(Math.round(root.batteryFraction * 100)) + "%" : ""
++    labelVisible: false
++    fixedWidth: vertical ? -1 : Style.space(48)
++    readonly property real paintedContentWidth: gauge.width
+     tooltipText: ""
+     onPressed: function(b) {
+       if (!root.batteryPresent) return
+@@ -466,6 +476,60 @@ Panel {
+     }
+   }
+ 
++  Item {
++    id: gauge
++    anchors.centerIn: button
++    scale: button.pressScale
++    width: Math.round(Style.bar.iconSize * 2.6)
++    height: Math.round(Style.bar.iconSize * 1.25)
++    visible: root.batteryPresent
++
++    Rectangle {
++      id: shell
++      width: parent.width - nub.width
++      height: parent.height
++      radius: Math.round(height * 0.22)
++      color: "transparent"
++      border.width: Math.max(1, Math.round(height * 0.1))
++      border.color: button.foreground
++
++      Rectangle {
++        readonly property real inset: shell.border.width + 1
++        x: inset
++        anchors.verticalCenter: parent.verticalCenter
++        height: parent.height - inset * 2
++        width: Math.max(0, (parent.width - inset * 2) * Math.min(1, Math.max(0, root.batteryFraction)))
++        radius: Math.max(0, shell.radius - inset)
++        color: root.gaugeColor
++        Behavior on width { NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutCubic } }
++      }
++
++      Text {
++        anchors.centerIn: parent
++        visible: root.charging || root.showPercentage
++        textFormat: Text.PlainText
++        text: root.charging && !root.showPercentage ? "\u{F0E7}"
++          : Commons.I18n.formatNumber(Math.round(root.batteryFraction * 100))
++        color: button.foreground
++        style: Text.Outline
++        styleColor: Commons.Color.background
++        font.family: button.fontFamily
++        font.pixelSize: Math.round(parent.height * 0.7)
++        font.bold: true
++      }
++    }
++
++    Rectangle {
++      id: nub
++      anchors.verticalCenter: parent.verticalCenter
++      x: shell.width
++      width: Math.max(2, Math.round(parent.height * 0.14))
++      height: Math.round(parent.height * 0.45)
++      radius: width / 2
++      color: button.foreground
++    }
++  }
++
+   KeyboardPanel {
+     id: panel
+     anchorItem: button

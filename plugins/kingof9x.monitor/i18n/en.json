@@ -1,0 +1,14 @@
+{
+  "screensaver.title": "SCREENSAVER",
+  "screensaver.preview": "Preview",
+  "screensaver.on": "On",
+  "screensaver.off": "Off",
+  "screensaver.colours": "COLOURS",
+  "screensaver.theme": "Theme",
+  "screensaver.own": "Effect's own",
+  "identify": "Identify",
+  "identify.tooltip": "Show each display's number and name on it (i)",
+  "testpattern": "Test pattern",
+  "testpattern.tooltip": "Fill display 2 with SMPTE colour bars; click it to close (t)",
+  "testpattern.none": "Connect a second display to show a test pattern on it"
+}

@@ -1,2 +1,74 @@
-# Omarchy-plugins-and-mods.
-All of the things for omarchy that i have had built or modified
+# Omarchy plugins and mods
+
+All of the things for [Omarchy](https://omarchy.org) that I have had built or modified, on a **GPD Pocket 4**
+running Omarchy 4.6 (Hyprland, Omarchy shell). Each plugin and tool has its own folder with a README.
+
+Many of these pieces work together or change the same files. **Read [INTERACTIONS.md](INTERACTIONS.md)** before
+you install one on its own: it says what each piece needs, what it talks to, and which files are shared.
+
+## What is here
+
+**Kind:** *own* = written from scratch · *clone* = copy of an Omarchy built-in with changes · *modified* = copy of
+someone else's plugin with changes · *patch* = only the change; get the original from upstream.
+
+### Bar plugins (`plugins/`)
+
+Install a plugin folder in `~/.config/omarchy/plugins/`, then run `omarchy restart shell`.
+
+| Folder | Kind | What it does |
+|---|---|---|
+| [kingof9x.dictate](plugins/kingof9x.dictate/) | own | Mic button: tap to dictate with Superwhisper into the focused window |
+| [kingof9x.git-history](plugins/kingof9x.git-history/) | own | Change History: git log of the system's config repos, undo with revert, installed-software list |
+| [kingof9x.claude-waiting](plugins/kingof9x.claude-waiting/) | own | Icon while a Claude touch question is hidden (fallback for the critter patch) |
+| [kingof9x.tomb-stone](plugins/kingof9x.tomb-stone/) | modified (djc's Tomb Stone) | Touch dock with a bar button, pin, hide and screen + touch rotation |
+| [kingof9x.omawin](plugins/kingof9x.omawin/) | modified (Omawin) | Windows VM from the bar, plus a USB passthrough page (winplug) |
+| [kingof9x.monitor](plugins/kingof9x.monitor/) | clone | Display panel with a Screensaver section |
+| [kingof9x.power](plugins/kingof9x.power/) | clone | Drawn battery icon that drains and changes colour |
+| [kingof9x.weather](plugins/kingof9x.weather/) | clone | Weather icon corrected for the OpenDyslexic font |
+| [kingof9x.notifications](plugins/kingof9x.notifications/) | clone | Notifications with a close mark you can tap |
+| [airtzro.claude-critter](plugins/airtzro.claude-critter/) | patch | Critter that waves for help when a Claude question waits, queue, opens Pulse |
+| [io.github.iammhador.claude-pulse](plugins/io.github.iammhador.claude-pulse/) | patch | Lets the critter open the Pulse panel under itself |
+
+### Claude Code (`claude-code/`)
+
+| Folder | Kind | What it does |
+|---|---|---|
+| [claude-terminal-touch](claude-code/claude-terminal-touch/) | own | Answer Claude Code's questions and approvals by tapping a card |
+
+### Tools (`tools/`)
+
+| Folder | Kind | What it does | Root |
+|---|---|---|---|
+| [gpd-pinch-zoom](tools/gpd-pinch-zoom/) | own | Touchscreen: pinch zooms terminals; swipe and tap for Claude Code | yes |
+| [gpd-touchpad-scroll](tools/gpd-touchpad-scroll/) | own | Fixes the GPD touchpad's backwards scroll | yes |
+| [gpd-fan-boost](tools/gpd-fan-boost/) | own | Faster fan when the CPU is hot | yes |
+| [gpd-fingerprint](tools/gpd-fingerprint/) | own + edited PKGBUILD | FocalTech reader: driver, no autosuspend, fix after hibernation | yes |
+| [gpd-boot](tools/gpd-boot/) | own | Boot screen and LUKS prompt the right way up | yes |
+| [power-saver](tools/power-saver/) | own | 60 Hz, no blur/animations and kernel power settings in power-saver | partly |
+| [screensaver-theme-colors](tools/screensaver-theme-colors/) | patch (omarchy-screensaver) | Screensaver effects in the theme's colours | no |
+| [lock-screen-toggle](tools/lock-screen-toggle/) | own | Turn automatic locking off and on from the System menu | no |
+| [run-appimage](tools/run-appimage/) | own | Double-click an AppImage to run it | no |
+| [reapply-plugin-customizations](tools/reapply-plugin-customizations/) | own | After an update, rebuild the clones and apply their patches again | no |
+| [hdmi-capture](tools/hdmi-capture/) | own (own repo) | Desktop glue for the HDMI Capture app | no |
+
+### Themes and config
+
+| Folder | What it is |
+|---|---|
+| [themes/afterburn-cyber-orange](themes/afterburn-cyber-orange/) | Orange edition of the Afterburn theme, its cursor effect and two patches to Afterburn |
+| [config/](config/) | Hyprland, shell, menu and font config with the changes the tools above need |
+
+## Not in this repo
+
+- **HDMI Capture app**: own repo, <https://github.com/kingof9x/omarchy-capture-card>.
+- **Unchanged third-party plugins** I use: Plugin Manager (juancasanueva), djc's Tomb Stone (the original),
+  Superwhisper's panel, Afterburn's lock screen clone, and `owe`'s theme hook.
+- **The task / undo tool** (`tasks`, `undo-task`, `redo-task`, `snapshot-note`): still being built.
+- Anything with passwords or machine-only state: Windows VM credentials, `docker-compose.yml`, weather location,
+  WirePlumber volumes, the hibernation `resume_offset`.
+
+## Warning
+
+These are made for one machine (GPD Pocket 4, AMD, Omarchy 4.6). The `tools/gpd-*` services grab input devices
+and control the fan: read them before you install them on other hardware. Clones of Omarchy built-ins don't
+get Omarchy's fixes; see each folder's notes.

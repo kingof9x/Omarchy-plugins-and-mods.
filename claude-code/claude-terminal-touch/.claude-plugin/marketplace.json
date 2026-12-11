@@ -1,0 +1,7 @@
+{
+  "name": "kingof9x-claude-terminal-touch",
+  "owner": { "name": "kingof9x" },
+  "plugins": [
+    { "name": "claude-terminal-touch", "source": "./", "description": "Zoom the terminal in on Claude's questions and approvals for touchscreens." }
+  ]
+}
