@@ -5,7 +5,7 @@ this laptop, saved here so a rebuild can bring them back.
 
 | Folder | Goes to | What it is |
 |---|---|---|
-| `themes/hack-the-planet/` | `~/.config/omarchy/themes/hack-the-planet/` | Own Omarchy theme (Hackers film look): `colors.toml`, `icons.theme`, background. Select it with `omarchy theme set hack-the-planet` (or the Style menu) |
+| `themes/hack-the-planet/` | `~/.config/omarchy/themes/hack-the-planet/` (and see its README) | Own Omarchy theme (Hackers film look), **the active theme**: colours, icons, background, login and boot screens, screensaver art and the fastfetch logo. Install with the steps in [its README](themes/hack-the-planet/README.md), then `omarchy theme set hack-the-planet`. **This is a copy of the repo's [`themes/hack-the-planet/`](../../../themes/hack-the-planet/)**, kept here so this folder is enough for a rebuild. The two must stay identical: change both, or copy one over the other |
 | `branding-logo/nynex-os-orange.png` | anywhere | Boot splash logo. Applied with `omarchy plymouth set '#0d0a14' '#ff7a1a' /path/to/nynex-os-orange.png` (the command used, from shell history) |
 | `tux-landscape-screensaver/` | build, then `~/.local/bin/` | Own ASCII-landscape screensaver in C (source only; no other copy exists). `make`, then `install -Dm755 tux-landscape-screensaver ~/.local/bin/`. Used by two custom entries in `../config/omarchy/screensaver-manager.json` |
 | `hackers-desktop/hackers-desktop` | `~/.local/bin/` | Opens the Hackers-themed herdr desktop in its own Ghostty window (needs `herdr-app-desktop-bin`, `ghostty`). Launcher: `../config/applications/hackers-desktop.desktop`; also offered as a default terminal in `../config/omarchy/omarchy-menu.jsonc` |
