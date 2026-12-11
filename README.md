@@ -74,6 +74,7 @@ keyboard backlight, Hyprland and browser config, the `kingof9x.dock` clone and t
 | Folder | What it is |
 |---|---|
 | [themes/afterburn-cyber-orange](themes/afterburn-cyber-orange/) | Orange edition of the Afterburn theme, its cursor effect and two patches to Afterburn |
+| [themes/hack-the-planet](themes/hack-the-planet/) | Neon orange and purple *Hackers* theme with its wallpaper, NYNEX.OS login and boot screens, and screensaver |
 | [config/](config/) | Hyprland, shell, menu and font config with the changes the tools above need |
 
 ## Keeping this repo up to date

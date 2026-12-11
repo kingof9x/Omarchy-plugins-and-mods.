@@ -1,0 +1,35 @@
+# Hack the Planet — neon orange + a little purple, Hackers (1995) cyberpunk
+mode = "dark"
+
+accent = "#ff7a1a"
+selection = "#3a1f4d"
+muted = "#4a3560"
+
+background = "#0d0a14"
+dark_background = "#08060d"
+darker_background = "#050308"
+lighter_background = "#1a1426"
+
+foreground = "#f3e6dc"
+dark_foreground = "#7a6890"
+light_foreground = "#cbb8d8"
+bright_foreground = "#fff4ea"
+
+hyprland_active_border = "rgba(ff7a1aee) rgba(b44bffee) 45deg"
+hyprland_inactive_border = "rgba(2a1d38aa)"
+
+red = "#ff3c5a"
+yellow = "#ffb02e"
+orange = "#ff7a1a"
+green = "#39ff88"
+cyan = "#2ee6ff"
+blue = "#7b5cff"
+magenta = "#b44bff"
+brown = "#8a3f12"
+
+bright_red = "#ff6b82"
+bright_yellow = "#ffcf6e"
+bright_green = "#7dffb2"
+bright_cyan = "#8af2ff"
+bright_blue = "#a48dff"
+bright_magenta = "#d98bff"
