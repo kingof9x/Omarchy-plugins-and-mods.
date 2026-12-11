@@ -161,7 +161,10 @@ hyprctl reload && hyprctl configerrors    # must print nothing
    `config/omarchy/screensaver-manager.json` → `~/.config/omarchy/screensaver-manager.json`. Then
    `omarchy restart shell`.
 4. Install the extras: [extras/README.md](extras/README.md).
-   - The `hack-the-planet` theme, then `omarchy theme set hack-the-planet` (it was the active theme).
+   - The `hack-the-planet` theme, then `omarchy theme set hack-the-planet` (it was the active theme). Its
+     README also installs the login and boot screens (root) and the screensaver art.
+   - The fastfetch logo and config: [extras/themes/hack-the-planet/fastfetch/README.md](extras/themes/hack-the-planet/fastfetch/README.md).
+     Check: `fastfetch` shows the orange NYNEX.OS floppy and `NYNEX.OS (Omarchy …)` on the OS line.
    - The boot logo: `omarchy plymouth set '#0d0a14' '#ff7a1a' <path>/nynex-os-orange.png`.
    - Build and install `tux-landscape-screensaver`.
    - The hackers-desktop script and its config.

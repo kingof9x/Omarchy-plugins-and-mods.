@@ -31,6 +31,7 @@ animations off, because blur at 4K on the UHD 615 cost a lot of GPU time.
 | `omarchy/shell.toml` | `~/.config/omarchy/shell.toml` | Shell font size 9 |
 | `omarchy/omarchy-menu.jsonc` | `~/.config/omarchy/extensions/omarchy-menu.jsonc` | Menu additions: Plugin Library, Screensaver Manager, LED Software, Tilix/Terminator/Hackers as default-terminal choices |
 | `omarchy/screensaver-manager.json` | `~/.config/omarchy/screensaver-manager.json` | Screensaver Manager settings and custom screensavers (see `../extras/`) |
-| `omarchy/branding/*.txt` | `~/.config/omarchy/branding/` | ASCII art for About and the screensaver (`about.txt` is the NYNEX floppy logo) |
+| `omarchy/branding/*.txt` | `~/.config/omarchy/branding/` | ASCII art for About and the screensaver (`about.txt` is the NYNEX floppy logo, also the **fastfetch logo**) |
+| `fastfetch/config.jsonc` | `/etc/fastfetch/config.jsonc` (root) | Fastfetch config: the logo from `about.txt` drawn in orange, and the OS line `NYNEX.OS (Omarchy <version>)`. Belongs to `omarchy-settings`, so updates can replace it; see [the theme's fastfetch README](../extras/themes/hack-the-planet/fastfetch/README.md) |
 | `mise/config.toml` | `~/.config/mise/config.toml` | Adds the Gemini CLI; then `mise install` |
 | `applications/*.desktop` | `~/.local/share/applications/` | Custom launchers: Blanc, Hackers (Gibson), music (youtube-music-cli), Task Manager (bpytop), Claude Code, and two web apps (Plugin Library, screensaver text art generator). `claude-code.desktop` has the home path written out; change it for another user |

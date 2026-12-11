@@ -62,3 +62,9 @@ cp ~/.config/omarchy/branding/screensaver.txt.bak ~/.config/omarchy/branding/scr
 sudo pacman -S omarchy-settings   # puts back the original login screens
 sudo limine-update
 ```
+
+## Fastfetch logo
+
+Added 2026-12-11. [`fastfetch/`](fastfetch/) holds the NYNEX.OS floppy logo that fastfetch shows
+(`~/.config/omarchy/branding/about.txt`), and the fastfetch config that draws it in the theme's orange and
+names the OS **NYNEX.OS**. Install steps are in [fastfetch/README.md](fastfetch/README.md).
