@@ -90,6 +90,21 @@ ignore	-	~/.config/omarchy/themes/afterburn-overdrive
 ignore	-	~/.config/omarchy/themes/afterburn-phantom
 ignore	-	~/.config/omarchy/themes/afterburn-redline
 ignore	-	~/.config/omarchy/themes/afterburn-voltage
+dir	themes/hack-the-planet	~/.config/omarchy/themes/hack-the-planet
+file	themes/hack-the-planet/screensaver/screensaver.txt	~/.config/omarchy/branding/screensaver.txt
+file	themes/hack-the-planet/login-screen/sddm/Main.qml	/usr/share/sddm/themes/omarchy/Main.qml
+file	themes/hack-the-planet/login-screen/sddm/logo.png	/usr/share/sddm/themes/omarchy/logo.png
+file	themes/hack-the-planet/login-screen/sddm/entry.png	/usr/share/sddm/themes/omarchy/entry.png
+file	themes/hack-the-planet/login-screen/sddm/entry-failed.png	/usr/share/sddm/themes/omarchy/entry-failed.png
+file	themes/hack-the-planet/login-screen/sddm/lock.png	/usr/share/sddm/themes/omarchy/lock.png
+file	themes/hack-the-planet/login-screen/sddm/lock-failed.png	/usr/share/sddm/themes/omarchy/lock-failed.png
+file	themes/hack-the-planet/login-screen/sddm/bullet.png	/usr/share/sddm/themes/omarchy/bullet.png
+file	themes/hack-the-planet/login-screen/plymouth/omarchy.script	/usr/share/plymouth/themes/omarchy/omarchy.script
+file	themes/hack-the-planet/login-screen/plymouth/logo.png	/usr/share/plymouth/themes/omarchy/logo.png
+file	themes/hack-the-planet/login-screen/plymouth/entry.png	/usr/share/plymouth/themes/omarchy/entry.png
+file	themes/hack-the-planet/login-screen/plymouth/lock.png	/usr/share/plymouth/themes/omarchy/lock.png
+file	themes/hack-the-planet/login-screen/plymouth/bullet.png	/usr/share/plymouth/themes/omarchy/bullet.png
+file	themes/hack-the-planet/login-screen/plymouth/progress_bar.png	/usr/share/plymouth/themes/omarchy/progress_bar.png
 
 # Work folders that are not plugins or tools
 ignore	-	~/Work/tries
