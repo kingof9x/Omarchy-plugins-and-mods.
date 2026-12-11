@@ -63,8 +63,8 @@ and 3.4 GHz.
 
 - Actual watts were not measured: reading the CPU's power meter (`energy_uj`) needs root.
 - It isn't known what set PL1 to 7 W and PL2 to 18 W. It could be firmware defaults, thermald, or a leftover from
-  the disabled power-sync script (see
-  [thermal/power-profile-sync-disabled/](thermal/power-profile-sync-disabled/)) running before it was disabled.
+  the old power-sync script (see
+  [thermal/README.md](thermal/README.md#removed-pixelbook-power-profile-sync), now deleted) running before it was disabled.
 
 ## How to fix it, from least to most invasive
 

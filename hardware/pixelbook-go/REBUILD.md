@@ -97,7 +97,7 @@ Do these in order; each folder's README has the exact commands and an undo.
 | # | Folder | Root | Result |
 |---|---|---|---|
 | 1 | [audio/](audio/) | no | Speakers work (Pro Audio profile), outputs named *Laptop Speakers* / *Headphones* / *Built-in Microphone*. Installing `pixelbook-speaker-gain.service` reproduces the machine exactly, **including its failure**; see the README's note before enabling it |
-| 2 | [thermal/](thermal/) | yes | thermald runs the custom config instead of `--adaptive`. Do **not** install `power-profile-sync-disabled/`. Read [proposed-power-profile-change.md](proposed-power-profile-change.md): the 92 °C trip is above the 90 °C hardware throttle point. Ask the owner whether to apply that proposal instead of the old value |
+| 2 | [thermal/](thermal/) | yes | thermald runs the custom config instead of `--adaptive`. Do **not** recreate the old `pixelbook-power-profile-sync` service (removed 2026-12-11, see the thermal README). Read [proposed-power-profile-change.md](proposed-power-profile-change.md): the 92 °C trip is above the 90 °C hardware throttle point. Ask the owner whether to apply that proposal instead of the old value |
 | 3 | [keyboard-backlight/](keyboard-backlight/) | no | Keyboard light follows screen brightness and comes back after resume |
 | 4 | `config/keyd/default.conf` → `/etc/keyd/default.conf` | yes | Shift+Backspace = Delete. `sudo systemctl enable --now keyd` |
 
