@@ -158,6 +158,14 @@ hyprctl reload && hyprctl configerrors    # must print nothing
 1. Install the upstream plugins: every `omarchy plugin add <url> --enable` in
    [PACKAGES.md → Omarchy plugins](PACKAGES.md#omarchy-plugins).
 2. Apply the two patches and install the dock clone: [plugins/README.md](plugins/README.md).
+   Also install the plugins added on 2026-12-12, which `shell.json` puts on the bar (install steps in each
+   folder's README): the clones [kingof9x.power](../../plugins/kingof9x.power/),
+   [kingof9x.notifications](../../plugins/kingof9x.notifications/) and [kingof9x.monitor](../../plugins/kingof9x.monitor/),
+   with the [reapply hook](../../tools/reapply-plugin-customizations/);
+   [kingof9x.git-history](../../plugins/kingof9x.git-history/), [kingof9x.dictate](../../plugins/kingof9x.dictate/),
+   [kingof9x.omawin](../../plugins/kingof9x.omawin/), [Claude Pulse with its patch](../../plugins/io.github.iammhador.claude-pulse/)
+   and [kingof9x.claude-waiting](../../plugins/kingof9x.claude-waiting/) (the Claude Critter's upstream repo is gone from
+   GitHub, so the plain icon stands in for it).
 3. Restore the layout: back up and copy `config/omarchy/shell.json` → `~/.config/omarchy/shell.json`, and
    `config/omarchy/screensaver-manager.json` → `~/.config/omarchy/screensaver-manager.json`. Then
    `omarchy restart shell`.
@@ -229,3 +237,35 @@ comm -13 <(pacman -Qqe | sort) <(cat "$PB"/packages/*.txt | sort)   # empty = al
 
 Report each result to the owner. List anything skipped, and anything this runbook got wrong, so it can be
 fixed here.
+
+## GPD setup (2026-12-12)
+
+Added 2026-12-12. After the steps above, these bring over the GPD Pocket 4's setup. Every file was backed up as
+`*.bak.<time>` before it was changed. Paths are relative to the repo root.
+
+1. **Tools** (`tools/`): `lock-screen-toggle`, `run-appimage` (incl. the `xdg-mime` defaults), the
+   `hdmi-capture` theme-set hook, `power-saver/power-saver-look.py` (started from `autostart.lua` with
+   `os.getenv("HOME")`). **Not** installed: `power-profile-tweaks` (thermal work in progress).
+2. **Touch gestures:** [`tools/touch-gestures/`](../../tools/touch-gestures/) (root service; the hardware-neutral
+   port of gpd-pinch-zoom). Check: `journalctl -u touch-gestures -n 3` shows `ACPI0C50:00 0483:1058`, `grabbed=True`.
+3. **Screensaver in theme colours** ([`tools/screensaver-theme-colors/`](../../tools/screensaver-theme-colors/)):
+   built in `~/.local/src/omarchy-screensaver` with `cargo install --locked --path .`, plus the PATH block at the
+   end of `~/.config/hypr/hyprland.lua`. It **replaces nynex** as the screensaver (chosen 2026-12-12); nynex stays
+   installed. Rust comes from rustup with `--no-modify-path` (no `.bashrc` / `.profile` changes).
+4. **Plugins:** copy `plugins/kingof9x.weather`, `kingof9x.tomb-stone` and `kingof9x.power` to
+   `~/.config/omarchy/plugins/`; `kingof9x.weather` replaces `omarchy.weather` on the bar. Patches saved in
+   `~/.config/omarchy/plugin-patches/`. Claude Critter: upstream deleted; copy it from the GPD.
+5. **Fonts:** `otf-opendyslexic-nerd`, `config/fonts/60-opendyslexic.conf` to `~/.config/fontconfig/conf.d/`,
+   `omarchy font set "OpenDyslexicM Nerd Font Mono"`.
+6. **Bar:** `[bar]` and `[spacing]` from `config/shell/shell.toml`, `base-size = 11` (was 9 here); `reserved_area`
+   `top = 2` added to the Pixelbook's own `eDP-1` line in `monitors.lua` (mode, position, scale unchanged).
+7. **Menu:** Disable/Enable Screensaver and Lock Screen rows in `~/.config/omarchy/extensions/omarchy-menu.jsonc`.
+8. **HDMI Capture:** built from the `claude/readme-and-app` branch of
+   [kingof9x/omarchy-capture-card](https://github.com/kingof9x/omarchy-capture-card) (PR #1 there, not merged yet)
+   in `~/.local/src/omarchy-capture-card`: `bin/test`, then `cmake --install build --prefix ~/.local`. Its float
+   rule went into `looknfeel.lua` and the Super+Esc rebind into `bindings.lua` (see `tools/hdmi-capture/`).
+9. **Toast:** `~/Applications/Toast-x86_64.AppImage`, run once (adds the launcher, builds in
+   `~/.local/share/Toast`).
+
+Check: `hyprctl configerrors` empty; `PATH=... command -v omarchy-launch-screensaver` from the shell's
+environment is `~/.cargo/bin/...`; the bar shows the touch-sized icons.

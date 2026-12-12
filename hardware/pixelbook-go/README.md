@@ -285,3 +285,11 @@ leftover `iomem=relaxed` setting are in **[firmware/README.md](firmware/README.m
 Update 2026-12-12: the firmware's missing `hwid` entry was restored with a second flash, and the `iomem=relaxed`
 setting is gone (removed 2026-12-11, and not needed for flashing). Details are in
 [firmware/README.md](firmware/README.md#2026-12-12-hwid-entry-restored).
+
+---
+
+## GPD Pocket 4 setup cloned (2026-12-12)
+
+Added 2026-12-12. The tools, plugins, fonts and touch-friendly bar from the GPD Pocket 4 were installed here
+without removing any Pixelbook setup (display mode, i915 options, audio, thermald, keyboard, LED apps stay).
+Details and rebuild steps: **[REBUILD.md](REBUILD.md#gpd-setup-2026-12-12)**. Packages: [PACKAGES.md](PACKAGES.md).

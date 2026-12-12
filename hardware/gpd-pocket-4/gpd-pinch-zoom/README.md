@@ -32,3 +32,6 @@ pkexec bash install.sh "<commit message>"
   same keys, so they add up.
 
 See [INTERACTIONS.md](../../../INTERACTIONS.md#2-screen-rotation-and-touch).
+
+**Other hardware:** a hardware-neutral version (finds the touchscreen and panel by itself) is in
+[tools/touch-gestures](../../../tools/touch-gestures/) (2026-12-12, running on the Pixelbook Go).
