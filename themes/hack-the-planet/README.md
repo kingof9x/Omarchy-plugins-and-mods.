@@ -22,7 +22,7 @@ From this folder:
 ```bash
 # Theme and wallpaper
 mkdir -p ~/.config/omarchy/themes/hack-the-planet
-cp -r colors.toml icons.theme CREDITS.txt backgrounds ~/.config/omarchy/themes/hack-the-planet/
+cp -r colors.toml icons.theme chromium.theme CREDITS.txt backgrounds ~/.config/omarchy/themes/hack-the-planet/
 omarchy theme set hack-the-planet
 
 # Screensaver (keeps your old one)
@@ -68,3 +68,21 @@ sudo limine-update
 Added 2026-12-11. [`fastfetch/`](fastfetch/) holds the NYNEX.OS floppy logo that fastfetch shows
 (`~/.config/omarchy/branding/about.txt`), and the fastfetch config that draws it in the theme's orange and
 names the OS **NYNEX.OS**. Install steps are in [fastfetch/README.md](fastfetch/README.md).
+
+## Notes from the GPD Pocket 4 (Omarchy 4.6.1, 2026-12-12)
+
+- **Chrome turned purple.** Omarchy writes the browser colour policy (`BrowserThemeColor` in
+  `/etc/opt/chrome/policies/managed/color.json`) from the theme's background, `#0d0a14`. Chrome makes its
+  whole tab and toolbar palette from that one colour and keeps its hue, and `#0d0a14` is a very dark
+  purple, so Chrome showed clear purple. On the Pixelbook Go, where the theme was made, Chrome was not
+  purple. `chromium.theme` (`13,13,13`, a neutral near-black) is used in place of the background, so Chrome
+  stays grey. Delete the file to get the old behaviour back.
+- **Boot and disk-unlock screen.** Since Omarchy 4.6 the boot splash is Omarchy's own screen, not
+  Plymouth, and it takes its colours from `colors.toml` when you set the theme. The background and orange
+  accent need no extra step. Its logo is the built-in Omarchy wordmark and cannot be changed without
+  editing package files. The files in `login-screen/plymouth/` apply only to older Omarchy versions;
+  do not copy the old `omarchy.script` over a newer one. The NYNEX logo on the Pixelbook Go's firmware
+  screen is a coreboot change, so it applies only to that machine.
+- **Fastfetch without root.** Fastfetch reads `~/.config/fastfetch/config.jsonc` before
+  `/etc/fastfetch/config.jsonc`. Copy the current `/etc` file there and make the two edits in
+  `fastfetch/changes-from-omarchy.patch`. Omarchy updates to the `/etc` file do not reach that copy.
