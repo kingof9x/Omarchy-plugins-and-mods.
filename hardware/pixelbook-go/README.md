@@ -281,3 +281,7 @@ The version now reads `MrChromebox-2609.3-dirty`; `-dirty` only means the build 
 built, the exact flash steps (the `spi_intel` driver must be unloaded first), the backups, how to roll back and the
 leftover `iomem=relaxed` setting are in **[firmware/README.md](firmware/README.md)**. If a flash ever fails, see
 [coreboot-logo-recover-instructions.md](coreboot-logo-recover-instructions.md).
+
+Update 2026-12-12: the firmware's missing `hwid` entry was restored with a second flash, and the `iomem=relaxed`
+setting is gone (removed 2026-12-11, and not needed for flashing). Details are in
+[firmware/README.md](firmware/README.md#2026-12-12-hwid-entry-restored).
