@@ -158,6 +158,14 @@ hyprctl reload && hyprctl configerrors    # must print nothing
 1. Install the upstream plugins: every `omarchy plugin add <url> --enable` in
    [PACKAGES.md → Omarchy plugins](PACKAGES.md#omarchy-plugins).
 2. Apply the two patches and install the dock clone: [plugins/README.md](plugins/README.md).
+   Also install the plugins added on 2026-12-12, which `shell.json` puts on the bar (install steps in each
+   folder's README): the clones [kingof9x.power](../../plugins/kingof9x.power/),
+   [kingof9x.notifications](../../plugins/kingof9x.notifications/) and [kingof9x.monitor](../../plugins/kingof9x.monitor/),
+   with the [reapply hook](../../tools/reapply-plugin-customizations/);
+   [kingof9x.git-history](../../plugins/kingof9x.git-history/), [kingof9x.dictate](../../plugins/kingof9x.dictate/),
+   [kingof9x.omawin](../../plugins/kingof9x.omawin/), [Claude Pulse with its patch](../../plugins/io.github.iammhador.claude-pulse/)
+   and [kingof9x.claude-waiting](../../plugins/kingof9x.claude-waiting/) (the Claude Critter's upstream repo is gone from
+   GitHub, so the plain icon stands in for it).
 3. Restore the layout: back up and copy `config/omarchy/shell.json` → `~/.config/omarchy/shell.json`, and
    `config/omarchy/screensaver-manager.json` → `~/.config/omarchy/screensaver-manager.json`. Then
    `omarchy restart shell`.

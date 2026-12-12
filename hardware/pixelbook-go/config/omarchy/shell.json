@@ -45,6 +45,12 @@
           "id": "omarchy.weather"
         },
         {
+          "id": "omarchy.audio"
+        },
+        {
+          "id": "kingof9x.dictate"
+        },
+        {
           "id": "omarchy.system-update"
         }
       ],
@@ -57,11 +63,17 @@
         },
         {
           "id": "workspace-gesture-switcher"
+        },
+        {
+          "id": "io.github.iammhador.claude-pulse"
         }
       ],
       "right": [
         {
           "id": "omarchy.tray"
+        },
+        {
+          "id": "kingof9x.omawin"
         },
         {
           "id": "io.github.rodrigogbhs.omaopacity"
@@ -80,19 +92,25 @@
           "id": "omarchy.agents"
         },
         {
+          "id": "kingof9x.claude-waiting"
+        },
+        {
           "id": "omarchy.bluetooth"
         },
         {
-          "id": "omarchy.audio"
+          "id": "omarchy.mv7plus"
         },
         {
-          "id": "omarchy.monitor"
+          "id": "kingof9x.git-history"
+        },
+        {
+          "id": "kingof9x.monitor"
         },
         {
           "id": "omarchy.network"
         },
         {
-          "id": "omarchy.power",
+          "id": "kingof9x.power",
           "showPercentage": true
         }
       ],
@@ -100,20 +118,19 @@
     },
     "position": "top"
   },
-  "cloneSourceRestores": [
-    "kingof9x.dock"
-  ],
   "disabledPlugins": [
-    "omarchy.dock",
     "io.github.hominluo.ostat-menus",
     "io.github.mtolhuys.disk-lens",
-    "nejcc.disk-reclaim"
+    "nejcc.disk-reclaim",
+    "omarchy.dock",
+    "omarchy.notifications"
   ],
   "dock": {
     "pinned": [
       "Task Manager",
       "librewolf-hellfire",
       "chromium",
+      "google-chrome",
       "herdr-app",
       "com.mitchellh.ghostty",
       "terminator",
@@ -122,7 +139,7 @@
       "Alacritty",
       "kitty",
       "com.thisisgm.flea",
-      "org.gnome.Nautilus",
+      "folio",
       "antigravity-ide",
       "com.anthropic.Claude",
       "claude-code",
@@ -130,7 +147,8 @@
       "tessera-remote",
       "novalct"
     ],
-    "position": "bottom"
+    "position": "bottom",
+    "visibility": "always"
   },
   "idle": {
     "lock": 300,
@@ -138,11 +156,18 @@
   },
   "plugins": [
     {
+      "id": "erasmus.birdseye"
+    },
+    {
       "id": "kingof9x.dock"
     },
     {
-      "id": "erasmus.birdseye"
+      "id": "kingof9x.notifications"
     }
   ],
-  "version": 1
+  "version": 1,
+  "cloneSourceRestores": [
+    "kingof9x.dock",
+    "kingof9x.notifications"
+  ]
 }
