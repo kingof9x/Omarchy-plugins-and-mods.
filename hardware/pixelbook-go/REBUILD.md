@@ -252,7 +252,11 @@ Added 2026-12-12. After the steps above, these bring over the GPD Pocket 4's set
 6. **Bar:** `[bar]` and `[spacing]` from `config/shell/shell.toml`, `base-size = 11` (was 9 here); `reserved_area`
    `top = 2` added to the Pixelbook's own `eDP-1` line in `monitors.lua` (mode, position, scale unchanged).
 7. **Menu:** Disable/Enable Screensaver and Lock Screen rows in `~/.config/omarchy/extensions/omarchy-menu.jsonc`.
-8. **Toast:** `~/Applications/Toast-x86_64.AppImage`, run once (adds the launcher, builds in
+8. **HDMI Capture:** built from the `claude/readme-and-app` branch of
+   [kingof9x/omarchy-capture-card](https://github.com/kingof9x/omarchy-capture-card) (PR #1 there, not merged yet)
+   in `~/.local/src/omarchy-capture-card`: `bin/test`, then `cmake --install build --prefix ~/.local`. Its float
+   rule went into `looknfeel.lua` and the Super+Esc rebind into `bindings.lua` (see `tools/hdmi-capture/`).
+9. **Toast:** `~/Applications/Toast-x86_64.AppImage`, run once (adds the launcher, builds in
    `~/.local/share/Toast`).
 
 Check: `hyprctl configerrors` empty; `PATH=... command -v omarchy-launch-screensaver` from the shell's
