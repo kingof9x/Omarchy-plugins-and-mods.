@@ -1,0 +1,23 @@
+[Unit]
+Description=Touchscreen gestures: pinch to zoom terminals, swipe and tap in Claude Code
+Documentation=file:///etc/touch-gestures/touch-gestures.py
+# Ported from gpd-pinch-zoom (GPD Pocket 4) on 2026-12-12; finds the touchscreen and panel by itself.
+# On other hardware, set Environment=TOUCH_DEVICE=... or TOUCH_MONITOR=... below if detection picks the wrong one.
+# Keep retrying while the touchscreen is away (boot, suspend, hibernate).
+StartLimitIntervalSec=0
+
+[Service]
+ExecStartPre=-/usr/bin/modprobe uinput
+ExecStart=/usr/bin/python3 -I /etc/touch-gestures/touch-gestures.py
+Restart=always
+RestartSec=2
+# It needs /dev/input, /dev/uinput, /proc and the Hyprland socket in /run/user
+# (read-only home still allows connecting to it and reading the touch dock's rotation file).
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

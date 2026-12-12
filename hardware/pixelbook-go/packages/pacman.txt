@@ -23,3 +23,5 @@ pnpm
 sublime-text-4
 terminator
 waifu2x-ncnn-vulkan
+otf-opendyslexic-nerd
+python-evdev
