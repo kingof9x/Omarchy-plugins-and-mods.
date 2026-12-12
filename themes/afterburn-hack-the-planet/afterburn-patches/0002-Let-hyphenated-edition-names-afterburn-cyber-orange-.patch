@@ -1,0 +1,24 @@
+From 033d3fcbb557ce63d35fffd56b05c11cea2591ee Mon Sep 17 00:00:00 2001
+From: kingof9x <5854946+kingof9x@users.noreply.github.com>
+Date: Wed, 9 Dec 2026 11:27:48 -0800
+Subject: [PATCH 2/2] Let hyphenated edition names (afterburn-cyber-orange)
+ read their edition.conf
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ extras/afterburn-theme.sh | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/extras/afterburn-theme.sh b/extras/afterburn-theme.sh
+index a5563fe..4fa64f5 100644
+--- a/extras/afterburn-theme.sh
++++ b/extras/afterburn-theme.sh
+@@ -393,7 +393,7 @@ ab_conf_value() {
+ # Only afterburn-<edition> names qualify, and the base theme has none.
+ ab_edition_file() {
+   local name=${1:-} f
+-  [[ $name =~ ^afterburn-[a-z0-9]+$ ]] || return 1
++  [[ $name =~ ^afterburn-[a-z0-9]+(-[a-z0-9]+)*$ ]] || return 1
+   for f in "$HOME/.config/omarchy/themes/$name/edition.conf" \
+            "$HOME/.local/state/omarchy/current/theme/edition.conf" \
+            "$HOME/.config/omarchy/themes/afterburn/.editions/${name#afterburn-}/edition.conf"; do

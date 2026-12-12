@@ -1,0 +1,543 @@
+From f6158b7997c9a7ff70c979b2de90ffb18d0f268d Mon Sep 17 00:00:00 2001
+From: kingof9x <5854946+kingof9x@users.noreply.github.com>
+Date: Sat, 12 Dec 2026 01:32:53 -0800
+Subject: [PATCH] Eased border turn (ROTATE_EASE) and the hack-the-planet
+ cursor effect
+
+New edition key ROTATE_EASE (off, or 0.3 to 5 s; base: off). When it is set and ROTATE is not off, the
+generated hyprland.lua turns Hyprland's own borderangle loop off and appends extras/hyprland-spin.lua: an
+hl.timer that turns the gradient itself, slows it to a stop (and fades the glow) when the saver or quiet
+mode comes on, and speeds it up again when the mode ends. The file is the same in every mode, so a mode
+change needs no reload: apply_visuals tells the running block with hyprctl eval. live_level sends the
+heat level to the block. The turn keeps its phase in the state folder across reloads.
+`afterburn status` shows a "turn:" line. hack-the-planet added to the allowed cursor effects.
+
+Local change for the afterburn-hack-the-planet edition (2026-12-12, Claude Code, asked by kingof9x).
+
+Task: 2026-12-12-afterburn-hack-the-planet
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ extras/afterburn-theme.sh  |  15 +++--
+ extras/bin/afterburn       |  74 +++++++++++++++++++---
+ extras/hyprland-spin.lua   | 118 +++++++++++++++++++++++++++++++++++
+ tests/support.py           |   1 +
+ tests/test_lite_edition.py |  12 ++--
+ tests/test_write_lua.py    | 122 +++++++++++++++++++++++++++++++++++++
+ 6 files changed, 326 insertions(+), 16 deletions(-)
+ create mode 100644 extras/hyprland-spin.lua
+
+diff --git a/extras/afterburn-theme.sh b/extras/afterburn-theme.sh
+index 4fa64f5..6a93fe6 100644
+--- a/extras/afterburn-theme.sh
++++ b/extras/afterburn-theme.sh
+@@ -302,7 +302,7 @@ ab_recolor_glow() {
+ }
+ 
+ # ---- Edition knobs ------------------------------------------------------------------------------
+-# Five settings can come from three places. First hit wins:
++# Six settings can come from three places. First hit wins:
+ #   1. a value you saved yourself in ~/.config/afterburn/afterburn.conf
+ #   2. the active edition's edition.conf (shipped with the edition, never written by you)
+ #   3. the built-in default (the base theme's)
+@@ -315,15 +315,19 @@ ab_recolor_glow() {
+ #   DIM          0 to 1                                        (base: 0.08)
+ #   GLOW_RANGE   4 to 30, the shadow range at the normal level (base: 14)
+ #   EMBER_STYLE  rise|fall|drift|spark|pulse|burst             (base: rise)
+-AB_EDITION_KEYS="CURSOR_FX ROTATE DIM GLOW_RANGE EMBER_STYLE"
+-AB_CURSOR_FX_NAMES="cyber cyber-orange lightning glitch neon phosphor embers shockwave katana teleport fireworks aurora mecha hologram"
++#   ROTATE_EASE  off, or 0.3 to 5 seconds: the border turn slows to a stop and speeds up again when the saver or
++#                quiet mode changes, instead of a jump (base: off). Added locally on 2026-12-12 (Claude Code, asked
++#                by kingof9x) with extras/hyprland-spin.lua.
++AB_EDITION_KEYS="CURSOR_FX ROTATE DIM GLOW_RANGE EMBER_STYLE ROTATE_EASE"
++# hack-the-planet: local effect for afterburn-hack-the-planet (2026-12-12, Claude Code, asked by kingof9x).
++AB_CURSOR_FX_NAMES="cyber cyber-orange hack-the-planet lightning glitch neon phosphor embers shockwave katana teleport fireworks aurora mecha hologram"
+ AB_EMBER_STYLES="rise fall drift spark pulse burst"
+ 
+ # Sets AB_VAL to the base theme's value for an edition key.
+ ab_base_default() {
+   case ${1:-} in
+     CURSOR_FX) AB_VAL=embers ;; ROTATE) AB_VAL=slow ;; DIM) AB_VAL=0.08 ;;
+-    GLOW_RANGE) AB_VAL=14 ;; EMBER_STYLE) AB_VAL=rise ;; *) AB_VAL=; return 1 ;;
++    GLOW_RANGE) AB_VAL=14 ;; EMBER_STYLE) AB_VAL=rise ;; ROTATE_EASE) AB_VAL=off ;; *) AB_VAL=; return 1 ;;
+   esac
+ }
+ 
+@@ -336,11 +340,12 @@ ab_valid() {
+     DIM)         [[ $v =~ ^(0|1|0?\.[0-9]+|1\.0*)$ ]] ;;
+     GLOW_RANGE)  [[ $v =~ ^[1-9][0-9]?$ ]] && (( v >= 4 && v <= 30 )) ;;
+     EMBER_STYLE) [[ $v =~ ^(${AB_EMBER_STYLES// /|})$ ]] ;;
++    ROTATE_EASE) [[ $v =~ ^(off|0\.[3-9][0-9]?|[1-4](\.[0-9][0-9]?)?|5(\.0+)?)$ ]] ;;
+     *) return 1 ;;
+   esac
+ }
+ 
+-# Every afterburn call resolves five keys, so this part reads files with builtins only: no grep, no subshells.
++# Every afterburn call resolves six keys, so this part reads files with builtins only: no grep, no subshells.
+ # ab_scan FILE KEY: AB_LINE = the last line that assigns KEY (leading spaces allowed), AB_LINE0 = the last one
+ # that starts with KEY= itself. Both empty if there is none or the file cannot be read.
+ ab_scan() {
+diff --git a/extras/bin/afterburn b/extras/bin/afterburn
+index 8197d8c..cc498db 100755
+--- a/extras/bin/afterburn
++++ b/extras/bin/afterburn
+@@ -16,7 +16,7 @@
+ #   afterburn locate ZIP              US ZIP -> LAT/LON for the weather heat source
+ #
+ # Config: ${XDG_CONFIG_HOME:-~/.config}/afterburn/afterburn.conf (KEY=VALUE, sourced)
+-#         ROTATE DIM GLOW_RANGE CURSOR_FX EMBER_STYLE: a value you save here wins; leave it out and the
++#         ROTATE DIM GLOW_RANGE CURSOR_FX EMBER_STYLE ROTATE_EASE: a value you save here wins; leave it out and the
+ #         active edition's edition.conf decides, then the built-in default (see afterburn-theme.sh)
+ # State:  ${XDG_STATE_HOME:-~/.local/state}/afterburn/  (level, quiet, saver, prev-cursor-fx, cursor-pre-quiet, weather.json)
+ set -u
+@@ -30,6 +30,8 @@ CUR_THEME="$OMARCHY_CUR/theme"
+ CUR_BG_LINK="$OMARCHY_CUR/background"
+ THEME_DIR="$HOME/.config/omarchy/themes/afterburn"
+ GLOW_TEMPLATE="$THEME_DIR/extras/hyprland-glow.lua"
++# The eased border turn (ROTATE_EASE), appended to the generated Lua. Added locally on 2026-12-12 (Claude Code, asked by kingof9x).
++SPIN_TEMPLATE="$THEME_DIR/extras/hyprland-spin.lua"
+ LOCK_SH="$THEME_DIR/extras/lock/lock-embers.sh"
+ GHOSTTY=${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/config; [[ -e $GHOSTTY ]] || GHOSTTY+=.ghostty
+ # The extras always live in the base theme dir, also while a colour edition is active.
+@@ -41,7 +43,7 @@ GHOSTTY=${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/config; [[ -e $GHOSTTY ]] || G
+ . "$THEME_DIR/extras/afterburn-power.sh" 2>/dev/null || {
+   echo "afterburn: missing $THEME_DIR/extras/afterburn-power.sh (update the theme: git -C $THEME_DIR pull)" >&2; exit 1; }
+ 
+-KEYS="ROTATE DIM GLOW_RANGE CURSOR_FX EMBER_STYLE HEAT_SOURCE EVENING_HOURS ZIP LAT LON HOT_F COOL_F HEAT_WALLPAPERS FULLSCREEN_QUIET LAPTOP_MODE FAIL_FX"
++KEYS="ROTATE ROTATE_EASE DIM GLOW_RANGE CURSOR_FX EMBER_STYLE HEAT_SOURCE EVENING_HOURS ZIP LAT LON HOT_F COOL_F HEAT_WALLPAPERS FULLSCREEN_QUIET LAPTOP_MODE FAIL_FX"
+ # Settings an edition can set a default for (see afterburn-theme.sh). Everything else is yours alone.
+ EDITION_KEYS="$AB_EDITION_KEYS"
+ declare -A SRC=()   # where an edition key's value came from: conf, edition or default
+@@ -62,6 +64,7 @@ write_default_conf() {
+ # Leave a line out (or commented) and the active edition's default applies, then the built-in one.
+ # Save a value here and it always wins. `afterburn unset KEY` goes back to following the edition.
+ #ROTATE=slow         # off|slow|medium|fast  (border gradient turn: 10s|5s|2.5s per turn)
++#ROTATE_EASE=off     # off, or 0.3-5 s: the turn slows to a stop / speeds up when saver or quiet changes
+ #DIM=0.08            # dim_inactive strength, 0 = off
+ #GLOW_RANGE=14       # 4-30, shadow range at the normal heat level
+ EOF
+@@ -115,9 +118,10 @@ valid_key() {
+ value_ok() {
+   local k=$1 v=$2 re hint
+   case $k in
+-    ROTATE|DIM|GLOW_RANGE|CURSOR_FX|EMBER_STYLE)
++    ROTATE|ROTATE_EASE|DIM|GLOW_RANGE|CURSOR_FX|EMBER_STYLE)
+       case $k in
+         ROTATE)      HINT='off|slow|medium|fast' ;;
++        ROTATE_EASE) HINT='off, or seconds from 0.3 to 5, e.g. 1.5' ;;
+         DIM)         HINT='0 to 1, e.g. 0.08' ;;
+         GLOW_RANGE)  HINT='4 to 30, e.g. 14' ;;
+         CURSOR_FX)   HINT="$AB_CURSOR_FX_NAMES" ;;
+@@ -211,15 +215,43 @@ level_vals() {
+ # The glow template carries the base theme's colours; ab_recolor_glow swaps in the active theme's.
+ glow_template() { ab_recolor_glow "$GLOW_TEMPLATE"; }
+ 
++# The eased turn (ROTATE_EASE) is on: the border turns and ROTATE_EASE is a number of seconds.
++ease_mode() { [[ $ROTATE != off && ${ROTATE_EASE:-off} != off && -f $SPIN_TEMPLATE ]]; }
++
++# The spin block for the generated Lua: the template with this theme's normal level, speed and ease time put in.
++# Bash replacements, not sed: the colour list holds quotes and commas. Degrees per second: one turn per 10, 5, 2.5 s.
++spin_block() {
++  local speed block
++  case $ROTATE in slow) speed=36 ;; medium) speed=72 ;; *) speed=144 ;; esac
++  level_vals normal
++  block=$(cat "$SPIN_TEMPLATE") || return 1
++  block=${block//@SPEED@/$speed}
++  block=${block//@EASE@/$ROTATE_EASE}
++  block=${block//@STATE@/$STATE}
++  block=${block//@COLORS@/$L_BORDER}
++  block=${block//@RANGE@/$L_RANGE}
++  block=${block//@SHADOW@/$L_SHADOW}
++  printf '%s\n' "$block"
++}
++
++# Send Lua to the running compositor; success only when Hyprland answers "ok" (an error in the Lua prints "error: ...").
++hypr_eval() { [[ $(hyprctl eval "$1" 2>/dev/null) == ok ]]; }
++
+ # Write the generated Hyprland Lua into Omarchy's current theme dir.
+-# Quiet or saver: spin and shadow are forced off in the file itself.
++# Quiet or saver: spin and shadow are forced off in the file itself. With the eased turn the file is the same in
++# every mode (the spin block reads quiet and saver itself), so a mode change needs no reload; LUA_CHANGED says
++# whether the file changed (0 = the same file was already there and was left alone).
++LUA_CHANGED=1
+ write_lua() {
+   [[ -f $GLOW_TEMPLATE ]] || die "missing $GLOW_TEMPLATE (is the afterburn theme installed?)"
+   [[ -d $CUR_THEME ]] || die "no Omarchy current theme dir at $CUR_THEME (run: omarchy theme set afterburn)"
+ 
+-  local rot=$ROTATE shadow=true spin dim_on range_opt=""
+-  if effective_quiet; then rot=off; shadow=false; fi
++  local rot=$ROTATE shadow=true spin dim_on range_opt="" ease=""
++  if ease_mode; then rot=ease; ease=1
++  elif effective_quiet; then rot=off; shadow=false; fi
+   case $rot in
++    ease)   spin='hl.animation({ leaf = "borderangle", enabled = false })'
++            spin+=$'\n'"$(spin_block)" ;;
+     off)    spin='hl.animation({ leaf = "borderangle", enabled = false })' ;;
+     # speed is Hyprland's animation duration in deciseconds: 100 = one turn per 10 s; Hyprland caps speed at 100.
+     slow)   spin='hl.animation({ leaf = "borderangle", enabled = true, speed = 100, bezier = "linear", style = "loop" })' ;;
+@@ -247,7 +279,13 @@ hl.config({
+ })
+ $spin
+ EOF
+-  } > "$tmp" && chmod 644 "$tmp" && mv -f "$tmp" "$CUR_THEME/hyprland.lua" ||
++  } > "$tmp" || { rm -f "$tmp"; die "could not write $CUR_THEME/hyprland.lua; the old file is untouched"; }
++  # Eased turn: an unchanged file stays as it is, so Hyprland does not reload and the turn keeps its place.
++  if [[ -n $ease ]] && cmp -s "$tmp" "$CUR_THEME/hyprland.lua"; then
++    rm -f "$tmp"; LUA_CHANGED=0; return 0
++  fi
++  LUA_CHANGED=1
++  chmod 644 "$tmp" && mv -f "$tmp" "$CUR_THEME/hyprland.lua" ||
+     { rm -f "$tmp"; die "could not write $CUR_THEME/hyprland.lua; the old file is untouched"; }
+ }
+ 
+@@ -255,12 +293,27 @@ EOF
+ # refuses `hyprctl keyword` ("can't work with non-legacy parsers"), so it is one eval, in the glow file's shape.
+ live_level() {
+   level_vals "$1"
++  # Eased turn: the spin block owns the border (it sets the angle every frame), so it takes the colours itself.
++  if ease_mode && hypr_eval "AfterburnSpin.level({ $L_BORDER }, $L_RANGE, \"$L_SHADOW\")"; then return 0; fi
+   hyprctl eval "hl.config({ general = { col = { active_border = { colors = { $L_BORDER }, angle = 45 } } }, decoration = { shadow = { enabled = true, range = $L_RANGE, color = \"$L_SHADOW\" } } })" >/dev/null 2>&1 || true
+ }
+ 
+ # Regenerate the Lua, reload Hyprland (which resets the live level), then re-apply the level.
+ apply_visuals() {
+   write_lua
++  # Eased turn with the same file: no reload (it would put the border back to its start angle). The running spin
++  # block slows to a stop or speeds up; in quiet or saver it shows the normal level, as a reload would. If the
++  # block does not answer (not loaded yet), reload as before.
++  if ease_mode && (( ! LUA_CHANGED )); then
++    local on=true
++    effective_quiet && on=false
++    level_vals normal
++    if hypr_eval "AfterburnSpin.level({ $L_BORDER }, $L_RANGE, \"$L_SHADOW\") AfterburnSpin.set($on)"; then
++      cfx_sync
++      effective_quiet || live_level "$(state_get level normal)"
++      return 0
++    fi
++  fi
+   hyprctl reload >/dev/null 2>&1 || true
+   cfx_sync
+   effective_quiet || live_level "$(state_get level normal)"
+@@ -402,6 +455,13 @@ cmd_status() {
+   echo "level:    $(state_get level normal)"
+   echo "quiet:    $(mode_line quiet)"
+   echo "saver:    $(mode_line saver)"
++  # The eased turn (ROTATE_EASE) says what it does now. Hyprland gives a Lua value back only as an error text.
++  if is_afterburn && ease_mode; then
++    local turn
++    turn=$(hyprctl eval 'error(AfterburnSpin.state(), 0)' 2>/dev/null)
++    [[ $turn == "error: "* && $turn != *AfterburnSpin* ]] && turn=${turn#error: } || turn="not loaded (run: afterburn apply)"
++    echo "turn:     $turn"
++  fi
+   if command -v cursor-fx >/dev/null 2>&1; then
+     echo "cursor:   $(cfx_now)"
+   else
+diff --git a/extras/hyprland-spin.lua b/extras/hyprland-spin.lua
+new file mode 100644
+index 0000000..8e6a1b5
+--- /dev/null
++++ b/extras/hyprland-spin.lua
+@@ -0,0 +1,118 @@
++
++-- ---- Afterburn eased border turn (ROTATE_EASE), added by 'afterburn apply' ----
++-- Added locally on 2026-12-12 by a Claude Code session, asked by kingof9x: the border must turn on AC power, stand
++-- still on battery, and change between the two smoothly. Hyprland's own borderangle loop starts and stops with a
++-- jump, and Lua cannot read where that loop is. So this block turns the gradient itself with an hl.timer:
++--   * the saver or quiet mode comes on: the turn slows to a stop in @EASE@ s and the glow fades out with it;
++--   * the mode ends: the turn speeds up again and the glow comes back.
++-- At rest the timer is off, so a still border costs nothing on battery. A Hyprland reload starts a new Lua state,
++-- so the turn keeps its phase (or its rest angle) in @STATE@/spin. The afterburn command talks to the running block
++-- with `hyprctl eval "AfterburnSpin.set(true|false)"` and `AfterburnSpin.level(colours, range, shadow colour)`.
++do
++  local SPEED, EASE = @SPEED@, @EASE@   -- degrees per second at full turn; seconds to stop or start
++  local STATE = "@STATE@"
++  local STEADY_MS, EASE_MS = 33, 16     -- timer period while turning at full speed, and while easing
++  local S = { colors = { @COLORS@ }, range = @RANGE@, shadow = "@SHADOW@" }
++
++  -- /proc/uptime has 10 ms steps: enough for a turn of a few degrees per frame, and it goes on across reloads.
++  local function uptime()
++    local f = io.open("/proc/uptime", "r")
++    if not f then return os.time() end
++    local t = f:read("n")
++    f:close()
++    return t or os.time()
++  end
++  local function flag(name)
++    local f = io.open(STATE .. "/" .. name, "r")
++    if not f then return false end
++    local v = f:read("l")
++    f:close()
++    return v == "on"
++  end
++  local function save(line)
++    local f = io.open(STATE .. "/spin", "w")
++    if f then f:write(line, "\n"); f:close() end
++  end
++  local function smooth(p) return p * p * (3 - 2 * p) end
++
++  local angle, p, want, phase, last = 45, 0, 1, nil, uptime()
++  local timer
++
++  -- with_shadow: also the glow (while easing, and at a change). with_group: also the group border. Hyprland redoes
++  -- every group's decorations when that one changes (about a third of a CPU core at 30 frames a second), so groups
++  -- get the colours only at load and at a heat-level change, and keep a still gradient.
++  local function apply(with_shadow, with_group)
++    local g = { colors = S.colors, angle = angle }
++    local c = { general = { col = { active_border = g } } }
++    if with_group then c.group = { col = { border_active = { colors = S.colors, angle = 45 } } } end
++    if with_shadow then
++      local s = smooth(p)
++      c.decoration = { shadow = { enabled = s > 0.02, range = math.max(1, math.floor(S.range * s + 0.5)), color = S.shadow } }
++    end
++    hl.config(c)
++  end
++
++  local function tick()
++    local t = uptime()
++    local dt = t - last
++    last = t
++    if dt < 0 or dt > 0.25 then dt = EASE_MS / 1000 end
++    if phase then   -- full speed: the angle follows the clock, so a reload picks up the same place
++      angle = (phase + SPEED * t) % 360
++      apply(false)
++      return
++    end
++    if want > p then p = math.min(1, p + dt / EASE) else p = math.max(0, p - dt / EASE) end
++    angle = (angle + SPEED * smooth(p) * dt) % 360
++    apply(true)
++    if p >= 1 and want == 1 then
++      phase = angle - SPEED * t
++      save(string.format("spin %.4f %.4f", phase, SPEED))
++      timer:set_timeout(STEADY_MS)
++    elseif p <= 0 and want == 0 then
++      save(string.format("rest %.4f", angle))
++      timer:set_enabled(false)
++    end
++  end
++
++  -- Start where the last Lua state left off.
++  local t0 = uptime()
++  want = (flag("quiet") or flag("saver")) and 0 or 1
++  local f = io.open(STATE .. "/spin", "r")
++  local kind, a, b
++  if f then
++    kind, a, b = (f:read("l") or ""):match("^(%a+) (%-?[%d.]+) ?(%-?[%d.]*)$")
++    f:close()
++  end
++  if kind == "spin" and tonumber(a) and tonumber(b) then
++    angle, p = (tonumber(a) + tonumber(b) * t0) % 360, 1
++    if want == 1 then phase = angle - SPEED * t0 end
++  elseif kind == "rest" and tonumber(a) then
++    angle, p = tonumber(a) % 360, 0
++  end
++  apply(true, true)
++  timer = hl.timer(tick, { timeout = phase and STEADY_MS or EASE_MS, type = "repeat" })
++  if not phase and p == want then timer:set_enabled(false) end
++
++  AfterburnSpin = {
++    set = function(on)
++      local w = on and 1 or 0
++      if w == want and (phase or (p == w and not timer:is_enabled())) then return end
++      want = w
++      local t = uptime()
++      if phase and want == 0 then angle = (phase + SPEED * t) % 360; phase = nil end
++      last = t
++      timer:set_timeout(EASE_MS)
++      timer:set_enabled(true)
++    end,
++    level = function(colors, range, shadow)
++      S.colors, S.range, S.shadow = colors, range, shadow
++      apply(true, true)
++    end,
++    -- One line for `afterburn status`: angle, ease progress (0 still, 1 full speed) and what the turn does now.
++    state = function()
++      local what = phase and "turning" or (timer:is_enabled() and (want == 1 and "speeding up" or "slowing down") or "still")
++      return string.format("%s, angle %.0f deg, speed %.0f%%", what, angle, smooth(p) * 100)
++    end,
++  }
++end
+diff --git a/tests/support.py b/tests/support.py
+index 92d6b11..d8f7149 100644
+--- a/tests/support.py
++++ b/tests/support.py
+@@ -136,6 +136,7 @@ echo "hyprctl $*" >> "$SB/calls.log"
+ [[ $1 == configerrors ]] && printf '%s' "${STUB_CONFIGERRORS:-}"
+ [[ $* == *clients* ]] && printf '%s' "${STUB_CLIENTS:-}"      # JSON a test sets, like a real `hyprctl -j clients`
+ [[ $* == *monitors* ]] && printf '%s' "${STUB_MONITORS:-}"
++[[ $1 == eval && -n ${STUB_EVAL:-} ]] && echo "$STUB_EVAL"   # what Hyprland answers an eval: ok, or error: ...
+ exit 0
+ ''',
+     "cursor-fx": "#!/bin/bash\necho \"cursor-fx $*\" >> \"$SB/calls.log\"\n",
+diff --git a/tests/test_lite_edition.py b/tests/test_lite_edition.py
+index 32ad277..60e8749 100644
+--- a/tests/test_lite_edition.py
++++ b/tests/test_lite_edition.py
+@@ -98,7 +98,8 @@ class Runtime(unittest.TestCase):
+                          f'. "{THEME_SH}"; for k in $AB_EDITION_KEYS; do ab_effective $k afterburn-lite; echo "$k=$AB_VAL:$AB_SRC"; done'])
+         got = dict(line.split("=", 1) for line in r.stdout.split())
+         self.assertEqual(got, {"CURSOR_FX": "embers:edition", "ROTATE": "off:edition", "DIM": "0.03:edition",
+-                               "GLOW_RANGE": "10:edition", "EMBER_STYLE": "drift:edition"})
++                               "GLOW_RANGE": "10:edition", "EMBER_STYLE": "drift:edition",
++                               "ROTATE_EASE": "off:default"})
+ 
+     def effective(self, conf, theme="afterburn-lite"):
+         path = self.sb.home / ".config/afterburn/afterburn.conf"
+@@ -116,7 +117,8 @@ class Runtime(unittest.TestCase):
+             "DIM=0.5\n   DIM=\"0.2\"   # indented, quoted, last\n#CURSOR_FX=cyber\nCURSOR_FX='neon'  # set by you\n"
+             "GLOW_RANGE=20\nGLOW_RANGE=99\nEMBER_STYLE=\nEMBER_STYLE=spark")          # no newline at the end
+         self.assertEqual(got, {"ROTATE": "off:edition", "DIM": "0.2:conf", "CURSOR_FX": "neon:conf",
+-                               "GLOW_RANGE": "10:edition", "EMBER_STYLE": "spark:conf"})
++                               "GLOW_RANGE": "10:edition", "EMBER_STYLE": "spark:conf",
++                               "ROTATE_EASE": "off:default"})
+         self.assertEqual(err, "afterburn: ignoring GLOW_RANGE='99' in CONF (not an allowed value)\n")
+ 
+     def test_a_first_run_default_line_is_judged_on_unindented_lines_only(self):
+@@ -124,11 +126,13 @@ class Runtime(unittest.TestCase):
+                 "EMBER_STYLE=\nCURSOR_FX=bogus\n")
+         got, err = self.effective(conf)
+         self.assertEqual(got, {"ROTATE": "fast:conf", "DIM": "0.03:edition", "CURSOR_FX": "embers:edition",
+-                               "GLOW_RANGE": "10:edition", "EMBER_STYLE": "drift:edition"})
++                               "GLOW_RANGE": "10:edition", "EMBER_STYLE": "drift:edition",
++                               "ROTATE_EASE": "off:default"})
+         self.assertEqual(err, "afterburn: ignoring CURSOR_FX='bogus' in CONF (not an allowed value)\n")
+         got, _ = self.effective(conf, theme="afterburn")       # the base theme has no edition.conf
+         self.assertEqual(got, {"ROTATE": "fast:conf", "DIM": "0.08:default", "CURSOR_FX": "embers:default",
+-                               "GLOW_RANGE": "14:default", "EMBER_STYLE": "rise:default"})
++                               "GLOW_RANGE": "14:default", "EMBER_STYLE": "rise:default",
++                               "ROTATE_EASE": "off:default"})
+ 
+ 
+ class CursorFollowsTheBackground(unittest.TestCase):
+diff --git a/tests/test_write_lua.py b/tests/test_write_lua.py
+index bdcc7a2..846ded4 100644
+--- a/tests/test_write_lua.py
++++ b/tests/test_write_lua.py
+@@ -83,3 +83,125 @@ class ModeSwitch(unittest.TestCase):
+ 
+ if __name__ == "__main__":
+     unittest.main()
++
++
++# The eased border turn (ROTATE_EASE). Added locally on 2026-12-12 by a Claude Code session, asked by kingof9x.
++FAKE_HL = r'''
++local T = 1000
++local real_open = io.open
++io.open = function(path, mode)
++  if path == "/proc/uptime" then return { read = function() return T end, close = function() end } end
++  return real_open(path, mode)
++end
++local last_cfg, timer = nil, nil
++hl = {
++  config = function(t) last_cfg = t end,
++  animation = function() end,
++  timer = function(fn, opts)
++    timer = { fn = fn, timeout = opts.timeout, on = true }
++    function timer:set_enabled(v) self.on = v end
++    function timer:is_enabled() return self.on end
++    function timer:set_timeout(ms) self.timeout = ms end
++    return timer
++  end,
++}
++'''
++
++
++class EasedTurn(unittest.TestCase):
++    def setUp(self):
++        self.sb = Sandbox()
++        self.addCleanup(self.sb.cleanup)
++        self.cur = self.sb.home / ".local/state/omarchy/current/theme"
++        self.cur.mkdir(parents=True)
++        self.lua = self.cur / "hyprland.lua"
++        self.sb.write_state_text(self.sb.home / ".config/afterburn/afterburn.conf", "ROTATE=slow\nROTATE_EASE=1.5\n")
++
++    def test_apply_writes_the_spin_block_and_turns_off_hyprlands_own_loop(self):
++        r = self.sb.afterburn("apply")
++        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
++        text = self.lua.read_text()
++        self.assertIn('hl.animation({ leaf = "borderangle", enabled = false })', text)
++        self.assertIn("AfterburnSpin = {", text)
++        self.assertNotIn("@", text.split("AfterburnSpin")[0].split("Afterburn eased border turn")[1].replace("@EASE@", ""))
++        self.assertIn("local SPEED, EASE = 36, 1.5", text)
++        self.assertIn(str(self.sb.state_dir) + '"', text)
++        if shutil.which("luac"):
++            r = subprocess.run(["luac", "-p", str(self.lua)], capture_output=True, text=True)
++            self.assertEqual(r.returncode, 0, r.stderr)
++
++    def test_the_file_is_the_same_in_saver_so_a_mode_change_does_not_reload(self):
++        self.assertEqual(self.sb.afterburn("apply").returncode, 0)
++        before = self.lua.read_text()
++        self.sb.calls.write_text("")
++        r = self.sb.afterburn("saver", "on", STUB_EVAL="ok")
++        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
++        self.assertEqual(self.lua.read_text(), before)
++        calls = self.sb.call_log()
++        self.assertNotIn("hyprctl reload", calls)
++        self.assertTrue(any("AfterburnSpin.set(false)" in c for c in calls), calls)
++        self.sb.calls.write_text("")
++        r = self.sb.afterburn("saver", "off", STUB_EVAL="ok")
++        calls = self.sb.call_log()
++        self.assertNotIn("hyprctl reload", calls)
++        self.assertTrue(any("AfterburnSpin.set(true)" in c for c in calls), calls)
++
++    def test_a_block_that_does_not_answer_gets_a_reload(self):
++        self.assertEqual(self.sb.afterburn("apply").returncode, 0)
++        self.sb.calls.write_text("")
++        r = self.sb.afterburn("saver", "on")          # the stub answers nothing: no block loaded
++        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
++        self.assertIn("hyprctl reload", self.sb.call_log())
++
++    def test_level_goes_to_the_spin_block(self):
++        r = self.sb.afterburn("level", "hot", STUB_EVAL="ok")
++        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
++        calls = [c for c in self.sb.call_log() if c.startswith("hyprctl")]
++        self.assertEqual(len(calls), 1, calls)
++        self.assertTrue(calls[0].startswith("hyprctl eval AfterburnSpin.level({"), calls[0])
++
++    def test_rotate_off_or_ease_off_keeps_the_old_file(self):
++        for conf in ("ROTATE=off\nROTATE_EASE=1.5\n", "ROTATE=slow\nROTATE_EASE=off\n"):
++            with self.subTest(conf=conf):
++                self.sb.write_state_text(self.sb.home / ".config/afterburn/afterburn.conf", conf)
++                self.assertEqual(self.sb.afterburn("apply").returncode, 0)
++                self.assertNotIn("AfterburnSpin", self.lua.read_text())
++
++    @unittest.skipUnless(shutil.which("lua"), "needs lua")
++    def test_the_turn_eases_up_holds_and_eases_down_without_a_jump(self):
++        self.assertEqual(self.sb.afterburn("apply").returncode, 0)
++        (self.sb.state_dir).mkdir(parents=True, exist_ok=True)
++        drive = r'''
++local prev, maxstep, speeds = last_cfg.general.col.active_border.angle, 0, {}
++local function step(n)
++  for _ = 1, n do
++    if not timer.on then break end
++    T = T + timer.timeout / 1000
++    timer.fn()
++    local a = last_cfg.general.col.active_border.angle
++    local d = (a - prev) % 360
++    if d > maxstep then maxstep = d end
++    speeds[#speeds + 1] = d / (timer.timeout / 1000)
++    prev = a
++  end
++end
++step(200)                                  -- from rest: eases up, then full speed
++local up_on, up_ms = timer.on, timer.timeout
++AfterburnSpin.set(false)
++step(400)                                  -- eases down and stops
++local s = last_cfg.decoration.shadow
++print(up_on, up_ms, timer.on, string.format("%.2f", maxstep), tostring(s.enabled), #speeds)
++local up = true
++for i = 2, 60 do if speeds[i] + 1e-6 < speeds[i - 1] then up = false end end
++print(up, string.format("%.1f", speeds[150]))
++'''
++        script = FAKE_HL + "dofile(arg[1])\n" + drive
++        r = subprocess.run(["lua", "-e", script.replace("arg[1]", repr(str(self.lua)))],
++                           capture_output=True, text=True)
++        self.assertEqual(r.returncode, 0, r.stderr)
++        line1, line2 = r.stdout.split("\n")[:2]
++        up_on, up_ms, on_after, maxstep, shadow, n = line1.split()
++        self.assertEqual((up_on, up_ms, on_after, shadow), ("true", "33", "false", "false"))
++        self.assertLessEqual(float(maxstep), 36 * 0.034)         # never more than one full-speed frame
++        self.assertEqual(line2.split(), ["true", "36.0"])        # speeds up steadily, then 36 degrees a second
++        self.assertTrue((self.sb.state_dir / "spin").read_text().startswith("rest "))
+-- 
+2.56.1
+
