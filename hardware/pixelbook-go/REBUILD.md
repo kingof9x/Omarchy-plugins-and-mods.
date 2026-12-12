@@ -229,3 +229,31 @@ comm -13 <(pacman -Qqe | sort) <(cat "$PB"/packages/*.txt | sort)   # empty = al
 
 Report each result to the owner. List anything skipped, and anything this runbook got wrong, so it can be
 fixed here.
+
+## GPD setup (2026-12-12)
+
+Added 2026-12-12. After the steps above, these bring over the GPD Pocket 4's setup. Every file was backed up as
+`*.bak.<time>` before it was changed. Paths are relative to the repo root.
+
+1. **Tools** (`tools/`): `lock-screen-toggle`, `run-appimage` (incl. the `xdg-mime` defaults), the
+   `hdmi-capture` theme-set hook, `power-saver/power-saver-look.py` (started from `autostart.lua` with
+   `os.getenv("HOME")`). **Not** installed: `power-profile-tweaks` (thermal work in progress).
+2. **Touch gestures:** [`tools/touch-gestures/`](../../tools/touch-gestures/) (root service; the hardware-neutral
+   port of gpd-pinch-zoom). Check: `journalctl -u touch-gestures -n 3` shows `ACPI0C50:00 0483:1058`, `grabbed=True`.
+3. **Screensaver in theme colours** ([`tools/screensaver-theme-colors/`](../../tools/screensaver-theme-colors/)):
+   built in `~/.local/src/omarchy-screensaver` with `cargo install --locked --path .`, plus the PATH block at the
+   end of `~/.config/hypr/hyprland.lua`. It **replaces nynex** as the screensaver (chosen 2026-12-12); nynex stays
+   installed. Rust comes from rustup with `--no-modify-path` (no `.bashrc` / `.profile` changes).
+4. **Plugins:** copy `plugins/kingof9x.weather`, `kingof9x.tomb-stone` and `kingof9x.power` to
+   `~/.config/omarchy/plugins/`; `kingof9x.weather` replaces `omarchy.weather` on the bar. Patches saved in
+   `~/.config/omarchy/plugin-patches/`. Claude Critter: upstream deleted; copy it from the GPD.
+5. **Fonts:** `otf-opendyslexic-nerd`, `config/fonts/60-opendyslexic.conf` to `~/.config/fontconfig/conf.d/`,
+   `omarchy font set "OpenDyslexicM Nerd Font Mono"`.
+6. **Bar:** `[bar]` and `[spacing]` from `config/shell/shell.toml`, `base-size = 11` (was 9 here); `reserved_area`
+   `top = 2` added to the Pixelbook's own `eDP-1` line in `monitors.lua` (mode, position, scale unchanged).
+7. **Menu:** Disable/Enable Screensaver and Lock Screen rows in `~/.config/omarchy/extensions/omarchy-menu.jsonc`.
+8. **Toast:** `~/Applications/Toast-x86_64.AppImage`, run once (adds the launcher, builds in
+   `~/.local/share/Toast`).
+
+Check: `hyprctl configerrors` empty; `PATH=... command -v omarchy-launch-screensaver` from the shell's
+environment is `~/.cargo/bin/...`; the bar shows the touch-sized icons.

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Lighter Hyprland look in power-saver.
 
-In power-saver the internal panel drops from 144 Hz to 60 Hz and blur and
+In power-saver the internal panel drops to 60 Hz (from 144 Hz on the GPD Pocket 4;
+a panel that only offers 60 Hz, like the Pixelbook Go's, keeps its mode) and blur and
 animations are switched off, to save battery. Leaving power-saver reloads
 Hyprland's config, which restores the saved mode, blur and animations. The
 changes are made at runtime with `hyprctl eval` and never saved, so the monitor
@@ -19,7 +20,12 @@ import socket
 import subprocess
 import sys
 
-PANEL = "eDP-1"
+# The built-in panel. Found by name: eDP-* (most laptops), LVDS-* or DSI-* (older
+# laptops and tablets). Set POWER_SAVER_PANEL to pick another output by hand.
+# (Was "eDP-1", the GPD Pocket 4's panel; detected since 2026-12-12 so the same
+# script works on the Pixelbook Go and other machines.)
+PANEL = os.environ.get("POWER_SAVER_PANEL", "")
+INTERNAL_PREFIXES = ("eDP-", "LVDS-", "DSI-")
 SAVER_RATE = 60
 PPD = ("org.freedesktop.UPower.PowerProfiles", "/org/freedesktop/UPower/PowerProfiles")
 
@@ -41,8 +47,11 @@ def hypr(*args):
 
 
 def panel():
-    for m in json.loads(hypr("-j", "monitors") or "[]"):
-        if m["name"] == PANEL:
+    monitors = json.loads(hypr("-j", "monitors") or "[]")
+    for m in monitors:
+        if PANEL and m["name"] == PANEL:
+            return m
+        if not PANEL and m["name"].startswith(INTERNAL_PREFIXES):
             return m
     return None
 
@@ -53,7 +62,7 @@ def apply_saver():
         size = f'{m["width"]}x{m["height"]}'
         mode = f"{size}@{SAVER_RATE}.00Hz"
         if mode in m.get("availableModes", []) and round(m["refreshRate"]) != SAVER_RATE:
-            hypr("eval", f'hl.monitor({{ output = "{PANEL}", mode = "{size}@{SAVER_RATE}", '
+            hypr("eval", f'hl.monitor({{ output = "{m["name"]}", mode = "{size}@{SAVER_RATE}", '
                          f'position = "auto", scale = {m["scale"]}, transform = {m["transform"]} }})')
     hypr("eval", "hl.config({ decoration = { blur = { enabled = false } }, animations = { enabled = false } })")
     log("power-saver: 60 Hz, no blur or animations")

@@ -281,3 +281,11 @@ The version now reads `MrChromebox-2609.3-dirty`; `-dirty` only means the build 
 built, the exact flash steps (the `spi_intel` driver must be unloaded first), the backups, how to roll back and the
 leftover `iomem=relaxed` setting are in **[firmware/README.md](firmware/README.md)**. If a flash ever fails, see
 [coreboot-logo-recover-instructions.md](coreboot-logo-recover-instructions.md).
+
+---
+
+## GPD Pocket 4 setup cloned (2026-12-12)
+
+Added 2026-12-12. The tools, plugins, fonts and touch-friendly bar from the GPD Pocket 4 were installed here
+without removing any Pixelbook setup (display mode, i915 options, audio, thermald, keyboard, LED apps stay).
+Details and rebuild steps: **[REBUILD.md](REBUILD.md#gpd-setup-2026-12-12)**. Packages: [PACKAGES.md](PACKAGES.md).

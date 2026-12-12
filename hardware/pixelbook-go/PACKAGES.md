@@ -127,3 +127,14 @@ Installed with `omarchy plugin add <url> --enable` (all from upstream, unchanged
 | `kingof9x.dock` | This repo: [`plugins/kingof9x.dock/`](plugins/kingof9x.dock/) |
 
 Which plugins are enabled, and where bar widgets sit, is in [`config/omarchy/shell.json`](config/omarchy/shell.json).
+
+## Added 2026-12-12 (GPD setup)
+
+| What | How | Why |
+|---|---|---|
+| `otf-opendyslexic-nerd` | pacman (extra) | Default text and terminal font, as on the GPD |
+| `python-evdev` | pacman (extra) | [touch-gestures](../../tools/touch-gestures/) service |
+| Rust (rustup, stable) | `curl https://sh.rustup.rs \| sh -s -- -y --profile minimal --no-modify-path` | Builds Toast and the theme-colour screensaver |
+| `omarchy-launch-screensaver` (local build) | `cargo install` from `~/.local/src/omarchy-screensaver` + patch | [screensaver-theme-colors](../../tools/screensaver-theme-colors/) |
+| Toast | `~/Applications/Toast-x86_64.AppImage` (private repo kingof9x/toast-rs) | Live visuals app |
+| `kingof9x.weather`, `kingof9x.tomb-stone` | This repo: [`plugins/`](../../plugins/) | GPD bar widgets |
