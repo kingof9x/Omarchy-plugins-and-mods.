@@ -38,6 +38,13 @@ BarWidget {
 
   IpcHandler {
     target: "claude-waiting"
+    // 2026-12-11, Claude Code session, asked by kingof9x: off. Claude Critter
+    // (airtzro.claude-critter) now owns the "claude-waiting" IPC target and keeps
+    // the line of questions. When this widget was also on the bar, it took the
+    // target in some shell starts; then cards could not join the critter's line and
+    // a tap on the critter did not open them. A card without the critter shows its
+    // own pill, so this widget is not needed.
+    enabled: false
     function show(path: string): string {
       // Only a card's own shell.qml: the path goes to qs as one argument, never through a shell.
       if (!path.startsWith("/") || !path.endsWith("/shell.qml") || path.length > 1024) return "refused"

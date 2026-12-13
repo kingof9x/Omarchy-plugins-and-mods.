@@ -26,8 +26,12 @@ pkexec bash install.sh "<commit message>"
 
 ## Works with
 
-- Reads the touchscreen's turn from [kingof9x.tomb-stone](../../../plugins/kingof9x.tomb-stone/)
-  (`~/.local/state/kingof9x.tomb-stone/touch-transform`) at the start of each touch.
+- Reads the touchscreen's turn from [kingof9x.touch-tools](../../../plugins/kingof9x.touch-tools/) at the start of
+  each touch. **Known bug (found 2026-12-12):** `pinch-zoom.py` still reads the old path
+  `~/.local/state/kingof9x.tomb-stone/touch-transform`, but since the rename on 2026-12-11 Touch Tools writes
+  `~/.local/state/kingof9x.touch-tools/touch-transform`. The file is not found, so the service always uses
+  rotation 3 (landscape). Fix: change `TRANSFORM_FILE` in `~/Work/gpd-pinch-zoom/pinch-zoom.py` and
+  `/etc/gpd-pocket4/pinch-zoom.py` (root), then restart `gpd-pinch-zoom`.
 - [claude-terminal-touch](../../../claude-code/claude-terminal-touch/) also zooms the terminal (Ctrl+=). Both send the
   same keys, so they add up.
 

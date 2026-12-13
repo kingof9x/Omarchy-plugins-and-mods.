@@ -1,5 +1,5 @@
 diff --git i/BarWidget.qml w/BarWidget.qml
-index 38fb1e8..071b17f 100644
+index 38fb1e8..8d0ff39 100644
 --- i/BarWidget.qml
 +++ w/BarWidget.qml
 @@ -1,6 +1,9 @@
@@ -746,7 +746,7 @@ index 38fb1e8..071b17f 100644
            }
            ScriptAction { script: Qt.callLater(root.dropMini, mini.aid) }
          }
-@@ -1305,6 +1697,121 @@ BarWidget {
+@@ -1305,6 +1697,144 @@ BarWidget {
      }
    }
  
@@ -757,7 +757,28 @@ index 38fb1e8..071b17f 100644
 +  Item {
 +    id: helpBubble
 +    z: 1001
-+    readonly property bool shown: root.helping && !!root.host
++    // kingof9x (2026-12-11, a Claude Code session, asked by kingof9x): the bubble
++    // shows whenever Claude needs you, not only while a hidden card waits in the
++    // line: also for a permission prompt or a question in the terminal. It stays
++    // away while a question card is open on screen (you already see it).
++    readonly property bool needsYou: root.helping || (root.alive && root.mood === "waiting" && !root.cardOpen)
++    readonly property bool shown: needsYou && !!root.host
++    // A new first-person line each time the bubble comes up, and every 25 s while
++    // it stays up. The lines are the keys bubble.help.1, bubble.help.2, ... in i18n.
++    property int line: 1
++    readonly property int lines: {
++      var n = 0
++      while (n < 60 && strings.t("bubble.help." + (n + 1), "") !== "") n++
++      return n
++    }
++    function nextLine() {
++      if (lines < 2) { line = 1; return }
++      var pick = line
++      while (pick === line) pick = 1 + Math.floor(Math.random() * lines)
++      line = pick
++    }
++    onShownChanged: if (shown) nextLine()
++    Timer { interval: 25000; repeat: true; running: helpBubble.shown; onTriggered: helpBubble.nextLine() }
 +    readonly property real tailW: 6
 +    readonly property real gap: 3
 +    // Right of the critter (clear of its "!") unless that side is more covered
@@ -821,7 +842,7 @@ index 38fb1e8..071b17f 100644
 +        anchors.verticalCenter: parent.verticalCenter
 +        x: 6
 +        textFormat: Text.PlainText
-+        text: strings.t("bubble.help")
++        text: helpBubble.lines > 0 ? strings.t("bubble.help." + helpBubble.line) : strings.t("bubble.help")
 +        color: Commons.Color.background
 +        font.family: root.bar ? root.bar.fontFamily : Style.font.family
 +        font.pixelSize: Style.font.caption
@@ -861,14 +882,16 @@ index 38fb1e8..071b17f 100644
 +      anchors.fill: parent
 +      enabled: helpBubble.shown
 +      cursorShape: Qt.PointingHandCursor
-+      onClicked: root.focusClaude()
++      // kingof9x: a waiting card opens; with none (a prompt in the terminal), go to
++      // that terminal.
++      onClicked: { if (!root.reopenCard()) focuser.running = true }
 +    }
 +  }
 +
    // ---------------------------------------------------------------- critter
  
    Item {
-@@ -1312,6 +1819,17 @@ BarWidget {
+@@ -1312,6 +1842,17 @@ BarWidget {
      z: 1000
      width: sprite.width
      height: sprite.height
@@ -886,7 +909,7 @@ index 38fb1e8..071b17f 100644
      y: root.groundY + (root.legFrame === 1 ? -1 : 0) + root.hopOffset
      opacity: (1 - 0.85 * root.warp) * (root.nudged ? 0.35 : 1)
      // Squeezed toward the portal it is going into or coming out of.
-@@ -1343,7 +1861,7 @@ BarWidget {
+@@ -1343,7 +1884,7 @@ BarWidget {
        antialiasing: false
  
        readonly property string pose: [root.look, root.gaze, root.arms, root.sitting, root.blinking,
@@ -895,7 +918,7 @@ index 38fb1e8..071b17f 100644
        onPoseChanged: requestPaint()
  
        onPaint: {
-@@ -1424,8 +1942,8 @@ BarWidget {
+@@ -1424,8 +1965,8 @@ BarWidget {
        SequentialAnimation on opacity {
          running: bang.visible && root.motion
          loops: Animation.Infinite
@@ -906,7 +929,7 @@ index 38fb1e8..071b17f 100644
        }
      }
  
-@@ -1447,13 +1965,13 @@ BarWidget {
+@@ -1447,13 +1988,13 @@ BarWidget {
          PropertyAction { target: zee; property: "y"; value: 2 }
          PropertyAction { target: zee; property: "opacity"; value: 0 }
          ParallelAnimation {
@@ -1005,10 +1028,10 @@ index 0000000..cdb83a0
 +  *) echo "usage: cursor-fx.sh state|on|off" >&2; exit 2 ;;
 +esac
 diff --git i/i18n/en.json w/i18n/en.json
-index 0c29044..48592f6 100644
+index 0c29044..68d27b4 100644
 --- i/i18n/en.json
 +++ w/i18n/en.json
-@@ -7,5 +7,11 @@
+@@ -7,5 +7,35 @@
    "tooltip.running": "Claude Code is running a command",
    "tooltip.working": "Claude Code is working",
    "tooltip.waiting": "Claude Code needs you",
@@ -1016,16 +1039,40 @@ index 0c29044..48592f6 100644
 +  "tooltip.coding": "Claude Code is writing code",
 +  "tooltip.help": "Questions are waiting. Tap to answer the oldest.",
 +  "bubble.help": "I need your help!",
++  "bubble.help.1": "I need your help!",
++  "bubble.help.2": "Can you help me?",
++  "bubble.help.3": "I could use some assistance.",
++  "bubble.help.4": "I need your guidance.",
++  "bubble.help.5": "I'm lost. Help?",
++  "bubble.help.6": "I don't know what I'm doing.",
++  "bubble.help.7": "I'm stuck here!",
++  "bubble.help.8": "Which way do I go?",
++  "bubble.help.9": "I need a hand!",
++  "bubble.help.10": "I can't decide this alone.",
++  "bubble.help.11": "I'm confused. Help?",
++  "bubble.help.12": "Point me the right way?",
++  "bubble.help.13": "I need you for a moment.",
++  "bubble.help.14": "I'm out of my depth!",
++  "bubble.help.15": "I'm waiting on you!",
++  "bubble.help.16": "Got a second? I'm stuck.",
++  "bubble.help.17": "I don't know what to do next.",
++  "bubble.help.18": "Over here! I need you.",
++  "bubble.help.19": "I need a human!",
++  "bubble.help.20": "Help me out?",
++  "bubble.help.21": "I'm in over my head.",
++  "bubble.help.22": "I can't go on without you.",
++  "bubble.help.23": "Am I doing this right?",
++  "bubble.help.24": "Can I ask you something?",
 +  "menu.animations": "Clawd animations",
 +  "menu.cursorFx": "Ghostty cursor FX",
 +  "menu.themeColor": "Follow theme colour",
 +  "menu.queue": "Enable queue"
  }
 diff --git i/i18n/fr.json w/i18n/fr.json
-index 57d7197..30d16a7 100644
+index 57d7197..9f372cc 100644
 --- i/i18n/fr.json
 +++ w/i18n/fr.json
-@@ -7,5 +7,11 @@
+@@ -7,5 +7,35 @@
    "tooltip.running": "Claude Code lance une commande",
    "tooltip.working": "Claude Code travaille",
    "tooltip.waiting": "Claude Code a besoin de vous",
@@ -1033,6 +1080,30 @@ index 57d7197..30d16a7 100644
 +  "tooltip.coding": "Claude Code écrit du code",
 +  "tooltip.help": "Des questions attendent. Touchez pour répondre à la plus ancienne.",
 +  "bubble.help": "J'ai besoin d'aide !",
++  "bubble.help.1": "J'ai besoin d'aide !",
++  "bubble.help.2": "Tu peux m'aider ?",
++  "bubble.help.3": "Un peu d'assistance ?",
++  "bubble.help.4": "J'ai besoin de tes conseils.",
++  "bubble.help.5": "Je suis perdu. À l'aide ?",
++  "bubble.help.6": "Je ne sais pas ce que je fais.",
++  "bubble.help.7": "Je suis coincé !",
++  "bubble.help.8": "Je vais par où ?",
++  "bubble.help.9": "Un coup de main ?",
++  "bubble.help.10": "Je ne peux pas décider seul.",
++  "bubble.help.11": "Je suis confus. À l'aide ?",
++  "bubble.help.12": "Tu me montres le chemin ?",
++  "bubble.help.13": "J'ai besoin de toi un instant.",
++  "bubble.help.14": "Ça me dépasse !",
++  "bubble.help.15": "Je t'attends !",
++  "bubble.help.16": "Une seconde ? Je bloque.",
++  "bubble.help.17": "Je ne sais pas quoi faire ensuite.",
++  "bubble.help.18": "Par ici ! J'ai besoin de toi.",
++  "bubble.help.19": "Il me faut un humain !",
++  "bubble.help.20": "Tu me dépannes ?",
++  "bubble.help.21": "Je suis dépassé.",
++  "bubble.help.22": "Je ne peux pas continuer sans toi.",
++  "bubble.help.23": "Je fais bien ça ?",
++  "bubble.help.24": "Je peux te demander un truc ?",
 +  "menu.animations": "Animations de Clawd",
 +  "menu.cursorFx": "Effets de curseur Ghostty",
 +  "menu.themeColor": "Couleur du thème",

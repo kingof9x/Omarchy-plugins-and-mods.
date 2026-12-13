@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "kingof9x.touch-tools",
+  "name": "Touch Tools",
+  "version": "0.3.0",
+  "author": "kingof9x (started from djc's Tomb Stone, MIT)",
+  "license": "MIT",
+  "description": "Touch dock at the top edge, shown and hidden from a bar button, with Pin to reserve its space and Hide",
+  "kinds": [
+    "service",
+    "overlay",
+    "bar-widget"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml",
+    "overlay": "Dock.qml",
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Touch Tools",
+    "description": "Show or hide the touch dock",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "left"
+  }
+}

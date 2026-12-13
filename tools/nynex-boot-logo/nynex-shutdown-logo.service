@@ -1,0 +1,12 @@
+# 2026-12-12, Claude Code session, asked by kingof9x: copy the NYNEX.OS icon
+# over the Omarchy reboot icon. See nynex-shutdown-logo.path.
+[Unit]
+Description=Put the NYNEX.OS logo on the reboot and shutdown screen
+ConditionPathExists=/usr/local/share/nynex-splash/shutdown.png
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'cmp -s /usr/local/share/nynex-splash/shutdown.png /var/lib/omarchy/login/shutdown.png || install -m 0644 /usr/local/share/nynex-splash/shutdown.png /var/lib/omarchy/login/shutdown.png'
+
+[Install]
+WantedBy=multi-user.target

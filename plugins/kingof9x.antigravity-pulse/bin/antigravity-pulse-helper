@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""Antigravity Pulse helper: Google Antigravity's plan quota and recent conversations, as JSON.
+
+2026-12-11, Claude Code session, asked by kingof9x: a Claude Pulse for Antigravity.
+Why: kingof9x uses the Antigravity CLI (agy) and the desktop app; they share one
+quota. The widget must work without the desktop app open.
+
+Where the data comes from:
+- `agy usage --json` (the CLI, no app needed): per model group, a weekly and a
+  5-hour limit with remaining fraction and reset time.
+- Only if agy fails: the running desktop app's language server.
+  ~/.gemini/antigravity/daemon/hub_<port>.json holds its port and CSRF token
+  (written by Antigravity for its own clients); the token is used for one local
+  request (GetUserStatus) and never printed.
+- conversation_summaries.db of the CLI (~/.gemini/antigravity-cli) and of the app
+  (~/.gemini/antigravity), read only: recent conversations.
+
+Only quota, plan and credit numbers, and conversation titles go out. Name, email,
+profile picture and ids are dropped. The last good quota is cached in
+~/.cache/antigravity-pulse/last.json, so the widget still shows it (marked old)
+while Antigravity is closed.
+"""
+
+import json
+import os
+import re
+import shutil
+import sqlite3
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+HOME = Path.home()
+DATA = HOME / ".gemini/antigravity"
+CACHE = HOME / ".cache/antigravity-pulse/last.json"
+SERVICE = "exa.language_server_pb.LanguageServerService"
+
+
+def hub():
+    """The live server's hub file: newest first, only if its pid still runs."""
+    files = sorted((DATA / "daemon").glob("hub_*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+    for path in files:
+        try:
+            info = json.loads(path.read_text())
+            pid = int(info.get("pid", 0))
+            cmdline = Path(f"/proc/{pid}/cmdline").read_bytes()
+        except (OSError, ValueError, json.JSONDecodeError):
+            continue
+        if b"language_server" in cmdline and info.get("httpPort") and info.get("csrfToken"):
+            return info
+    return None
+
+
+def call(info, method, body):
+    request = urllib.request.Request(
+        f"http://127.0.0.1:{int(info['httpPort'])}/{SERVICE}/{method}",
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json", "X-Codeium-Csrf-Token": str(info["csrfToken"])},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=4) as response:
+        return json.loads(response.read().decode())
+
+
+# "Gemini 4 Neon (High)" -> ("Gemini 4 Neon", "High")
+LEVEL = re.compile(r"^(.*?)\s*\(([^)]*)\)\s*$")
+
+
+def quota(status):
+    user = status.get("userStatus", {})
+    plan = user.get("planStatus", {})
+    tier = user.get("userTier", {})
+    groups = {}
+    order = []
+    for model in user.get("cascadeModelConfigData", {}).get("clientModelConfigs", []):
+        label = str(model.get("label", "")).strip()
+        info = model.get("quotaInfo") or {}
+        if not label or ("remainingFraction" not in info and "resetTime" not in info):
+            continue
+        match = LEVEL.match(label)
+        family, level = (match.group(1), match.group(2)) if match else (label, "")
+        remaining = float(info.get("remainingFraction", 0) or 0)
+        if family not in groups:
+            groups[family] = {"name": family, "levels": [], "remainingPct": 100.0, "resetTime": ""}
+            order.append(family)
+        group = groups[family]
+        group["levels"].append({"label": level or label, "remainingPct": round(remaining * 100, 1)})
+        group["remainingPct"] = min(group["remainingPct"], round(remaining * 100, 1))
+        reset = str(info.get("resetTime", ""))
+        if reset and (not group["resetTime"] or reset < group["resetTime"]):
+            group["resetTime"] = reset
+    out = []
+    for family in order:
+        group = groups[family]
+        used = round(100 - group["remainingPct"], 1)
+        out.append({"name": family, "models": ", ".join(level["label"] for level in group["levels"]),
+                    "usedPct": used,
+                    "windows": [{"window": "", "label": "Quota", "usedPct": used, "resetTime": group["resetTime"]}]})
+    info = plan.get("planInfo", {})
+    return {
+        "source": "app",
+        "plan": str(tier.get("description") or str(info.get("teamsTier", "")).replace("TEAMS_TIER_", "").title()),
+        "groups": out,
+        "credits": {
+            "prompt": plan.get("availablePromptCredits"),
+            "promptMonthly": info.get("monthlyPromptCredits"),
+            "flow": plan.get("availableFlowCredits"),
+            "flowMonthly": info.get("monthlyFlowCredits"),
+        },
+        "upgradeUrl": str(tier.get("upgradeSubscriptionUri", "")),
+    }
+
+
+def agy_usage():
+    """Quota from the CLI: groups of models, each with a 5-hour and a weekly limit."""
+    agy = shutil.which("agy")
+    if not agy:
+        return None
+    try:
+        done = subprocess.run([agy, "usage", "--json"], capture_output=True, text=True, timeout=20)
+        data = json.loads(done.stdout).get("command", {}).get("data", {})
+    except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError, AttributeError):
+        return None
+    groups = []
+    for group in data.get("groups", []):
+        windows = []
+        for bucket in group.get("buckets", []):
+            remaining = float(bucket.get("remaining_fraction", 1) or 0)
+            window = str(bucket.get("window", ""))
+            windows.append({
+                "window": window,
+                "label": {"5h": "5-hour", "weekly": "Weekly"}.get(window, window or "Limit"),
+                "usedPct": round((1 - remaining) * 100, 1),
+                "resetTime": str(bucket.get("reset_time", "")),
+            })
+        windows.sort(key=lambda w: 0 if w["window"] == "5h" else 1)
+        models = str(group.get("description", "")).replace("Models within this group:", "").strip()
+        groups.append({"name": str(group.get("name", "Models")), "models": models, "windows": windows,
+                       "usedPct": max([w["usedPct"] for w in windows] or [0])})
+    if not groups:
+        return None
+    return {"source": "cli", "plan": "", "groups": groups, "credits": {}, "upgradeUrl": "",
+            "note": str(data.get("description", ""))}
+
+
+def conversations(limit=8):
+    rows = []
+    for source, base in (("cli", HOME / ".gemini/antigravity-cli"), ("app", DATA)):
+        db = base / "conversation_summaries.db"
+        if not db.exists():
+            continue
+        try:
+            con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=1)
+            rows += [(source,) + row for row in con.execute(
+                "select conversation_id, title, preview, step_count, last_modified_time, workspace_uris, status "
+                "from conversation_summaries where nesting_depth = 0 "
+                "order by last_modified_time desc limit ?", (limit,)).fetchall()]
+            con.close()
+        except sqlite3.Error:
+            continue
+    rows.sort(key=lambda r: str(r[5]), reverse=True)
+    out = []
+    for source, conversation_id, title, preview, steps, modified, workspaces, status in rows[:limit]:
+        workspace = ""
+        try:
+            uris = json.loads(workspaces) if workspaces else []
+            if uris:
+                workspace = os.path.basename(str(uris[0]).rstrip("/"))
+        except (json.JSONDecodeError, TypeError):
+            workspace = os.path.basename(str(workspaces).rstrip("/"))
+        out.append({
+            "source": source,
+            "id": str(conversation_id or "") if source == "cli" else "",
+            "title": (title or preview or "Untitled")[:120],
+            "steps": int(steps or 0),
+            "modified": str(modified),
+            "workspace": workspace,
+            "status": str(status or "").replace("CASCADE_RUN_STATUS_", "").lower(),
+        })
+    return out
+
+
+def main():
+    installed = shutil.which("agy") is not None or Path("/opt/Antigravity/antigravity").exists()
+    info = hub()
+    result = {"ok": True, "installed": installed, "cli": shutil.which("agy") is not None,
+              "appRunning": info is not None, "running": False, "stale": False,
+              "updatedAt": 0, "error": "", "conversations": conversations()}
+    data = agy_usage()
+    if data is None and info:
+        try:
+            data = quota(call(info, "GetUserStatus", {"metadata": {"ideName": "antigravity", "locale": "en"}}))
+        except Exception as error:  # noqa: BLE001 - shown in the panel
+            result["error"] = f"Antigravity did not answer: {type(error).__name__}"
+    if data is not None:
+        result["running"] = True   # live quota
+        if not data.get("plan"):   # agy does not report the plan; keep the app's last answer
+            try:
+                data["plan"] = json.loads(CACHE.read_text()).get("plan", "")
+            except (OSError, json.JSONDecodeError):
+                pass
+        data["updatedAt"] = int(time.time())
+        CACHE.parent.mkdir(parents=True, exist_ok=True)
+        CACHE.write_text(json.dumps(data))
+    elif not result["error"]:
+        result["error"] = "agy usage did not answer (signed in? try: agy login)"
+    if data is None:
+        try:
+            data = json.loads(CACHE.read_text())
+            result["stale"] = True
+        except (OSError, json.JSONDecodeError):
+            data = {"plan": "", "groups": [], "credits": {}, "upgradeUrl": "", "updatedAt": 0}
+    result.update(data)
+    print(json.dumps(result))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

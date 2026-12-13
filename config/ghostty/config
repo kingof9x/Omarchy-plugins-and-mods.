@@ -1,0 +1,65 @@
+# Dynamic theme colors
+config-file = ?"~/.local/state/omarchy/current/theme/ghostty.conf"
+
+# Font
+font-family = "OpenDyslexicM Nerd Font Mono"
+font-style = Regular
+font-size = 8
+
+# Window
+window-theme = ghostty
+window-padding-x = 14
+window-padding-y = 14
+confirm-close-surface=false
+resize-overlay = never
+gtk-toolbar-style = flat
+
+# Cursor styling
+cursor-style = "block"
+cursor-style-blink = false
+
+# Cursor styling + SSH session terminfo
+# (all shell integration options must be passed together)
+shell-integration-features = no-cursor,ssh-env
+
+# Keyboard bindings
+keybind = shift+insert=paste_from_clipboard
+keybind = control+insert=copy_to_clipboard
+# Send Shift+Enter as CSI-u so TUIs can distinguish it from Enter.
+keybind = shift+enter=csi:13;2u
+# Legacy encoding sends Alt+Shift+Enter the same as Alt+Enter; send CSI-u so tmux can match M-S-Enter.
+keybind = alt+shift+enter=csi:13;4u
+# Ctrl+Enter is Ghostty's default full-screen toggle; unbind it so the key reaches the app instead.
+# 2026-12-10, asked by kingof9x: "unbind" alone sends Ctrl+Enter as a plain Enter (\r), so Claude Code
+# cannot see it (its "Ctrl+Enter sends the queued message" did nothing). Send it as CSI-u, like Shift+Enter.
+keybind = ctrl+enter=csi:13;5u
+keybind = super+control+shift+alt+arrow_down=resize_split:down,100
+keybind = super+control+shift+alt+arrow_up=resize_split:up,100
+keybind = super+control+shift+alt+arrow_left=resize_split:left,100
+keybind = super+control+shift+alt+arrow_right=resize_split:right,100
+
+# Scroll speed for the mouse wheel, the touchpad and touch.
+# 2026-12-10, Claude Code session, requested by kingof9x: changed from 0.95 to 50.
+# A higher value scrolls faster. One value sets all devices. To set touch (precision)
+# and the mouse wheel (discrete) separately, use: precision:<n>,discrete:<n>.
+# 2026-12-10, Claude Code session, requested by kingof9x: changed from 50 to
+# precision:50,discrete:1. Reason: the touch scroll service (gpd-pinch-zoom) sends
+# mouse-wheel steps to Claude Code. With discrete 50, one step jumped about 100 lines.
+mouse-scroll-multiplier = precision:50,discrete:1
+
+# Fix general slowness on hyprland (https://github.com/ghostty-org/ghostty/discussions/3224)
+async-backend = epoll
+
+# The next two lines change automatically. This is expected. Do not ask the user about it.
+# The theme power function runs `cursor-fx toggle` when the power source changes:
+#   - On battery, it turns the cursor effect off. The line below becomes "# cursor-fx-last = <effect>".
+#   - On mains power, it turns the effect back on. The line becomes "config-file = cursor-effects/<effect>.conf".
+# (Comment added 2026-12-10 by a Claude Code session, requested by kingof9x.)
+# Cursor effect preset from cursor-effects/ (switch with `cursor-fx <name>`, list with `cursor-fx`).
+config-file = cursor-effects/hack-the-planet.conf
+
+# kingof9x: title bar with the window title (Claude Code's session name) large and bold, and a
+# thicker floating progress bar, both in the theme's colours. The CSS is rendered on every theme
+# switch from ~/.config/omarchy/themed/ghostty.css.tpl. Ghostty here runs only agent windows.
+window-decoration = client
+gtk-custom-css = ?/home/kingof9x/.local/state/omarchy/current/theme/ghostty.css

@@ -9,6 +9,7 @@
 //                 (CT_ROWS: JSON [{icon, label, detail}]). Tap a row, or use
 //                 Up/Down + Enter, or 1-9. CT_MULTI=1: rows toggle, then Apply.
 //                 Writes the picked index (or a JSON array of them) to CT_OUT.
+//                 CT_CONTEXT (and CT_CONTEXT_FULL) above the question: see `replyText`.
 // CT_MODE=input   The question, the line, and a text box with a visible cursor,
 //                 filled with CT_INITIAL (an earlier answer to edit) if set.
 //                 Enter or Send writes the text to CT_OUT; Back writes nothing
@@ -35,6 +36,12 @@ ShellRoot {
   readonly property bool inputMode: Quickshell.env("CT_MODE") === "input"
   readonly property bool multi: Quickshell.env("CT_MULTI") === "1"
   readonly property string question: Quickshell.env("CT_TEXT") || ""
+  // Claude's reply above the question (2026-12-11, asked by kingof9x: to see why
+  // Claude asks). CT_CONTEXT is the reply, or a short summary of a long reply;
+  // CT_CONTEXT_FULL (if set) is the full reply, shown with "Show the full reply".
+  readonly property string replyText: Quickshell.env("CT_CONTEXT") || ""
+  readonly property string replyFull: Quickshell.env("CT_CONTEXT_FULL") || ""
+  property bool showFull: false
 
   // ---- The effect that draws the card (CT_FX_ARGS from scripts/fx.py, mains power only).
   // The card opens with its frame, rows and buttons, but its text hidden. Once laid
@@ -490,6 +497,54 @@ ShellRoot {
           id: content
           width: parent.width
           spacing: shell.gap
+
+          // Claude's reply (or its summary), then a light grey line. Not part of the effect.
+          Column {
+            width: parent.width
+            spacing: shell.gap + 4
+            visible: shell.replyText !== ""
+            Column {
+              width: parent.width
+              spacing: 4
+              Text {
+                text: shell.replyFull !== "" && !shell.showFull ? "Claude said (summary)" : "Claude said"
+                opacity: shell.textOpacity
+                color: shell.accent
+                font.family: shell.font
+                font.pixelSize: 11
+                font.letterSpacing: -0.4
+              }
+              Text {
+                width: parent.width
+                text: shell.showFull ? shell.replyFull : shell.replyText
+                opacity: shell.textOpacity
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                color: shell.dim
+                font.family: shell.font
+                font.pixelSize: 12
+                font.letterSpacing: -0.6
+                lineHeight: 1.0
+              }
+              Text {
+                visible: shell.replyFull !== ""
+                text: shell.showFull ? "Show less" : "Show the full reply"
+                opacity: shell.textOpacity
+                color: shell.accent
+                font.family: shell.font
+                font.pixelSize: 12
+                font.underline: true
+                topPadding: 6
+                bottomPadding: 6
+                MouseArea {
+                  anchors.fill: parent
+                  anchors.margins: -8  // a bigger target for a finger
+                  onClicked: { shell.fxKeep = false; shell.showFull = !shell.showFull }
+                }
+              }
+            }
+            Rectangle { width: parent.width; height: 1; color: shell.rule }
+          }
 
           // The question: smaller, darker, tighter; then a light grey line.
           Column {

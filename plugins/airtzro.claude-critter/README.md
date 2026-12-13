@@ -1,24 +1,33 @@
-# Claude Critter: local patch
+# Claude Critter (patched copy)
 
-**Kind:** patch to a third-party plugin. The plugin itself is not in this repo.
+<!-- 2026-12-12, Claude Code session, asked by kingof9x: upstream was deleted, so the patch alone could not be
+applied. The whole patched folder is kept in plugin/. -->
 
-- Upstream: <https://github.com/airtzro/claude-critter> (GPL-3.0)
-- Patch made against commit `05355fa`.
+**Kind:** full copy of a third-party plugin, with local changes. Upstream
+(<https://github.com/airtzro/claude-critter>) **was deleted** in December 2026, so this repo keeps the whole plugin.
+
+- Author: airtzro. Licence: GPL-3.0, see [plugin/LICENSE](plugin/LICENSE). Every change is published here under
+  the same licence.
+- Base: upstream commit `05355fac8daa689b4676488fb9edfb001c864f0d` (Claude Critter 3.2.0).
+- [plugin/](plugin/): the patched plugin as it is on the GPD, without `.git`. Includes `install-hooks.sh`, which
+  adds the critter's hooks to `~/.claude/settings.json`.
+- [local.patch](local.patch): only the changes from `05355fa`, to read what is different.
 - On the machine: `~/.config/omarchy/plugins/airtzro.claude-critter/`
 
 ## Install
 
 ```bash
-omarchy plugin add https://github.com/airtzro/claude-critter
-cd ~/.config/omarchy/plugins/airtzro.claude-critter
-git checkout 05355fa          # the commit the patch was made against
-git apply /path/to/this/folder/local.patch
+cp -r plugins/airtzro.claude-critter/plugin ~/.config/omarchy/plugins/airtzro.claude-critter
+~/.config/omarchy/plugins/airtzro.claude-critter/install-hooks.sh   # adds the Claude Code hooks
 omarchy restart shell
 ```
 
-After `omarchy plugin update airtzro.claude-critter`, apply the patch again.
+Then put `airtzro.claude-critter` on the bar (the GPD has it at the end of the left side). Check that the patch is
+in: `omarchy-shell claude-waiting ping` prints `ok`.
 
-Check that it is applied: `omarchy-shell claude-waiting ping` prints `ok`.
+Do not run `omarchy plugin update airtzro.claude-critter`: there is no upstream any more.
+The GPD's copy still has a `.git` folder from the old clone; [tools/plugin-mods](../../tools/plugin-mods/) keeps the
+patch up to date from it.
 
 ## Works with
 

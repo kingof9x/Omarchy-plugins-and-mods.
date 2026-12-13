@@ -1,0 +1,8 @@
+amdtop
+bankstown
+enpass-bin
+google-drive-ocamlfuse
+gpd-pocket-4-pipewire
+libfprint-ft9201
+ryzenadj
+tattoy-bin

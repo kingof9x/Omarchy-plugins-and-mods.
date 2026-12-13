@@ -1,0 +1,22 @@
+#!/bin/bash
+# 2026-12-12, Claude Code session, asked by kingof9x: puts the NYNEX.OS logo on the
+# Omarchy boot splash. It runs after the omarchy-splash hook and replaces only the
+# copy of Logo.qml in the initramfs; Omarchy's package files do not change.
+# Undo: remove nynex-splash from HOOKS (/etc/mkinitcpio.conf.d/zz-nynex-splash.conf),
+# then run omarchy-boot-rebuild.
+
+build() {
+  if [[ " ${HOOKS[*]} " != *" omarchy-splash "* ]]; then
+    warning "nynex-splash: the omarchy-splash hook is not in HOOKS; nothing to change"
+    return 0
+  fi
+  add_file /usr/local/share/nynex-splash/logo.png /usr/local/share/nynex-splash/logo.png 644
+  add_file /usr/local/share/nynex-splash/Logo.qml /usr/lib/omarchy-splash/ui/Logo.qml 644
+}
+
+help() {
+  cat <<HELPEOF
+Replaces the logo of the Omarchy boot splash with the NYNEX.OS logo.
+Put it after omarchy-splash in HOOKS.
+HELPEOF
+}

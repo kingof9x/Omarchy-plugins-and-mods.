@@ -7,7 +7,10 @@ straight back to Claude.
 * **Questions:** one row per option, plus "Type my own answer…", "Speak my answer" and "Answer in the terminal".
 * **Questions in plain text:** when Claude ends a reply with a question in its text (say "Want me to commit it?"),
   a card shows it with "Type my own answer…", "Speak my answer" and "Answer in the terminal", plus Yes and No when it
-  reads as a yes-or-no question. Your answer goes back to Claude and it carries on. While the card is open the terminal
+  reads as a yes-or-no question. For an "A, or B?" question (say "Keep the old file, or delete it?") the card shows
+  each choice as a button in place of Yes and No. Above the question, the card shows Claude's reply. A long reply shows
+  as a short summary (its headings and the first sentence of each paragraph); tap "Show the full reply" to read all of it.
+  Questions from the question tool show the text Claude wrote before it asked. Your answer goes back to Claude and it carries on. While the card is open the terminal
   waits for it, as with any question: pick "Answer in the terminal" (or press Esc on the card) to answer there. A
   message you type in the terminal meanwhile is queued until the card is answered or closed; the spinner line says
   so. Esc in the terminal also stops the wait and closes the card. Not in scripted runs (`claude -p`, the SDK).
@@ -84,6 +87,19 @@ Try it for one session without installing: `claude --plugin-dir ~/claude-termina
 | kitty | `kitty @ set-font-size` (needs `allow_remote_control yes` in kitty.conf); otherwise falls through to Hyprland |
 | Alacritty | `alacritty msg config font.size=…` (2x your configured size), reset afterwards |
 | Anything else on Hyprland (Ghostty, foot…) | sends the terminal's own zoom shortcut (Ctrl+= ×4, then Ctrl+0) to that window with `hyprctl dispatch sendshortcut` |
+
+## On/off switch: the Omarchy plugin
+
+<!-- Added 2026-12-11 by a Claude Code session, requested by kingof9x. -->
+The Omarchy plugin **Claude Terminal Touch** (`kingof9x.claude-touch`, in
+`~/.config/omarchy/plugins/`) is listed with the other shell plugins and is the quick
+switch: `omarchy plugin disable kingof9x.claude-touch` (or the Plugin Manager) and
+Claude asks in the terminal again, at once, in every session; `enable` brings the
+cards back. touch.py reads it from `shell.json`. With that plugin folder not
+installed, cards are on, as before.
+
+The hooks stay in this Claude Code plugin: only Claude Code can run code when
+Claude asks something, so this part can't move into the Omarchy shell.
 
 ## Settings (environment variables)
 

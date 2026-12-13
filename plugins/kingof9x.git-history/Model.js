@@ -232,3 +232,30 @@ function parsePublish(text) {
   return r
 }
 function fileStatusWord(st) { return st === "A" ? "new" : st === "D" ? "removed" : "changed" }
+
+// 2026-12-10, Claude Code session, asked by kingof9x: the output of `change-ledger.py status`.
+// Sorts each repo's uncommitted files into claude / system / left / mine. Paths are shown as
+// plain text and passed to git as arguments only, never through a shell.
+var LEDGER_GROUPS = ["claude", "system", "left", "mine"]
+function parseLedger(text) {
+  var r = { busy: [], repos: {}, unseen: 0, ok: false }
+  var d
+  try { d = JSON.parse(String(text || "")) } catch (e) { return r }
+  if (!d || typeof d !== "object") return r
+  r.ok = true
+  r.unseen = Math.max(0, Math.min(999, parseInt(d.unseen, 10) || 0))
+  var b = Array.isArray(d.busy) ? d.busy : []
+  for (var i = 0; i < b.length && i < 20; i++) r.busy.push({ session: s(b[i].session, 8), since: parseInt(b[i].since, 10) || 0 })
+  var repos = d.repos && typeof d.repos === "object" ? d.repos : {}
+  for (var key in repos) {
+    if (!/^[a-z]{1,20}$/.test(key)) continue
+    var g = {}
+    for (var j = 0; j < LEDGER_GROUPS.length; j++) {
+      var name = LEDGER_GROUPS[j]
+      var list = Array.isArray(repos[key][name]) ? repos[key][name] : []
+      g[name] = list.slice(0, 500).map(function(p) { return s(p, 400) })
+    }
+    r.repos[key] = g
+  }
+  return r
+}

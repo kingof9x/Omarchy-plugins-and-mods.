@@ -1,0 +1,206 @@
+{
+  "bar": {
+    "background": "none",
+    "layout": {
+      "center": [
+        {
+          "format": "ddd d MMM HH:mm",
+          "formatAlt": "d MMMM 'W'ww yyyy",
+          "id": "omarchy.clock",
+          "verticalFormat": "HH\n—\nmm"
+        }
+      ],
+      "centerBegin": [
+        {
+          "id": "omarchy.indicators"
+        }
+      ],
+      "centerEnd": [
+        {
+          "cities": [
+            {
+              "name": "PST8PDT",
+              "zone": "PST8PDT"
+            },
+            {
+              "name": "New York",
+              "zone": "America/New_York"
+            },
+            {
+              "name": "London",
+              "zone": "Europe/London"
+            },
+            {
+              "name": "Dubai",
+              "zone": "Asia/Dubai"
+            },
+            {
+              "name": "Tokyo",
+              "zone": "Asia/Tokyo"
+            }
+          ],
+          "id": "omarchy.elsewhen"
+        },
+        {
+          "id": "kingof9x.weather"
+        },
+        {
+          "id": "omarchy.system-update"
+        },
+        {
+          "id": "kingof9x.git-history"
+        },
+        {
+          "id": "kingof9x.github-sync"
+        }
+      ],
+      "left": [
+        {
+          "id": "kingof9x.menu"
+        },
+        {
+          "id": "kingof9x.omawin"
+        },
+        {
+          "id": "omarchy.workspaces"
+        },
+        {
+          "id": "kingof9x.antigravity-pulse"
+        },
+        {
+          "colorScheme": "theme",
+          "id": "io.github.iammhador.claude-pulse"
+        },
+        {
+          "id": "airtzro.claude-critter"
+        }
+      ],
+      "right": [
+        {
+          "id": "kingof9x.touch-tools"
+        },
+        {
+          "id": "kingof9x.dictate"
+        },
+        {
+          "id": "omarchy.spacer",
+          "size": 160
+        },
+        {
+          "id": "omarchy.tray"
+        },
+        {
+          "id": "kingof9x.google-drive"
+        },
+        {
+          "id": "io.github.juancasanueva.plugin-manager",
+          "openAs": "window",
+          "watching": [
+            "io.github.yanuarpmbd.winvm",
+            "ac.control-panel",
+            "io.github.itsvoid-tv.command-chroma",
+            "io.github.avillagran.omarchy-control-panel",
+            "io.github.douglas.spaces",
+            "sclemance.ragtop",
+            "hazem.battery.display"
+          ]
+        },
+        {
+          "id": "superwhisper.panel"
+        },
+        {
+          "id": "omarchy.camera"
+        },
+        {
+          "id": "omarchy.keyboard-layout"
+        },
+        {
+          "id": "omarchy.bluetooth"
+        },
+        {
+          "id": "omarchy.mv7plus"
+        },
+        {
+          "id": "omarchy.audio"
+        },
+        {
+          "id": "omarchy.network"
+        },
+        {
+          "id": "kingof9x.monitor"
+        },
+        {
+          "id": "omarchy.agents"
+        },
+        {
+          "id": "kingof9x.power"
+        }
+      ],
+      "tray": []
+    },
+    "position": "top"
+  },
+  "cloneSourceRestores": [
+    "kingof9x.notifications",
+    "kingof9x.menu",
+    "afterburn.lock"
+  ],
+  "disabledPlugins": [
+    "omarchy.notifications",
+    "omarchy.menu",
+    "omarchy.lock"
+  ],
+  "dock": {
+    "background": "auto",
+    "pinned": [
+      "Activity Monitor",
+      "hdmi-capture",
+      "folio",
+      "google-chrome",
+      "omarchy-terminal",
+      "omarchy-agent",
+      "omacalc",
+      "omawrite",
+      "cliamp",
+      "Game Vibes",
+      "antigravity",
+      "com.anthropic.Claude",
+      "omarchy-agent-claude",
+      "Herdr",
+      "herdr-app",
+      "hermes-desktop"
+    ],
+    "position": "bottom"
+  },
+  "idle": {
+    "lock": 300,
+    "screensaver": 150
+  },
+  "plugins": [
+    {
+      "autoRotate": false,
+      "buttons": [
+        "launcher",
+        "workspaces",
+        "rotate",
+        "layout",
+        "tablet",
+        "lock",
+        "battery"
+      ],
+      "id": "kingof9x.touch-tools",
+      "output": "eDP-1",
+      "tabletModeOverride": "on"
+    },
+    {
+      "id": "kingof9x.notifications"
+    },
+    {
+      "id": "kingof9x.claude-touch"
+    },
+    {
+      "id": "afterburn.lock"
+    }
+  ],
+  "version": 1
+}

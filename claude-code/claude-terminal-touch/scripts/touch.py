@@ -201,6 +201,12 @@ DATA = None  # the hook's input, for session_title()
 # question, however many cards it takes). After the first card, follow-ups (the
 # text box, the next question of a set) open straight away: you are answering.
 RUN = os.getpid()
+# 2026-12-11, Claude Code session, asked by kingof9x: the card shows Claude's reply
+# (or a short summary of it) above the question, so you can see why Claude asks.
+# CONTEXT is (summary, full text); ask() and reply() set it. Empty: no reply part.
+CONTEXT = ("", "")
+CONTEXT_SHORT = 600    # a reply up to this length shows in full
+CONTEXT_FULL = 8000    # the most of a reply that the card holds
 SHOWN_ONCE = False
 CARD_WAIT = 86400 - 120   # hooks.json gives the hook a day: a question can wait through a film
 
@@ -282,6 +288,8 @@ def own_window(mode, prompt, rows=None, multiple=False, initial="", effect=False
                CT_INITIAL=initial or "",
                CT_START="hidden" if start_hidden() else "shown",
                CT_RUN=str(RUN),
+               CT_CONTEXT=CONTEXT[0],
+               CT_CONTEXT_FULL=CONTEXT[1] if CONTEXT[1] != CONTEXT[0] else "",
                CT_TERM_ADDR=my_window()[0] or "",
                CT_TERM_TITLE=my_window()[1],
                CT_ROWS=json.dumps([{"icon": icon, "label": label, "detail": detail}
@@ -528,6 +536,10 @@ def ask(data):
     tool_input = data.get("tool_input") or {}
     questions = tool_input.get("questions") or []
     got = [None] * len(questions)
+    try:
+        set_context(last_reply(data, tries=2))
+    except Exception:
+        pass  # no reply part: the card shows the question only
     i = 0
     while True:
         while i < len(questions):  # in order; Back goes to the previous question
@@ -639,7 +651,7 @@ def permit(data):
 YES_NO = re.compile(r"^(want|should|shall|do|does|did|can|could|would|will|is|are|was|were|have|has|ok|okay|ready|sound|good)\b", re.I)
 
 
-def last_reply(data):
+def last_reply(data, tries=6):
     """The text of Claude's last reply: from the hook input if Claude Code gives it,
     else from the end of the transcript (the text after the last tool result)."""
     text = data.get("last_assistant_message")
@@ -648,7 +660,7 @@ def last_reply(data):
     path = data.get("transcript_path")
     if not path:
         return ""
-    for attempt in range(6):  # the transcript can lag the hook by a moment
+    for attempt in range(tries):  # the transcript can lag the hook by a moment
         try:
             with open(path, "rb") as f:
                 f.seek(0, 2)
@@ -678,6 +690,52 @@ def last_reply(data):
     return ""
 
 
+def plain(text):
+    """Reply text without Markdown marks and code blocks, for the card."""
+    text = re.sub(r"```.*?```", "[code]", text or "", flags=re.S)
+    text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)   # [label](link) -> label
+    text = re.sub(r"[*_`]", "", text)
+    text = re.sub(r"^([ \t]*)[-+*]\s+", r"\1• ", text, flags=re.M)  # keep the indent of sub-items
+    text = re.sub(r"^\s*#+\s*", "", text, flags=re.M)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
+def summary(text):
+    """A short form of a long reply: each heading, and the first sentence of each
+    paragraph and list item, until CONTEXT_SHORT characters."""
+    out, size = [], 0
+    for line in text.splitlines():
+        indent = "  " * min(2, (len(line) - len(line.lstrip())) // 2)
+        line = line.strip()
+        if not line or line == "[code]" or line.startswith("|"):
+            continue
+        cut = indent + re.split(r"(?<=[.!?])\s+(?=[A-Z0-9•])", line, maxsplit=1)[0]
+        if size + len(cut) > CONTEXT_SHORT:
+            out.append("…")
+            break
+        out.append(cut)
+        size += len(cut)
+    return "\n".join(out)
+
+
+def set_context(text):
+    """Set CONTEXT from the reply text before the question."""
+    global CONTEXT
+    full = plain(text)
+    if len(full) > CONTEXT_FULL:
+        full = full[:CONTEXT_FULL - 1].rstrip() + "…"
+    CONTEXT = (full if len(full) <= CONTEXT_SHORT else summary(full), full) if full else ("", "")
+
+
+def before_question(text):
+    """The reply without the paragraphs that asked() takes as the question."""
+    text = re.sub(r"```.*?```", "[code]", text or "", flags=re.S).strip()
+    paras = [p for p in re.split(r"\n\s*\n", text) if p.strip()]
+    if paras and len(re.sub(r"[*_`#>]", "", paras[-1]).strip()) < 60 and len(paras) > 1:
+        paras = paras[:-1]  # asked() also shows this paragraph
+    return "\n\n".join(paras[:-1])
+
+
 def asked(text):
     """The question at the end of a reply, or None. Looks at the last paragraph
     (code blocks and trailing blank lines aside)."""
@@ -692,6 +750,37 @@ def asked(text):
     if len(last) < 60 and len(paras) > 1:  # "Want me to commit it?" reads better with its reason
         last = re.sub(r"[*_`#>]", "", paras[-2]).strip() + "\n" + last
     return last
+
+
+# 2026-12-11, Claude Code session, asked by kingof9x: a question such as "Do you want
+# me to add the rule to CLAUDE.md, or make an output style?" showed as Yes and No.
+# These lines find the choices in an "A, or B?" question and show them as buttons.
+LEAD = re.compile(
+    r"^(?:(?:do|would|should|shall|can|could|will)\s+(?:you\s+)?(?:want|like|prefer)\s+(?:me\s+)?(?:to\s+)?"
+    r"|(?:want|like|prefer)\s+(?:me\s+)?to\s+"
+    r"|(?:should|shall|do|can|could|will)\s+(?:I|we)\s+"
+    r"|(?:is|are)\s+(?:it|this|that|they)\s+"
+    r"|(?:do|would)\s+you\s+(?:want|like|prefer)\s+"
+    r"|which\s+(?:one|do\s+you\s+want)\s*[:,-]?\s*)", re.I)
+NOT_CHOICE = re.compile(r"^(?:not|no|so|more|less|else|other|later|neither)\b", re.I)
+
+
+def choices(sentence):
+    """The choices in an "A, or B?" or "A, B or C?" question, or [] for none."""
+    s = re.sub(r"[*_`]", "", sentence).strip().rstrip("?").strip()
+    m = re.match(r"(.+?),?\s+or\s+(.+)$", s, re.I | re.S)
+    if not m or NOT_CHOICE.match(m.group(2)):
+        return []
+    head = LEAD.sub("", m.group(1).strip(), count=1)
+    head = re.sub(r"^[^:]*:\s*", "", head)  # "Which theme: dark, light or both?"
+    last = LEAD.sub("", m.group(2).strip(), count=1)
+    items = re.split(r",\s+", head)
+    if len(items) == 1 or any(len(i.split()) > 5 for i in items):
+        items = [head]  # one long choice that has a comma in it
+    parts = items + [last]
+    if len(parts) > 6 or any(not p or len(p.split()) > 14 for p in parts):
+        return []
+    return [p[0].upper() + p[1:] for p in parts]
 
 
 def headless():
@@ -717,12 +806,14 @@ def headless():
 def reply(data):
     if os.environ.get("CLAUDE_TOUCH_REPLY", "1") == "0":
         sys.exit(0)
-    q = asked(last_reply(data))
+    text = last_reply(data)
+    q = asked(text)
     if not q:
         sys.exit(0)
+    set_context(before_question(text))
     sentence = re.split(r"(?<=[.!:])\s+", q.splitlines()[-1].strip())[-1]
-    rows = []
-    if YES_NO.match(sentence):
+    rows = [(c, "") for c in choices(sentence)]
+    if not rows and YES_NO.match(sentence):
         rows += [("Yes", ""), ("No", "")]
     rows += [(OTHER, "")] + ([(VOICE, "")] if superwhisper_ok() else []) + [(TERMINAL, "")]
     while True:
@@ -854,6 +945,26 @@ def take_turn():
             return True
 
 
+OMARCHY_PLUGIN = "kingof9x.claude-touch"
+
+
+def omarchy_switch_on():
+    """The Omarchy plugin "Claude Terminal Touch" (kingof9x.claude-touch) is the on/off
+    switch. Installed but not enabled in shell.json: off, and Claude asks in the
+    terminal as it would without this plugin. Not installed, or no Omarchy shell
+    config: on, as before. (2026-12-11, a Claude Code session, requested by kingof9x:
+    claude-terminal-touch must be listed as a plugin and be quick to turn off.)"""
+    config = os.path.expanduser("~/.config/omarchy")
+    if not os.path.isdir(os.path.join(config, "plugins", OMARCHY_PLUGIN)):
+        return True
+    try:
+        with open(os.path.join(config, "shell.json")) as f:
+            plugins = json.load(f).get("plugins") or []
+    except (OSError, ValueError, AttributeError):
+        return True
+    return any(isinstance(p, dict) and p.get("id") == OMARCHY_PLUGIN for p in plugins)
+
+
 def main():
     signal.signal(signal.SIGTERM, stopped)
     signal.signal(signal.SIGHUP, stopped)
@@ -861,7 +972,7 @@ def main():
         data = json.load(sys.stdin)
     except ValueError:
         sys.exit(0)
-    if os.environ.get("CLAUDE_TOUCH", "1") == "0":
+    if os.environ.get("CLAUDE_TOUCH", "1") == "0" or not omarchy_switch_on():
         sys.exit(0)
     if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") or not shutil.which("omarchy-menu-select"):
         fallback()

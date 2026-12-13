@@ -1,7 +1,7 @@
 From 8cee4ef2d6478f50ee914d27d6a050882b5ae2f4 Mon Sep 17 00:00:00 2001
 From: kingof9x <5854946+kingof9x@users.noreply.github.com>
 Date: Thu, 10 Dec 2026 18:25:08 -0800
-Subject: [PATCH] Colour effects from the active Omarchy theme
+Subject: [PATCH 1/2] Colour effects from the active Omarchy theme
 
 Each ttfx effect's colour options are set to its defaults mapped onto the
 active theme's colors.toml, so the screensaver matches the desktop.

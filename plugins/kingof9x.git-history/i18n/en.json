@@ -1,4 +1,7 @@
 {
   "tooltip": "Change history (config, system, notes, memory, packages, GitHub)",
-  "tooltip.dirty": "Change history · %1 uncommitted change(s)"
+  "tooltip.dirty": "Change history · %1 of your own edit(s) not saved",
+  "tooltip.working": "Change history · Claude is working",
+  "tooltip.unseen": "Change history · %1 Claude task(s) finished since you last looked",
+  "tooltip.error": "Change history · needs your attention: %1"
 }
