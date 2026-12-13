@@ -157,7 +157,15 @@ ignore	-	~/.config/omarchy/themes/afterburn-voltage
 # Why: the Omarchy 4.6.1 update put the stock boot splash back on the GPD, and the GPD's theme folder
 # has no fastfetch/ or login-screen/, so a sync replaced the artwork with stock files and deleted them.
 ignore	-	~/.config/omarchy/themes/hack-the-planet
+# 2026-12-12, Claude Code session, asked by kingof9x: Afterburn Hack the Planet had no sync lines.
+dir	themes/afterburn-hack-the-planet	~/.config/omarchy/themes/afterburn-hack-the-planet
+file	themes/afterburn-hack-the-planet/cursor-effect/hack-the-planet.conf	~/.config/ghostty/cursor-effects/hack-the-planet.conf
+file	themes/afterburn-hack-the-planet/cursor-effect/hack-the-planet-cursor.glsl	~/.config/ghostty/shaders/hack-the-planet-cursor.glsl
+commits	themes/afterburn-hack-the-planet/afterburn-patches	~/.config/omarchy/themes/afterburn	1be4011..HEAD
 
 # Work folders that are not plugins or tools
 ignore	-	~/Work/tries
 ignore	-	~/Work/omarchy-plugins-and-mods
+# 2026-12-12: ~/Work/github holds clones of GitHub repos (GitHub Sync); serato-linux is paused work (DJM-S9).
+ignore	-	~/Work/github
+ignore	-	~/Work/serato-linux

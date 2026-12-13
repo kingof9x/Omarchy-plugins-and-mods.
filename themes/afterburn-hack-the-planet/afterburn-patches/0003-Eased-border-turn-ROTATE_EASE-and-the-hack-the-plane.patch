@@ -1,7 +1,7 @@
 From f6158b7997c9a7ff70c979b2de90ffb18d0f268d Mon Sep 17 00:00:00 2001
 From: kingof9x <5854946+kingof9x@users.noreply.github.com>
 Date: Sat, 12 Dec 2026 01:32:53 -0800
-Subject: [PATCH] Eased border turn (ROTATE_EASE) and the hack-the-planet
+Subject: [PATCH 3/3] Eased border turn (ROTATE_EASE) and the hack-the-planet
  cursor effect
 
 New edition key ROTATE_EASE (off, or 0.3 to 5 s; base: off). When it is set and ROTATE is not off, the
@@ -538,6 +538,3 @@ index bdcc7a2..846ded4 100644
 +        self.assertLessEqual(float(maxstep), 36 * 0.034)         # never more than one full-speed frame
 +        self.assertEqual(line2.split(), ["true", "36.0"])        # speeds up steadily, then 36 degrees a second
 +        self.assertTrue((self.sb.state_dir / "spin").read_text().startswith("rest "))
--- 
-2.56.1
-

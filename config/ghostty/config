@@ -56,7 +56,7 @@ async-backend = epoll
 #   - On mains power, it turns the effect back on. The line becomes "config-file = cursor-effects/<effect>.conf".
 # (Comment added 2026-12-10 by a Claude Code session, requested by kingof9x.)
 # Cursor effect preset from cursor-effects/ (switch with `cursor-fx <name>`, list with `cursor-fx`).
-config-file = cursor-effects/hack-the-planet.conf
+# cursor-fx-last = hack-the-planet (`cursor-fx toggle` turns it back on)
 
 # kingof9x: title bar with the window title (Claude Code's session name) large and bold, and a
 # thicker floating progress bar, both in the theme's colours. The CSS is rendered on every theme
