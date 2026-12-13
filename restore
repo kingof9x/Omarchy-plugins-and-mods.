@@ -68,7 +68,8 @@ GPD_ONLY_BAR = {"omarchy.mv7plus", "omarchy.spacer"}
 # Packages never installed on other machines: GPD hardware, AMD only, and the boot stack
 # (omarchy-boot-systemd would replace Limine, which the Pixelbook needs for its i915 kernel options).
 NOT_ON_OTHER = {"omarchy-boot-systemd", "lib32-vulkan-radeon", "libfprint-ft9201", "gpd-pocket-4-pipewire",
-                "bankstown", "ryzenadj", "amdtop"}
+                "bankstown", "ryzenadj", "amdtop",
+                "fprintd"}                      # the Pixelbook Go has no fingerprint reader
 
 
 def detect_machine():
@@ -124,6 +125,15 @@ class Plan:
         self.undo = []                     # shell lines, newest first at the end
         self.stamp = time.strftime("%Y%m%d-%H%M%S")
         self.backup = HOME / ".local/state/omarchy-restore" / self.stamp
+        self.made_dirs = set()             # folders this run created; undo removes them again if empty
+
+    def mkdirs(self, d):
+        d = Path(d)
+        for p in [d, *d.parents]:
+            if p == HOME or HOME not in p.parents or p.exists():
+                break
+            self.made_dirs.add(p)
+        d.mkdir(parents=True, exist_ok=True)
 
     def row(self, action, target, note=""):
         shown = str(target).replace(str(HOME), "~")
@@ -157,7 +167,7 @@ class Plan:
         self.row("update" if dst.exists() else "add", dst, "" if mode == "add" else note)
         if self.apply:
             self._save(dst)
-            dst.parent.mkdir(parents=True, exist_ok=True)
+            self.mkdirs(dst.parent)
             if dst.is_symlink():
                 dst.unlink()
             dst.write_bytes(data)
@@ -180,6 +190,7 @@ class Plan:
             self._save(dst)
             if dst.exists() or dst.is_symlink():
                 shutil.rmtree(dst) if dst.is_dir() and not dst.is_symlink() else dst.unlink()
+            self.mkdirs(dst.parent)
             shutil.copytree(src, dst, symlinks=True, ignore=shutil.ignore_patterns(*ignore, ".git", "__pycache__"))
 
     def link(self, target, dst, note=""):
@@ -191,7 +202,7 @@ class Plan:
         self.row("add", dst, note or f"link to {target}")
         if self.apply:
             self._save(dst)
-            dst.parent.mkdir(parents=True, exist_ok=True)
+            self.mkdirs(dst.parent)
             dst.symlink_to(target)
 
     def put_json(self, dst, new, note=""):
@@ -202,7 +213,7 @@ class Plan:
         self.row("update" if dst.exists() else "add", dst, note)
         if self.apply:
             self._save(dst)
-            dst.parent.mkdir(parents=True, exist_ok=True)
+            self.mkdirs(dst.parent)
             dst.write_text(text)
 
     def git_plugin(self, pid, url, commit, patch):
@@ -226,20 +237,32 @@ class Plan:
             if head == commit and applied and changed == touched:
                 return self.row("ok", dst, "same commit and changes")
             return self.row("skip", dst, "installed here with its own commit or changes; kept (see plugin-mods)")
-        self.row("add", dst, f"git clone, commit {commit[:7]}" + (", apply the local patch" if patch else ""))
-        if self.apply:
-            self._save(dst)
+        if not self.apply:
+            self.row("add", dst, f"git clone, commit {commit[:7]}" + (", apply the local patch" if patch else ""))
+            return True
+        # A failed clone (no network, upstream gone, patch no longer applies) must not stop the restore halfway.
+        self.mkdirs(dst.parent)
+        try:
             subprocess.run(["git", "clone", "-q", url, str(dst)], check=True)
             subprocess.run(["git", "-C", str(dst), "checkout", "-q", commit], check=True)
             if patch:
                 subprocess.run(["git", "-C", str(dst), "apply", str(REPO / patch)], check=True)
+        except (OSError, subprocess.CalledProcessError) as e:
+            shutil.rmtree(dst, ignore_errors=True)
+            self.row("FAILED", dst, f"git clone/checkout/patch failed ({e}); not installed, run ./restore again later")
+            return False
+        self.undo.append(f"rm -rf -- '{dst}'")    # nothing was there before: undo removes the clone
+        self.row("add", dst, f"git clone, commit {commit[:7]}" + (", apply the local patch" if patch else ""))
+        return True
 
     def write_undo(self):
         if not self.apply or not self.undo:
             return
         self.backup.mkdir(parents=True, exist_ok=True)
         lines = ["#!/bin/bash", "# Undo the restore of " + self.stamp + ". Puts back every file as it was.",
-                 "set -e"] + list(reversed(self.undo)) + ['echo "Done. Run: omarchy restart shell"']
+                 "set -e"] + list(reversed(self.undo)) + [
+                 f"rmdir --ignore-fail-on-non-empty -- '{d}'" for d in sorted(self.made_dirs, key=lambda d: -len(d.parts))
+                 ] + ['echo "Done. Run: omarchy restart shell"']
         undo = self.backup / "undo.sh"
         undo.write_text("\n".join(lines) + "\n")
         undo.chmod(0o755)
@@ -255,8 +278,8 @@ def plugins(plan, machine):
                  ignore=(), note="Claude Critter (upstream deleted)")
     installed.add("airtzro.claude-critter")
     for pid, (url, commit, patch) in GIT_PLUGINS.items():
-        plan.git_plugin(pid, url, commit, patch)
-        installed.add(pid)
+        if plan.git_plugin(pid, url, commit, patch) is not False:
+            installed.add(pid)
     if (HOME / ".config/omarchy/themes/afterburn").is_dir():
         plan.put_dir(REPO / "plugins/afterburn.lock", PLUG / "afterburn.lock", note="Afterburn lock with VJ mode")
         installed.add("afterburn.lock")
@@ -396,7 +419,7 @@ def claude(plan, machine):
             if plan.apply:
                 real = md.resolve() if md.is_symlink() else md
                 plan._save(under_home(real))
-                real.parent.mkdir(parents=True, exist_ok=True)
+                plan.mkdirs(real.parent)
                 with open(real, "a") as f:
                     f.write(("\n" if text and not text.endswith("\n") else "") + "\n@~/.claude/claude-code.md\n")
 
@@ -466,6 +489,8 @@ def packages(plan, machine, run):
         names += [n.strip() for n in (REPO / "hardware/gpd-pocket-4/packages" / f).read_text().split() if n.strip()]
     if machine != "gpd":
         names = [n for n in names if n not in NOT_ON_OTHER]
+    if not have("pacman"):
+        return plan.row("skip", "packages", "pacman not found; install them by hand from hardware/gpd-pocket-4/packages/")
     missing = [n for n in names if subprocess.run(["pacman", "-Q", n], capture_output=True).returncode != 0]
     if not missing:
         return plan.row("ok", "packages", "all installed")
@@ -490,17 +515,25 @@ def main():
     print(f"Machine: {name} -> treated as {'the GPD Pocket 4' if machine == 'gpd' else 'another machine'}")
     print("Mode: " + ("APPLY (backups in " + str(plan.backup).replace(str(HOME), "~") + ")" if a.apply
                       else "plan only; nothing is changed. Add --apply to do it.") + "\n")
-    installed = plugins(plan, machine)
-    if a.keep_bar:
-        plan.row("skip", HOME / ".config/omarchy/shell.json", "--keep-bar")
-    else:
-        bar(plan, machine, installed)
-    ghostty(plan, a.overwrite_config)
-    claude(plan, machine)
-    small_config(plan, machine, a.overwrite_config)
-    tools(plan)
-    packages(plan, machine, a.packages)
-    manual(plan, machine)
+    try:
+        installed = plugins(plan, machine)
+        if a.keep_bar:
+            plan.row("skip", HOME / ".config/omarchy/shell.json", "--keep-bar")
+        else:
+            bar(plan, machine, installed)
+        ghostty(plan, a.overwrite_config)
+        claude(plan, machine)
+        small_config(plan, machine, a.overwrite_config)
+        tools(plan)
+        packages(plan, machine, a.packages)
+        manual(plan, machine)
+    except BaseException:
+        # Write the undo script even if a step above crashed, so a half-done restore can still be undone.
+        plan.write_undo()
+        if plan.apply and plan.undo:
+            print("\nrestore stopped with an error. Undo what it already changed: "
+                  + str(plan.backup / "undo.sh").replace(str(HOME), "~"), file=sys.stderr)
+        raise
     plan.write_undo()
 
     width = max(len(r[1]) for r in plan.rows)
