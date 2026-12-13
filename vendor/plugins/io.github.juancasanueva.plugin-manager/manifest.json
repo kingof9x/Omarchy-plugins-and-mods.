@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.juancasanueva.plugin-manager",
+  "name": "Plugin Manager",
+  "version": "1.11.6",
+  "author": "Juan Casanueva",
+  "license": "MIT",
+  "description": "Browse, install, place, enable, update, and remove Omarchy shell plugins from the bar",
+  "kinds": ["bar-widget", "panel"],
+  "keepLoaded": true,
+  "entryPoints": { "barWidget": "BarWidget.qml", "panel": "Expanded.qml" },
+  "barWidget": {
+    "displayName": "Plugin Manager",
+    "description": "Browse, install, place, and manage Omarchy shell plugins",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

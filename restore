@@ -50,7 +50,8 @@ OWN_PLUGINS = {
 }
 # Not restored: kingof9x.dock (the GPD's clone is broken and unused; the Pixelbook has its own working one),
 # kingof9x.claude-waiting (old, replaced by Claude Critter).
-# Git-cloned third-party plugins: (url, commit, patch in the repo or None).
+# Third-party plugins: (url, commit, patch in the repo or None). Installed from the copy in vendor/plugins/
+# (see vendor/plugins/SOURCES.tsv); the url is used only if that copy is missing.
 GIT_PLUGINS = {
     "io.github.iammhador.claude-pulse": ("https://github.com/iammhador/omarchy-claude-pulse.git",
                                          "206713b1e068a9c41ac0669de7922dbfde012c6c",
@@ -221,7 +222,7 @@ class Plan:
         dst = under_home(PLUG / pid)
         if dst.exists():
             if not (dst / ".git").exists():
-                return self.row("skip", dst, "exists here and is not a git clone; kept")
+                return self.row("ok", dst, "already installed (not a git clone); kept")
             head = subprocess.run(["git", "-C", str(dst), "rev-parse", "HEAD"], capture_output=True,
                                   text=True).stdout.strip()
             # Changed and new files in the clone, against the files the saved patch touches.
@@ -238,22 +239,30 @@ class Plan:
             if head == commit and applied and changed == touched:
                 return self.row("ok", dst, "same commit and changes")
             return self.row("skip", dst, "installed here with its own commit or changes; kept (see plugin-mods)")
+        vendored = REPO / "vendor/plugins" / pid
+        how = (f"copy of upstream {commit[:7]} from vendor/plugins/" if vendored.is_dir()
+               else f"git clone, commit {commit[:7]}") + (", apply the local patch" if patch else "")
         if not self.apply:
-            self.row("add", dst, f"git clone, commit {commit[:7]}" + (", apply the local patch" if patch else ""))
+            self.row("add", dst, how)
             return True
-        # A failed clone (no network, upstream gone, patch no longer applies) must not stop the restore halfway.
+        # A failed copy, clone or patch must not stop the restore halfway.
         self.mkdirs(dst.parent)
         try:
-            subprocess.run(["git", "clone", "-q", url, str(dst)], check=True)
-            subprocess.run(["git", "-C", str(dst), "checkout", "-q", commit], check=True)
-            if patch:
-                subprocess.run(["git", "-C", str(dst), "apply", str(REPO / patch)], check=True)
-        except (OSError, subprocess.CalledProcessError) as e:
+            if vendored.is_dir():           # the copy kept in this repo: works offline, even if upstream is gone
+                shutil.copytree(vendored, dst, symlinks=True)
+                if patch:
+                    subprocess.run(["git", "apply", str(REPO / patch)], cwd=dst, check=True)
+            else:
+                subprocess.run(["git", "clone", "-q", url, str(dst)], check=True)
+                subprocess.run(["git", "-C", str(dst), "checkout", "-q", commit], check=True)
+                if patch:
+                    subprocess.run(["git", "-C", str(dst), "apply", str(REPO / patch)], check=True)
+        except (OSError, shutil.Error, subprocess.CalledProcessError) as e:
             shutil.rmtree(dst, ignore_errors=True)
-            self.row("FAILED", dst, f"git clone/checkout/patch failed ({e}); not installed, run ./restore again later")
+            self.row("FAILED", dst, f"install or patch failed ({e}); not installed")
             return False
-        self.undo.append(f"rm -rf -- '{dst}'")    # nothing was there before: undo removes the clone
-        self.row("add", dst, f"git clone, commit {commit[:7]}" + (", apply the local patch" if patch else ""))
+        self.undo.append(f"rm -rf -- '{dst}'")    # nothing was there before: undo removes it
+        self.row("add", dst, how)
         return True
 
     def write_undo(self):

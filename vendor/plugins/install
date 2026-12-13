@@ -1,0 +1,54 @@
+#!/bin/bash
+# Install third-party plugins from the copies in this folder, with no network.
+#
+#   vendor/plugins/install --list          show what is here (id, upstream commit, patch)
+#   vendor/plugins/install <id>...         install these plugins
+#   vendor/plugins/install --all           install every plugin here
+#
+# Each plugin is copied to ~/.config/omarchy/plugins/<id>, then its local patch from this repo (if any) is
+# applied, as listed in SOURCES.tsv. A plugin that is already installed is left alone. Run
+# `omarchy restart shell` afterwards, and enable the plugin in the Plugin Manager or shell.json.
+# Writes only in your home folder; never uses sudo.
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo="$(cd "$here/../.." && pwd)"
+dest="$HOME/.config/omarchy/plugins"
+sources="$here/SOURCES.tsv"
+
+list() {
+  tail -n +2 "$sources" | while IFS=$'\t' read -r id url commit copied license patch extra; do
+    printf '%-52s %s  %s\n' "$id" "${commit:0:7}" "$([[ $patch != - ]] && echo "+ patch")"
+  done
+}
+
+install_one() {
+  local want="$1" found=""
+  while IFS=$'\t' read -r id url commit copied license patch extra; do
+    [[ $id == "$want" ]] || continue
+    found=1
+    if [[ -e $dest/$id ]]; then
+      echo "skip  $id: already installed in $dest/$id"
+      return 0
+    fi
+    mkdir -p "$dest"
+    cp -r "$here/$id" "$dest/$id"
+    if [[ $patch != - ]]; then
+      if ! (cd "$dest/$id" && git apply "$repo/$patch"); then
+        rm -rf "$dest/${id:?}"
+        echo "FAIL  $id: the patch $patch did not apply; nothing installed" >&2
+        return 1
+      fi
+    fi
+    [[ $extra != - ]] && cp -r "$repo/$extra" "$dest/$id/"
+    echo "added $id (upstream ${commit:0:7}$([[ $patch != - ]] && echo ", patched"))"
+  done < <(tail -n +2 "$sources")
+  [[ -n $found ]] || { echo "FAIL  $want: not in $sources (see --list)" >&2; return 1; }
+}
+
+case "${1:-}" in
+  ""|-h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  --list) list ;;
+  --all) rc=0; for id in $(tail -n +2 "$sources" | cut -f1); do install_one "$id" || rc=1; done; exit $rc ;;
+  *) rc=0; for id in "$@"; do install_one "$id" || rc=1; done; exit $rc ;;
+esac

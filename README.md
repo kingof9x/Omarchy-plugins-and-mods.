@@ -133,8 +133,8 @@ pull request. [`sync/sources.tsv`](sync/sources.tsv) says where each item comes 
 - **HDMI Capture app**: own repo, <https://github.com/kingof9x/omarchy-capture-card>. `./restore` downloads,
   builds and installs it in `~/.local` (it needs the Qt 6 packages listed in its README; `--packages` installs
   them). A future ISO should build it the same way.
-- **Unchanged third-party plugins**: djc's Tomb Stone (the original, base of Touch Tools) and Superwhisper's panel
-  (from the `superwhisper-bin` package). Their sources are in [plugins/README.md](plugins/README.md).
+- **Superwhisper's panel**: comes with the `superwhisper-bin` package. Every other third-party plugin now **is** in
+  this repo, as a pinned copy: [vendor/plugins/](vendor/plugins/).
 - **Things made by Omarchy or by an installer**: `owe`'s theme hook, Afterburn's hook and `afterburn-watch`
   service, herdr's Claude hook, the Omarchy Claude theme, the `cmdline.d` options Omarchy writes. They come back
   when you install the same thing.

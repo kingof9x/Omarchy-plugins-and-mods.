@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.mtolhuys.disk-lens",
+  "name": "Omarchy Disk Lens",
+  "version": "0.6.12",
+  "author": "Maarten Tolhuijs",
+  "description": "See exactly what is eating your disk right from the Omarchy bar.",
+  "kinds": [
+    "service",
+    "bar-widget"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "src/Service.qml",
+    "barWidget": "src/BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Disk Lens",
+    "description": "See disk pressure and find the paths consuming it",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

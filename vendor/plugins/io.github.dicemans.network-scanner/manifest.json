@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.dicemans.network-scanner",
+  "name": "Network Scanner",
+  "version": "1.0.0",
+  "author": "Paolo Pellicori",
+  "license": "MIT",
+  "description": "See who is on your network: one click sweeps the local subnet and lists every device with IP, latency, mDNS name, MAC and vendor — compact or extended, straight from the bar. Scans only when you ask, nothing leaves your LAN, no root needed.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Network Scanner",
+    "description": "On-demand local network scan from the bar. The compact list shows IP and latency; the extended view adds mDNS hostname, MAC address, vendor and reverse DNS. Devices that block ping but answer ARP are listed too. Uses unprivileged ping, the kernel neighbour table and Avahi — no elevation, no periodic traffic.",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "extendedView": false,
+      "showCount": true
+    },
+    "schema": [
+      {
+        "key": "extendedView",
+        "type": "boolean",
+        "label": "Open in extended view",
+        "defaultValue": false,
+        "description": "Start with the extended list (name, MAC, vendor, reverse DNS) instead of the compact one (IP and latency). Either way the view toggles from the panel."
+      },
+      {
+        "key": "showCount",
+        "type": "boolean",
+        "label": "Show device count in the bar",
+        "defaultValue": true,
+        "description": "Paint the last scan's device count next to the bar icon. The count is a snapshot of the last scan, not a live figure."
+      }
+    ]
+  }
+}

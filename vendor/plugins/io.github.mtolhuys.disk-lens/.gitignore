@@ -1,0 +1,11 @@
+.DS_Store
+*.log
+*.tmp
+dist/
+build/
+coverage/
+.cache/
+test-results/
+screenshots-local/
+
+.preview/

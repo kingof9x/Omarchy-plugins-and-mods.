@@ -1,0 +1,614 @@
+#!/usr/bin/env python3
+"""TekScan backend: an unprivileged LAN scanner that streams JSON lines.
+
+Subcommands
+  interfaces            local IPv4 networks, the default gateway, own MACs
+  scan <range> [...]    discover hosts in <range>; one JSON object per line
+  export-csv [path]     write the last scan to CSV (default ~/Downloads)
+  wol <mac>             send a Wake-on-LAN magic packet
+  vendor <mac>          OUI lookup, for tests
+  netbios <ip>          one NetBIOS node-status query, for tests
+
+Nothing here needs root. Discovery is `ping` (iputils carries cap_net_raw),
+TCP connect() probes, and whatever the kernel's neighbour table learned while
+we were pinging — a host that drops ICMP still answers ARP, and that is enough
+to call it alive. Every input that ends up in a command line is validated
+against a closed grammar first (see is_ip / is_mac); the QML side validates
+the same way before it ever calls this script.
+"""
+
+import asyncio
+import csv
+import ipaddress
+import json
+import os
+import re
+import shutil
+import socket
+import struct
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+IP_RE = re.compile(r"^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$")
+MAC_RE = re.compile(r"^[0-9a-f]{2}(?::[0-9a-f]{2}){5}$")
+
+# The ports worth knocking on for a picture of what a box is. Kept short on
+# purpose: this is a LAN inventory, not a port scanner, and every extra port
+# is another 254 connects per /24.
+PORTS = {
+    21: "FTP", 22: "SSH", 23: "Telnet", 53: "DNS", 80: "HTTP", 88: "Kerberos",
+    139: "NetBIOS", 443: "HTTPS", 445: "SMB", 515: "LPD", 548: "AFP", 554: "RTSP",
+    631: "IPP", 902: "ESXi", 1433: "MSSQL", 1883: "MQTT", 2049: "NFS", 3306: "MySQL",
+    3389: "RDP", 5000: "Synology", 5001: "Synology", 5060: "SIP", 5432: "Postgres",
+    5900: "VNC", 5985: "WinRM", 6443: "K8s", 7443: "SimpleHelp", 8006: "Proxmox",
+    8080: "HTTP-alt", 8123: "HomeAssist", 8443: "HTTPS-alt",
+    9000: "Portainer", 9100: "JetDirect", 9443: "Portainer", 11443: "UniFi",
+    32400: "Plex", 62078: "iOS",
+}
+
+CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "tekscan"
+LAST_SCAN = CACHE_DIR / "last-scan.json"
+
+MAX_HOSTS = 4096  # a /20; anything larger is a mistake, not a LAN
+PING_CONCURRENCY = 128
+PORT_CONCURRENCY = 768
+PING_TIMEOUT = 1.0
+PORT_TIMEOUT = 0.8
+NAME_TIMEOUT = 1.5
+
+OUI_FILES = [
+    "/usr/share/hwdata/oui.txt",            # hwdata (Arch: hwdata)
+    "/usr/share/misc/oui.txt",              # hwdata on some distros
+    "/usr/share/nmap/nmap-mac-prefixes",    # nmap
+    "/usr/share/ieee-data/oui.txt",         # ieee-data
+]
+
+
+def is_ip(s):
+    return bool(IP_RE.match(s or ""))
+
+
+def is_mac(s):
+    return bool(MAC_RE.match((s or "").lower()))
+
+
+def emit(obj):
+    sys.stdout.write(json.dumps(obj, separators=(",", ":")) + "\n")
+    sys.stdout.flush()
+
+
+def die(msg, code=2):
+    emit({"type": "error", "message": msg})
+    sys.exit(code)
+
+
+def run_json(argv):
+    try:
+        out = subprocess.run(argv, capture_output=True, text=True, timeout=5).stdout
+        return json.loads(out) if out.strip() else []
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return []
+
+
+# ---------------------------------------------------------------- interfaces
+
+def interfaces():
+    """Local IPv4 networks, the default route, and our own MACs per link."""
+    links = {}
+    for link in run_json(["ip", "-j", "link", "show"]):
+        links[link.get("ifname")] = (link.get("address") or "").lower()
+    nets = []
+    for a in run_json(["ip", "-j", "-4", "addr", "show"]):
+        name = a.get("ifname", "")
+        if name == "lo":
+            continue
+        for ai in a.get("addr_info", []):
+            if ai.get("family") != "inet" or ai.get("scope") != "global":
+                continue
+            net = ipaddress.ip_interface(f"{ai['local']}/{ai['prefixlen']}").network
+            nets.append({
+                "ifname": name, "ip": ai["local"], "prefixlen": ai["prefixlen"],
+                "network": str(net), "mac": links.get(name, ""),
+                "hosts": net.num_addresses - 2 if net.prefixlen < 31 else net.num_addresses,
+            })
+    gateway = ""
+    gw_if = ""
+    for r in run_json(["ip", "-j", "-4", "route", "show", "default"]):
+        gateway = r.get("gateway", "") or gateway
+        gw_if = r.get("dev", "") or gw_if
+        if gateway:
+            break
+    # The default range is the network the default route leaves by; failing
+    # that, the first global address we have.
+    default = ""
+    for n in nets:
+        if n["ifname"] == gw_if:
+            default = n["network"]
+            break
+    if not default and nets:
+        default = nets[0]["network"]
+    return {"networks": nets, "gateway": gateway, "gateway_if": gw_if, "default": default}
+
+
+# ---------------------------------------------------------------- range parse
+
+def parse_range(text):
+    """'192.168.0.0/24', '192.168.0.1-254', '192.168.0.1-192.168.0.50', a single
+    IP, or a comma/space separated mix of those. Returns a de-duplicated,
+    ordered list of address strings."""
+    out = []
+    seen = set()
+
+    def add(ip):
+        s = str(ip)
+        if s not in seen:
+            seen.add(s)
+            out.append(s)
+
+    for part in re.split(r"[,\s]+", (text or "").strip()):
+        if not part:
+            continue
+        if "/" in part:
+            net = ipaddress.ip_network(part, strict=False)
+            if net.version != 4:
+                raise ValueError("IPv6 is not supported")
+            if net.num_addresses > MAX_HOSTS + 2:
+                raise ValueError(f"range is larger than {MAX_HOSTS} hosts")
+            hosts = list(net.hosts()) if net.prefixlen < 31 else list(net)
+            for h in hosts:
+                add(h)
+        elif "-" in part:
+            lo, hi = part.split("-", 1)
+            if not is_ip(lo):
+                raise ValueError(f"not an address: {lo}")
+            if is_ip(hi):
+                a, b = ipaddress.ip_address(lo), ipaddress.ip_address(hi)
+            elif hi.isdigit() and 0 <= int(hi) <= 255:
+                a = ipaddress.ip_address(lo)
+                b = ipaddress.ip_address(lo.rsplit(".", 1)[0] + "." + hi)
+            else:
+                raise ValueError(f"bad range end: {hi}")
+            if b < a:
+                raise ValueError("range end is before its start")
+            if int(b) - int(a) + 1 > MAX_HOSTS:
+                raise ValueError(f"range is larger than {MAX_HOSTS} hosts")
+            for i in range(int(a), int(b) + 1):
+                add(ipaddress.ip_address(i))
+        elif is_ip(part):
+            add(part)
+        else:
+            raise ValueError(f"not an address or range: {part}")
+        if len(out) > MAX_HOSTS:
+            raise ValueError(f"range is larger than {MAX_HOSTS} hosts")
+    if not out:
+        raise ValueError("empty range")
+    return out
+
+
+# ---------------------------------------------------------------- OUI vendor
+
+_oui = None
+
+
+def load_oui():
+    global _oui
+    if _oui is not None:
+        return _oui
+    _oui = {}
+    for path in OUI_FILES:
+        try:
+            with open(path, encoding="utf-8", errors="replace") as f:
+                if path.endswith("nmap-mac-prefixes"):
+                    for line in f:
+                        if line.startswith("#") or len(line) < 8:
+                            continue
+                        pfx, _, name = line.partition(" ")
+                        _oui.setdefault(pfx.strip().upper(), name.strip())
+                else:
+                    for line in f:
+                        if "(hex)" not in line:
+                            continue
+                        pfx, _, name = line.partition("(hex)")
+                        _oui.setdefault(pfx.strip().replace("-", "").upper(), name.strip())
+        except OSError:
+            continue
+        if _oui:
+            break
+    return _oui
+
+
+def vendor_for(mac):
+    if not is_mac(mac):
+        return ""
+    first = int(mac[0:2], 16)
+    if first & 0x02:
+        # Locally administered: a phone's per-network random MAC, a VM with a
+        # hand-set address, or a laptop with privacy on. Nothing to look up.
+        return "Private (randomized)"
+    return load_oui().get(mac.replace(":", "").upper()[:6], "")
+
+
+# ---------------------------------------------------------------- NetBIOS
+
+def nbstat_packet():
+    # A node-status request for the wildcard name "*": first-level encoded,
+    # padded to 16 bytes with NULs, type NBSTAT (0x21), class IN.
+    name = b"*" + b"\x00" * 15
+    encoded = b"".join(bytes([0x41 + (c >> 4), 0x41 + (c & 0x0F)]) for c in name)
+    return struct.pack(">HHHHHH", 0x1EEE, 0x0000, 1, 0, 0, 0) + b"\x20" + encoded + b"\x00" + struct.pack(">HH", 0x21, 0x01)
+
+
+def parse_nbstat(data):
+    """Returns (computer_name, workgroup, mac) from a node-status reply.
+
+    Layout: 12-byte header, QDCOUNT questions (each a 34-byte encoded name +
+    type + class), then the answer: 34-byte name, type, class, ttl, rdlength,
+    NUM_NAMES, NUM_NAMES x 18-byte entries, then the 6-byte unit id (MAC)."""
+    try:
+        if len(data) < 12:
+            return "", "", ""
+        qdcount, ancount = struct.unpack(">HH", data[4:8])
+        if ancount < 1:
+            return "", "", ""
+        p = 12 + qdcount * (34 + 4)
+        p += 34 + 2 + 2 + 4 + 2
+        count = data[p]
+        p += 1
+        computer = workgroup = ""
+        for _ in range(count):
+            if p + 18 > len(data):
+                break
+            raw = data[p:p + 15]
+            suffix = data[p + 15]
+            flags = struct.unpack(">H", data[p + 16:p + 18])[0]
+            p += 18
+            label = raw.decode("latin-1").rstrip(" \x00")
+            if suffix == 0x00:
+                if flags & 0x8000:
+                    workgroup = workgroup or label
+                else:
+                    computer = computer or label
+        mac = ""
+        if p + 6 <= len(data):
+            unit = data[p:p + 6]
+            if any(unit):
+                mac = ":".join(f"{b:02x}" for b in unit)
+        return computer, workgroup, mac
+    except (IndexError, struct.error):
+        return "", "", ""
+
+
+class _NbProto(asyncio.DatagramProtocol):
+    def __init__(self, fut):
+        self.fut = fut
+
+    def datagram_received(self, data, addr):
+        if not self.fut.done():
+            self.fut.set_result(data)
+
+    def error_received(self, exc):
+        if not self.fut.done():
+            self.fut.set_result(b"")
+
+
+async def netbios(ip, timeout=NAME_TIMEOUT):
+    loop = asyncio.get_running_loop()
+    fut = loop.create_future()
+    try:
+        transport, _ = await loop.create_datagram_endpoint(lambda: _NbProto(fut), remote_addr=(ip, 137))
+    except OSError:
+        return "", "", ""
+    try:
+        transport.sendto(nbstat_packet())
+        data = await asyncio.wait_for(fut, timeout)
+        return parse_nbstat(data)
+    except (asyncio.TimeoutError, OSError):
+        return "", "", ""
+    finally:
+        transport.close()
+
+
+# ---------------------------------------------------------------- probes
+
+async def ping(ip, sem):
+    async with sem:
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                "ping", "-n", "-c", "1", "-W", str(PING_TIMEOUT), ip,
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+            out, _ = await asyncio.wait_for(proc.communicate(), PING_TIMEOUT + 2)
+        except (OSError, asyncio.TimeoutError):
+            return False, None
+        if proc.returncode != 0:
+            return False, None
+        m = re.search(rb"time=([\d.]+) ms", out)
+        return True, (float(m.group(1)) if m else None)
+
+
+async def probe_port(ip, port, sem):
+    async with sem:
+        try:
+            _, w = await asyncio.wait_for(asyncio.open_connection(ip, port), PORT_TIMEOUT)
+        except (OSError, asyncio.TimeoutError):
+            return None
+        w.close()
+        try:
+            await w.wait_closed()
+        except OSError:
+            pass
+        return port
+
+
+async def neigh(ip):
+    """MAC + state for ip from the kernel neighbour table, if any."""
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            "ip", "-j", "neigh", "show", "to", ip,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        out, _ = await asyncio.wait_for(proc.communicate(), 3)
+        rows = json.loads(out) if out.strip() else []
+    except (OSError, ValueError, asyncio.TimeoutError):
+        return "", ""
+    for r in rows:
+        mac = (r.get("lladdr") or "").lower()
+        state = " ".join(r.get("state", [])) if isinstance(r.get("state"), list) else str(r.get("state", ""))
+        if mac and is_mac(mac):
+            return mac, state
+    return "", ""
+
+
+async def rdns(ip):
+    loop = asyncio.get_running_loop()
+    try:
+        name = await asyncio.wait_for(loop.run_in_executor(None, socket.gethostbyaddr, ip), NAME_TIMEOUT + 1)
+        return name[0]
+    except (OSError, asyncio.TimeoutError, UnicodeError):
+        return ""
+
+
+async def mdns(ip):
+    if not shutil.which("avahi-resolve-address"):
+        return ""
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            "avahi-resolve-address", ip,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        out, _ = await asyncio.wait_for(proc.communicate(), NAME_TIMEOUT)
+    except (OSError, asyncio.TimeoutError):
+        return ""
+    parts = out.decode(errors="replace").split()
+    return parts[1] if len(parts) >= 2 else ""
+
+
+def guess_kind(host, gateway, self_ips):
+    """A rough silhouette for the row icon. Most specific evidence first; a
+    Synology serving IPP is still a NAS, and a Mac serving SMB is still a Mac."""
+    ip = host["ip"]
+    ports = set(host["ports"])
+    vendor = host["vendor"].lower()
+    if ip in self_ips:
+        return "self"
+    if ip == gateway:
+        return "gateway"
+    if 8006 in ports:
+        return "proxmox"
+    if 11443 in ports or "ubiquiti" in vendor:
+        return "unifi"
+    if "synology" in vendor or "qnap" in vendor or ports & {5000, 5001} or (2049 in ports and 445 in ports):
+        return "nas"
+    if 554 in ports or "hikvision" in vendor or "dahua" in vendor or "axis" in vendor or "reolink" in vendor:
+        return "camera"
+    if "apple" in vendor or 62078 in ports or 548 in ports or (88 in ports and 5900 in ports):
+        return "apple"
+    if 3389 in ports or 5985 in ports or (host["netbios"] and 445 in ports and 22 not in ports):
+        return "windows"
+    if 9100 in ports or 631 in ports or 515 in ports or any(v in vendor for v in ("canon", "brother", "hewlett", "hp inc", "epson", "kyocera", "ricoh", "xerox", "lexmark", "konica")):
+        return "printer"
+    if "proxmox" in vendor:
+        return "vm"
+    if host["netbios"]:
+        return "windows"
+    if 22 in ports:
+        return "linux"
+    if ports & {80, 443, 8080, 8443}:
+        return "web"
+    if any(v in vendor for v in ("espressif", "tuya", "sonoff", "shelly", "nest", "ring", "amazon", "sonos", "roku", "lg innotek", "murata")):
+        return "iot"
+    if any(v in vendor for v in ("samsung", "oneplus", "xiaomi", "motorola", "huawei", "oppo")):
+        return "mobile"
+    return "unknown"
+
+
+async def scan_host(ip, ctx):
+    ping_task = asyncio.create_task(ping(ip, ctx["ping_sem"]))
+    port_tasks = [asyncio.create_task(probe_port(ip, p, ctx["port_sem"])) for p in PORTS]
+    alive, rtt = await ping_task
+    open_ports = [p for p in await asyncio.gather(*port_tasks) if p]
+    mac, state = await neigh(ip)
+    arp_alive = bool(mac) and not any(s in state for s in ("FAILED", "INCOMPLETE"))
+    if ip in ctx["self_ips"]:
+        alive = True
+        mac = ctx["self_macs"].get(ip, mac)
+    if not (alive or open_ports or arp_alive):
+        return None
+    host = {
+        "type": "host", "ip": ip, "alive": True,
+        "ping": alive, "rtt": rtt, "mac": mac, "vendor": vendor_for(mac),
+        "ports": sorted(open_ports), "services": [PORTS[p] for p in sorted(open_ports)],
+        "dns": "", "netbios": "", "workgroup": "", "mdns": "", "name": "",
+        "kind": "", "seen": int(time.time()),
+    }
+    host["kind"] = guess_kind(host, ctx["gateway"], ctx["self_ips"])
+    emit(host)
+    # Names come second so the row is on screen while they resolve.
+    dns_r, nb_r, mdns_r = await asyncio.gather(rdns(ip), netbios(ip), mdns(ip))
+    host["dns"] = dns_r
+    host["netbios"], host["workgroup"], nb_mac = nb_r
+    host["mdns"] = mdns_r
+    if not host["mac"] and nb_mac and is_mac(nb_mac):
+        # Off-subnet Windows hosts answer node-status with their own MAC —
+        # the only way to get one across a router without SNMP.
+        host["mac"] = nb_mac
+        host["vendor"] = vendor_for(nb_mac)
+    if ip in ctx["self_ips"]:
+        host["dns"] = host["dns"] or socket.gethostname()
+    host["name"] = host["dns"] or host["netbios"] or host["mdns"]
+    host["kind"] = guess_kind(host, ctx["gateway"], ctx["self_ips"])
+    host["type"] = "update"
+    emit(host)
+    return host
+
+
+async def replay_fixture(path):
+    """TEKSCAN_FIXTURE=<jsonl>: play a recorded scan back instead of probing
+    anything — for screenshots and for exercising the window offline."""
+    with open(path) as f:
+        for line in f:
+            line = line.strip()
+            if line:
+                sys.stdout.write(line + "\n")
+                sys.stdout.flush()
+                await asyncio.sleep(0.03)
+
+
+async def scan(range_text):
+    fixture = os.environ.get("TEKSCAN_FIXTURE")
+    if fixture:
+        await replay_fixture(fixture)
+        return
+    try:
+        targets = parse_range(range_text)
+    except ValueError as e:
+        die(str(e))
+    info = interfaces()
+    self_ips = {n["ip"] for n in info["networks"]}
+    self_macs = {n["ip"]: n["mac"] for n in info["networks"]}
+    ctx = {
+        "ping_sem": asyncio.Semaphore(PING_CONCURRENCY),
+        "port_sem": asyncio.Semaphore(PORT_CONCURRENCY),
+        "gateway": info["gateway"], "self_ips": self_ips, "self_macs": self_macs,
+    }
+    load_oui()
+    started = time.time()
+    emit({"type": "start", "range": range_text, "total": len(targets), "gateway": info["gateway"]})
+    results = []
+    done = 0
+    tasks = [asyncio.create_task(scan_host(ip, ctx)) for ip in targets]
+    for fut in asyncio.as_completed(tasks):
+        h = await fut
+        done += 1
+        if h:
+            results.append(h)
+        if done % 8 == 0 or done == len(targets):
+            emit({"type": "progress", "done": done, "total": len(targets), "found": len(results)})
+    results.sort(key=lambda h: tuple(int(x) for x in h["ip"].split(".")))
+    for h in results:
+        h.pop("type", None)
+    try:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = LAST_SCAN.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"range": range_text, "when": int(started), "hosts": results}))
+        tmp.replace(LAST_SCAN)
+    except OSError:
+        pass
+    emit({"type": "done", "found": len(results), "total": len(targets), "seconds": round(time.time() - started, 1)})
+
+
+# ---------------------------------------------------------------- export / wol
+
+def cell(value):
+    """Names come off the network; a spreadsheet would run one that starts
+    like a formula, so those get a leading apostrophe."""
+    s = str(value or "")
+    return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s
+
+
+def export_csv(path=None):
+    try:
+        data = json.loads(LAST_SCAN.read_text())
+    except (OSError, ValueError):
+        die("no scan to export yet")
+    if not path:
+        downloads = Path(os.environ.get("XDG_DOWNLOAD_DIR", Path.home() / "Downloads"))
+        downloads.mkdir(parents=True, exist_ok=True)
+        path = downloads / time.strftime("tekscan-%Y%m%d-%H%M%S.csv")
+    path = Path(path)
+    if path.is_symlink():
+        die("refusing to write through a symlink")
+    with open(path, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["ip", "name", "dns", "netbios", "workgroup", "mdns", "mac", "vendor", "kind", "ping", "rtt_ms", "ports", "services"])
+        for h in data.get("hosts", []):
+            w.writerow([h["ip"], cell(h["name"]), cell(h["dns"]), cell(h["netbios"]), cell(h["workgroup"]), cell(h["mdns"]),
+                        h["mac"], cell(h["vendor"]), h["kind"],
+                        "yes" if h["ping"] else "no", "" if h["rtt"] is None else h["rtt"],
+                        " ".join(map(str, h["ports"])), " ".join(h["services"])])
+    emit({"type": "exported", "path": str(path), "count": len(data.get("hosts", []))})
+
+
+def wol(mac, broadcast="255.255.255.255"):
+    mac = (mac or "").lower()
+    if not is_mac(mac):
+        die("not a MAC address")
+    packet = b"\xff" * 6 + bytes.fromhex(mac.replace(":", "")) * 16
+    targets = {broadcast}
+    for n in interfaces()["networks"]:
+        targets.add(str(ipaddress.ip_network(n["network"]).broadcast_address))
+    sent = 0
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        for t in targets:
+            for port in (7, 9):
+                try:
+                    s.sendto(packet, (t, port))
+                    sent += 1
+                except OSError:
+                    pass
+    emit({"type": "wol", "mac": mac, "sent": sent})
+
+
+# ---------------------------------------------------------------- main
+
+def main(argv):
+    if len(argv) < 2:
+        die("usage: tekscan interfaces|scan <range>|export-csv [path]|wol <mac>|vendor <mac>|netbios <ip>")
+    cmd, args = argv[1], argv[2:]
+    if cmd == "interfaces":
+        emit({"type": "interfaces", **interfaces()})
+    elif cmd == "scan":
+        if not args:
+            die("scan needs a range")
+        try:
+            asyncio.run(scan(" ".join(args)))
+        except KeyboardInterrupt:
+            emit({"type": "cancelled"})
+    elif cmd == "export-csv":
+        export_csv(args[0] if args else None)
+    elif cmd == "wol":
+        if not args:
+            die("wol needs a MAC")
+        wol(args[0])
+    elif cmd == "vendor":
+        emit({"type": "vendor", "mac": args[0] if args else "", "vendor": vendor_for(args[0].lower() if args else "")})
+    elif cmd == "netbios":
+        if not args or not is_ip(args[0]):
+            die("netbios needs an IP")
+        c, w, m = asyncio.run(netbios(args[0]))
+        emit({"type": "netbios", "ip": args[0], "netbios": c, "workgroup": w, "mac": m})
+    elif cmd == "parse-range":
+        try:
+            ips = parse_range(" ".join(args))
+            emit({"type": "range", "count": len(ips), "first": ips[0], "last": ips[-1]})
+        except ValueError as e:
+            die(str(e))
+    else:
+        die(f"unknown command: {cmd}")
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv)
+    except BrokenPipeError:
+        pass

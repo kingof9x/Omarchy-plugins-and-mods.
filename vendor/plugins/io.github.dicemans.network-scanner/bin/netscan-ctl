@@ -1,0 +1,354 @@
+#!/bin/bash
+
+# Helper for the io.github.dicemans.network-scanner Omarchy shell plugin.
+#
+# The QML panel stays presentational: every probe, resolution and lookup lives
+# here so it can be read, tested, and fixed from a terminal without touching
+# the shell.
+#
+#   netscan-ctl deps           what is installed/running, one line each
+#   netscan-ctl fix-deps       install + activate what is missing (one pkexec)
+#   netscan-ctl network        what would be scanned: cidr, iface, own ip, mode
+#   netscan-ctl scan           TSV, one line per discovered device
+#
+# Scanning is strictly on demand and strictly local: nothing here runs
+# periodically, nothing leaves the link the machine already sits on, and the
+# scan itself needs no elevation — ping, ip, and the avahi tools all work
+# unprivileged. Elevation exists in exactly one place: fix-deps, which
+# installs the missing pieces and starts avahi-daemon behind a single polkit
+# authorization on a fresh machine.
+#
+# Coverage on wide networks: a /24 or smaller is swept whole. Anything wider
+# would mean thousands of probes, so the sweep is clamped to the machine's own
+# /24 and topped up with every address the kernel's neighbour table and mDNS
+# already know about across the full subnet — the devices that are actually
+# there, without carpet-bombing the address space. `network` reports which of
+# the two modes applies as full|partial.
+
+set -uo pipefail
+LC_ALL=C
+
+# Hard caps on everything read from external tools: no producer may grow the
+# long-running shell process, and no read is buffered unbounded.
+MAX_ROWS=256        # devices listed
+MAX_SWEEP=1024      # addresses probed in one scan
+MAX_BYTES=262144    # bytes accepted from any single invocation
+MAX_FIELD=256       # characters kept per field
+MAX_DIAG=400        # characters of diagnostic text ever printed
+
+OUI_FILE=/usr/share/nmap/nmap-mac-prefixes
+
+clip() {
+  # Strip the field/line separators the TSV relies on, and the markup
+  # characters a Qt Text or tooltip would interpret instead of showing
+  # literally — an mDNS hostname is attacker-influenced.
+  local value="${1//[$'\t\n\r']/ }"
+  value="${value//[<>&]/}"
+  printf '%s' "${value:0:MAX_FIELD}"
+}
+
+die() {
+  local reason="${1:0:MAX_DIAG}"
+  echo "$reason" >&2
+  exit 1
+}
+
+require_tools() {
+  command -v ip >/dev/null 2>&1 || die "ip-missing"
+  command -v ping >/dev/null 2>&1 || die "ping-missing"
+}
+
+# ------------------------------------------------------------------- deps
+
+# One line per piece: name \t ok|missing|inactive. The panel turns any
+# non-ok line into the setup card; the names are stable contract, the
+# wording lives in Model.js. The scan itself never blocks on these — it
+# degrades to IPs and latencies — but a fresh machine should be offered the
+# full experience, not silently shown less.
+cmd_deps() {
+  local iproute_state=ok iputils_state=ok avahi_state=ok nmap_state=ok wlclip_state=ok
+  command -v ip >/dev/null 2>&1 || iproute_state=missing
+  command -v ping >/dev/null 2>&1 || iputils_state=missing
+  if ! command -v avahi-resolve >/dev/null 2>&1 || ! command -v avahi-browse >/dev/null 2>&1; then
+    avahi_state=missing
+  elif ! pgrep -x avahi-daemon >/dev/null 2>&1; then
+    # Installed but not running: the tools would sit and time out, so the
+    # names would silently never come.
+    avahi_state=inactive
+  fi
+  [[ -r $OUI_FILE ]] || nmap_state=missing
+  command -v wl-copy >/dev/null 2>&1 || wlclip_state=missing
+  printf 'iproute2\t%s\n' "$iproute_state"
+  printf 'iputils\t%s\n' "$iputils_state"
+  printf 'avahi\t%s\n' "$avahi_state"
+  printf 'nmap\t%s\n' "$nmap_state"
+  printf 'wl-clipboard\t%s\n' "$wlclip_state"
+}
+
+# Install and activate whatever `deps` reported, in ONE pkexec call so the
+# user authenticates once. It runs from the shell with no terminal, so the
+# elevation goes through polkit (pkexec), which asks graphically. avahi is
+# only enabled when its daemon is not already up — a fix for a missing
+# vendor table must not touch services.
+cmd_fix_deps() {
+  command -v pkexec >/dev/null 2>&1 || die "polkit-missing"
+  command -v pacman >/dev/null 2>&1 || die "pacman-missing"
+
+  local -a pkgs=()
+  command -v ip >/dev/null 2>&1 || pkgs+=(iproute2)
+  command -v ping >/dev/null 2>&1 || pkgs+=(iputils)
+  { command -v avahi-resolve >/dev/null 2>&1 && command -v avahi-browse >/dev/null 2>&1; } \
+    || pkgs+=(avahi)
+  [[ -r $OUI_FILE ]] || pkgs+=(nmap)
+  command -v wl-copy >/dev/null 2>&1 || pkgs+=(wl-clipboard)
+
+  local start_avahi=0
+  pgrep -x avahi-daemon >/dev/null 2>&1 || start_avahi=1
+
+  # Nothing to install and the daemon answers: nothing left that needs root.
+  if ((${#pkgs[@]} == 0 && start_avahi == 0)); then
+    return 0
+  fi
+
+  # `enable --now`: a name daemon that only lives until the next reboot
+  # would put the setup card right back tomorrow.
+  local err rc
+  err=$(pkexec sh -c '
+    set -e
+    start="$1"; shift
+    if [ "$#" -gt 0 ]; then pacman -S --needed --noconfirm -- "$@"; fi
+    if [ "$start" = 1 ]; then systemctl enable --now avahi-daemon.service; fi
+  ' fix "$start_avahi" "${pkgs[@]}" 2>&1 >/dev/null)
+  rc=$?
+  if ((rc == 126 || rc == 127)); then die "fix-dismissed"; fi
+  if ((rc != 0)); then
+    err=$(printf '%s\n' "$err" | head -1)
+    die "${err:-fix-failed}"
+  fi
+}
+
+# ---------------------------------------------------------------- ip math
+
+ip4_to_int() {
+  local IFS=. a b c d
+  read -r a b c d <<<"$1"
+  echo "$(((a << 24) | (b << 16) | (c << 8) | d))"
+}
+
+int_to_ip4() {
+  echo "$((($1 >> 24) & 255)).$((($1 >> 16) & 255)).$((($1 >> 8) & 255)).$(($1 & 255))"
+}
+
+valid_ip4() { [[ $1 =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; }
+
+# The interface, own address, prefix and gateway of the default route. One
+# line: iface \t ownip \t prefix \t gateway. Dies with no-network when the
+# machine has no IPv4 route out.
+route_info() {
+  local line iface own gw prefix addr
+  line=$(ip -4 route get 1.1.1.1 2>/dev/null | head -1)
+  iface=$(sed -n 's/.* dev \([^ ]*\).*/\1/p' <<<"$line")
+  own=$(sed -n 's/.* src \([^ ]*\).*/\1/p' <<<"$line")
+  gw=$(sed -n 's/.* via \([^ ]*\).*/\1/p' <<<"$line")
+  [[ -n $iface && -n $own ]] || die "no-network"
+  valid_ip4 "$own" || die "no-network"
+  # The prefix comes from the address that carries the src ip, not the first
+  # address on the interface — a machine can hold several.
+  addr=$(ip -4 -o addr show dev "$iface" 2>/dev/null | head -n 8 \
+    | grep -F " $own/" | head -1)
+  prefix=$(sed -n "s|.* $own/\([0-9]*\) .*|\1|p" <<<"$addr")
+  [[ $prefix =~ ^[0-9]+$ ]] || prefix=24
+  printf '%s\t%s\t%s\t%s\n' "$iface" "$own" "$prefix" "$gw"
+}
+
+# ---------------------------------------------------------------- network
+
+cmd_network() {
+  require_tools
+  local iface own prefix gw
+  IFS=$'\t' read -r iface own prefix gw < <(route_info) || exit 1
+  local ownint netint mode=full
+  ownint=$(ip4_to_int "$own")
+  netint=$((ownint & (0xFFFFFFFF << (32 - prefix)) & 0xFFFFFFFF))
+  ((prefix < 24)) && mode=partial
+  printf '%s/%s\t%s\t%s\t%s\n' "$(int_to_ip4 "$netint")" "$prefix" "$iface" "$own" "$mode"
+}
+
+# ------------------------------------------------------------------- scan
+
+# One line per device:
+#   ip \t latency-ms \t mac \t mdns-name \t rdns-name \t vendor \t self \t gateway
+# Latency is empty for a device that answered ARP but not ICMP; names and
+# vendor are empty rather than guessed at.
+cmd_scan() {
+  require_tools
+  local iface own prefix gw
+  IFS=$'\t' read -r iface own prefix gw < <(route_info) || exit 1
+
+  local ownint netint size
+  ownint=$(ip4_to_int "$own")
+  netint=$((ownint & (0xFFFFFFFF << (32 - prefix)) & 0xFFFFFFFF))
+  size=$((1 << (32 - prefix)))
+
+  in_subnet() {
+    local n
+    n=$(ip4_to_int "$1")
+    ((n >= netint && n < netint + size))
+  }
+
+  # mDNS discovery runs while the sweep pings: avahi-browse waits out its
+  # timeout regardless, so paying it in parallel keeps the whole scan short.
+  # Its output lands in a private temp file because a background job cannot
+  # write a shell variable.
+  local browse_tmp=""
+  if command -v avahi-browse >/dev/null 2>&1; then
+    browse_tmp=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/netscan-browse.XXXXXX") || browse_tmp=""
+  fi
+  local browse_pid=""
+  if [[ -n $browse_tmp ]]; then
+    # Expanded now, not at exit: browse_tmp is a local and is gone by the
+    # time the EXIT trap runs.
+    trap "rm -f '$browse_tmp'" EXIT
+    ( timeout 6 avahi-browse -atrp 2>/dev/null | head -c "$MAX_BYTES" >"$browse_tmp" ) &
+    browse_pid=$!
+  fi
+
+  # Candidate addresses: the whole subnet when it is a /24 or smaller, else
+  # the own /24 plus everything the neighbour table already holds — the
+  # clamped mode documented at the top of this file.
+  local -a candidates=()
+  local sweep_base sweep_size i
+  if ((prefix >= 31)); then
+    candidates+=("$own"); [[ -n $gw ]] && candidates+=("$gw")
+  else
+    if ((prefix >= 24)); then
+      sweep_base=$netint; sweep_size=$size
+    else
+      sweep_base=$((ownint & 0xFFFFFF00)); sweep_size=256
+    fi
+    for ((i = sweep_base + 1; i < sweep_base + sweep_size - 1; i++)); do
+      candidates+=("$(int_to_ip4 "$i")")
+    done
+    if ((prefix < 24)); then
+      local nip
+      while read -r nip; do
+        valid_ip4 "$nip" || continue
+        in_subnet "$nip" && candidates+=("$nip")
+      done < <(ip -4 neigh show dev "$iface" 2>/dev/null | head -n "$MAX_SWEEP" | awk '{print $1}')
+      [[ -n $gw ]] && candidates+=("$gw")
+    fi
+  fi
+
+  # The sweep: one unprivileged ping per candidate, heavily parallel, each
+  # answer reduced to "ip \t rtt-ms" on the spot. Output is bounded and the
+  # candidate list is capped before it fans out.
+  local sweep
+  sweep=$(printf '%s\n' "${candidates[@]}" | sort -u | head -n "$MAX_SWEEP" \
+    | xargs -P 128 -n 1 bash -c '
+        out=$(ping -n -c 1 -W 1 -- "$0" 2>/dev/null) || exit 0
+        t=${out#*time=}; t=${t%% ms*}
+        [ "$t" != "$out" ] && printf "%s\t%s\n" "$0" "$t"' \
+    | head -c "$MAX_BYTES" | head -n "$MAX_ROWS")
+
+  declare -A lat=()
+  local sip srtt
+  while IFS=$'\t' read -r sip srtt; do
+    [[ -n $sip ]] && lat[$sip]=$srtt
+  done <<<"$sweep"
+
+  # The neighbour table right after the sweep: every candidate was just
+  # probed, so a live host that filters ICMP still shows up here with a fresh
+  # ARP answer. FAILED and INCOMPLETE are the dead ones; STALE entries that
+  # were not part of the sweep keep whatever truth they had.
+  declare -A mac=()
+  local nip nmac nstate
+  while read -r nip nmac nstate; do
+    valid_ip4 "$nip" || continue
+    in_subnet "$nip" || continue
+    [[ $nmac =~ ^([0-9a-f]{2}:){5}[0-9a-f]{2}$ ]] || continue
+    mac[$nip]=$nmac
+    if [[ -z ${lat[$nip]:-} ]]; then
+      case "$nstate" in
+        REACHABLE | DELAY | PROBE | STALE) lat[$nip]="" ;;
+      esac
+    fi
+  done < <(ip -4 neigh show dev "$iface" 2>/dev/null | head -n "$MAX_SWEEP" \
+    | awk '$2 == "lladdr" {print $1, tolower($3), $NF}')
+
+  # mDNS names, two sources merged: the browse dump that ran alongside the
+  # sweep (free), then one bounded reverse lookup per still-nameless device.
+  declare -A mdns=()
+  local bip bname
+  if [[ -n $browse_pid ]]; then
+    wait "$browse_pid" 2>/dev/null
+    while IFS=$'\t' read -r bip bname; do
+      valid_ip4 "$bip" || continue
+      [[ -n ${lat[$bip]+x} && -z ${mdns[$bip]:-} ]] && mdns[$bip]=$bname
+    done < <(awk -F';' '$1 == "=" && $3 == "IPv4" && $8 ~ /^[0-9.]+$/ {print $8 "\t" $7}' \
+      "$browse_tmp" 2>/dev/null | head -n "$MAX_ROWS")
+  fi
+  if command -v avahi-resolve >/dev/null 2>&1; then
+    local -a unnamed=()
+    for sip in "${!lat[@]}"; do
+      [[ -z ${mdns[$sip]:-} && $sip != "$own" ]] && unnamed+=("$sip")
+    done
+    if ((${#unnamed[@]} > 0)); then
+      while IFS=$'\t' read -r bip bname; do
+        valid_ip4 "$bip" && mdns[$bip]=$bname
+      done < <(printf '%s\n' "${unnamed[@]}" | head -n "$MAX_ROWS" \
+        | xargs -P 16 -n 1 timeout 2 avahi-resolve -a 2>/dev/null \
+        | head -c "$MAX_BYTES" | head -n "$MAX_ROWS")
+    fi
+  fi
+
+  # Reverse DNS through the system resolver, same bounded fan-out.
+  declare -A rdns=()
+  if command -v getent >/dev/null 2>&1; then
+    while read -r bip bname _; do
+      valid_ip4 "$bip" && [[ -n $bname ]] && rdns[$bip]=$bname
+    done < <(printf '%s\n' "${!lat[@]}" | head -n "$MAX_ROWS" \
+      | xargs -P 16 -n 1 timeout 2 getent hosts 2>/dev/null \
+      | head -c "$MAX_BYTES" | head -n "$MAX_ROWS")
+  fi
+
+  oui_vendor() {
+    [[ -r $OUI_FILE ]] || return 0
+    local prefix6="${1//:/}"
+    prefix6="${prefix6:0:6}"
+    grep -i -m 1 "^${prefix6} " "$OUI_FILE" 2>/dev/null | head -c "$MAX_FIELD" | cut -d' ' -f2-
+  }
+
+  # The machine running the scan is a device on this network too, and the
+  # only one whose identity is certain.
+  lat[$own]=0
+  mac[$own]=$(head -c 64 "/sys/class/net/$iface/address" 2>/dev/null | tr -d '\n')
+  mdns[$own]=$(hostname 2>/dev/null)
+
+  local count=0 vendor is_self is_gw
+  for sip in "${!lat[@]}"; do
+    ((count++ >= MAX_ROWS)) && break
+    vendor=""
+    [[ -n ${mac[$sip]:-} ]] && vendor=$(oui_vendor "${mac[$sip]}")
+    is_self=0; [[ $sip == "$own" ]] && is_self=1
+    is_gw=0; [[ -n $gw && $sip == "$gw" ]] && is_gw=1
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+      "$(clip "$sip")" "$(clip "${lat[$sip]}")" "$(clip "${mac[$sip]:-}")" \
+      "$(clip "${mdns[$sip]:-}")" "$(clip "${rdns[$sip]:-}")" "$(clip "$vendor")" \
+      "$is_self" "$is_gw"
+  done
+}
+
+case "${1:-}" in
+  deps) cmd_deps ;;
+  fix-deps) cmd_fix_deps ;;
+  network) cmd_network ;;
+  scan) cmd_scan ;;
+  *)
+    cat >&2 <<'USAGE'
+usage: netscan-ctl deps | fix-deps
+       netscan-ctl network
+       netscan-ctl scan
+USAGE
+    exit 2
+    ;;
+esac
