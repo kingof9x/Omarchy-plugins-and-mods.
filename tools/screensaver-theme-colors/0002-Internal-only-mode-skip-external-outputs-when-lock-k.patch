@@ -1,0 +1,116 @@
+From e45bd9b39fe3ea25b47091f06035480ed5a2acf9 Mon Sep 17 00:00:00 2001
+From: kingof9x <5854946+kingof9x@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 03:04:42 -0800
+Subject: [PATCH 2/2] Internal-only mode: skip external outputs when
+ lock-keep-external is set
+
+For kingof9x's VJ setup: with the Display panel's 'Keep on while locked'
+toggle (~/.local/state/omarchy/toggles/lock-keep-external) the screensaver
+draws only on eDP/LVDS/DSI panels, and does not start when none is on.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Task: 2026-12-11-vj-lock-keep-external
+---
+ src/launch.rs  | 24 ++++++++++++++++++++++++
+ src/main.rs    |  4 ++++
+ src/options.rs |  4 ++++
+ src/wayland.rs |  7 +++++++
+ 4 files changed, 39 insertions(+)
+
+diff --git a/src/launch.rs b/src/launch.rs
+index 38527b9..c6ebd02 100644
+--- a/src/launch.rs
++++ b/src/launch.rs
+@@ -57,6 +57,30 @@ pub fn theme_colors_toggled_off() -> bool {
+     toggle_enabled("screensaver-theme-colors-off")
+ }
+ 
++/// `omarchy-toggle lock-keep-external` (the Display panel's "Keep on while locked", 2026-12-11,
++/// asked by kingof9x): external displays keep their picture, so the screensaver covers only the
++/// built-in panel.
++pub fn internal_only_toggled() -> bool {
++    toggle_enabled("lock-keep-external")
++}
++
++/// A built-in panel's connector name.
++pub fn is_internal_output(name: &str) -> bool {
++    ["eDP-", "LVDS-", "DSI-"].iter().any(|prefix| name.starts_with(prefix))
++}
++
++/// Whether Hyprland has a built-in panel turned on. With none (lid shut) an internal-only
++/// screensaver would have nowhere to draw and nothing to dismiss it, so it does not start.
++pub fn internal_output_on() -> bool {
++    let Ok(output) = Command::new("hyprctl").arg("monitors").output() else {
++        return true;
++    };
++    String::from_utf8_lossy(&output.stdout)
++        .lines()
++        .filter_map(|line| line.strip_prefix("Monitor "))
++        .any(|rest| is_internal_output(rest))
++}
++
+ /// An Omarchy toggle flag (`omarchy-toggle <name>`): set when its flag file exists.
+ fn toggle_enabled(name: &str) -> bool {
+     if command_exists("omarchy-toggle-enabled") {
+diff --git a/src/main.rs b/src/main.rs
+index 0369108..b9c944c 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -19,6 +19,7 @@ fn main() -> ExitCode {
+     options
+         .theme_colors
+         .get_or_insert_with(|| !launch::theme_colors_toggled_off());
++    options.internal_only = launch::internal_only_toggled();
+     let input = match options::load_input(&options) {
+         Ok(input) => input,
+         Err(error) => {
+@@ -55,6 +56,9 @@ fn run_overlay(options: Options, input: String) -> Result<i32> {
+     if launch::session_locked() && !options.force {
+         return Ok(0);
+     }
++    if options.internal_only && !launch::internal_output_on() {
++        return Ok(0);
++    }
+     if env::var_os("WAYLAND_DISPLAY").is_none() && env::var_os("WAYLAND_SOCKET").is_none() {
+         anyhow::bail!("no WAYLAND_DISPLAY (use --headless on this box)");
+     }
+diff --git a/src/options.rs b/src/options.rs
+index a40d4b5..25a2b3d 100644
+--- a/src/options.rs
++++ b/src/options.rs
+@@ -24,6 +24,9 @@ pub struct Options {
+     /// Map each effect's colours onto the active Omarchy theme's palette. None: on, unless the
+     /// `screensaver-theme-colors-off` toggle is set. The command-line switches override the toggle.
+     pub theme_colors: Option<bool>,
++    /// Draw only on built-in panels (eDP, LVDS, DSI). Set from the `lock-keep-external` toggle:
++    /// 2026-12-11, asked by kingof9x (a VJ), so visuals on external displays stay visible.
++    pub internal_only: bool,
+ }
+ 
+ impl Default for Options {
+@@ -47,6 +50,7 @@ impl Default for Options {
+             include_effects: Vec::new(),
+             exclude_effects: Vec::new(),
+             theme_colors: None,
++            internal_only: false,
+         }
+     }
+ }
+diff --git a/src/wayland.rs b/src/wayland.rs
+index 4036bb1..844ce71 100644
+--- a/src/wayland.rs
++++ b/src/wayland.rs
+@@ -177,6 +177,13 @@ impl App {
+         if self.surfaces.iter().any(|surface| surface.output == output) {
+             return;
+         }
++        // Internal-only (the lock-keep-external toggle): leave external displays alone.
++        if self.options.internal_only {
++            let name = self.output_state.info(&output).and_then(|info| info.name);
++            if name.is_some_and(|name| !crate::launch::is_internal_output(&name)) {
++                return;
++            }
++        }
+         let wl_surface = self.compositor.create_surface(qh);
+         let layer = self.layer_shell.create_layer_surface(
+             qh,

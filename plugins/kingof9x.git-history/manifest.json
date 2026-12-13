@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "kingof9x.git-history",
   "name": "Change History",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": "kingof9x",
   "license": "MIT",
-  "description": "Shows the git history of ~/.config, /etc, ~/.agents and Claude Code's memory, undoes a change with git revert, lists installed software, and sends your plugins, mods and tools to GitHub as a pull request",
+  "description": "Shows the git history of ~/.config, /etc, ~/.agents and Claude Code's memory, tells Claude's changes from yours, undoes a change with git revert, lists installed software, and sends your plugins, mods and tools to GitHub",
   "kinds": [
     "bar-widget"
   ],

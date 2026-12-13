@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "airtzro.claude-critter",
+  "name": "Claude Critter",
+  "version": "3.2.0",
+  "author": "airtzro",
+  "description": "The little Claude Code critter: roams the whole bar acting out what Claude Code is doing, and sleeps in its bed when no session runs",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Claude Critter",
+    "description": "Pixel Claude Code critter that roams the bar: thinking, reading, typing, running, waiting, idle and asleep",
+    "category": "AI",
+    "aliases": [
+      "claude",
+      "claude-code",
+      "critter"
+    ],
+    "allowMultiple": false
+  }
+}

@@ -8,7 +8,7 @@ into the window you were in, for example a Claude Code prompt.
 
 - Red while recording, hourglass while transcribing. Right-click cancels.
 - Width (~111 px) and glyph size follow the bar's icon size. It is the same width as the touch dock button
-  ([kingof9x.tomb-stone](../kingof9x.tomb-stone/)), so both are easy to hit with a finger.
+  ([kingof9x.touch-tools](../kingof9x.touch-tools/)), so both are easy to hit with a finger.
 
 Needs: the `superwhisper` command.
 

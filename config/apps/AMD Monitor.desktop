@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Name=AMD Monitor
+Comment=amdtop: AMD CPU, GPU, NPU and memory monitor
+Keywords=amdtop;system;monitor;gpu;npu;
+Exec=xdg-terminal-exec --app-id=TUI.float -e amdtop
+Terminal=false
+Type=Application
+Icon=btop
+StartupNotify=true

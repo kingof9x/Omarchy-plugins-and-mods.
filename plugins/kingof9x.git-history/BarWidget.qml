@@ -19,6 +19,15 @@ import "Model.js" as Model
 // into a temporary copy of github.com/kingof9x/Omarchy-plugins-and-mods., finds new ones, removes
 // private words and scans for secrets. "Publish" pushes that to a sync/ branch and opens (or updates)
 // a pull request. Nothing reaches main until kingof9x merges the pull request on GitHub.
+// 2026-12-10, Claude Code session, asked by kingof9x: uncommitted files are sorted by who made them
+// (change-ledger.py, fed by Claude Code hooks): Claude's work in progress, system files (shell.json,
+// the cursor-fx line), files Claude left, and kingof9x's own edits. Only kingof9x's own edits turn the
+// icon red and get a "Save my edits" button, so Claude's unfinished work is never committed by hand.
+// A badge counts Claude tasks finished since the card was last opened.
+// 2026-12-12, Claude Code session, asked by kingof9x: the icon is red only for errors that need
+// kingof9x: git cannot read a repo, change-ledger.py fails, an undo or save fails or needs a
+// follow-up step, or the GitHub check fails or finds a secret. Unsaved own edits show a small
+// accent dot instead. Why: Claude Code's own settings.json write turned the icon red for nothing.
 BarWidget {
   id: root
   moduleName: "kingof9x.git-history"
@@ -105,7 +114,11 @@ BarWidget {
   function refreshPackages() { if (!pkgProc.running) pkgProc.running = true }
 
   property bool popupOpen: false
-  function close() { popupOpen = false; resetSelection() }
+  function close() {
+    popupOpen = false; resetSelection()
+    // 2026-12-12: a failed action stays red until kingof9x has opened the card and closed it again.
+    if (messageBad) { message = ""; messageBad = false }
+  }
 
   property var commits: repos.map(function() { return [] })
   property var dirty: repos.map(function() { return 0 })
@@ -124,6 +137,63 @@ BarWidget {
   property string userEmail: ""
   property double now: Date.now()  // ms since 1970: too big for a QML int (32-bit)
   readonly property bool anyDirty: dirtyTotal > 0
+
+  // Errors that turn the icon red (see the header). repoErrors holds the last git error text per repo.
+  property var repoErrors: repos.map(function() { return "" })
+  property string ledgerError: ""
+  function setRepoError(i, text) {
+    if (root.repoErrors[i] === text) return
+    var e = root.repoErrors.slice(); e[i] = text; root.repoErrors = e
+  }
+  readonly property var errors: {
+    var l = []
+    for (var i = 0; i < repos.length; i++)
+      if (repoErrors[i] !== "") l.push(repos[i].label + ": " + repoErrors[i])
+    if (ledgerError !== "") l.push(ledgerError)
+    if (messageBad && message !== "") l.push(message)
+    if (ghState === "failed" || gh.blocks.length > 0) l.push("GitHub check: " + (gh.error !== "" ? gh.error : gh.blocks.length + " problem(s) block sending"))
+    return l
+  }
+  readonly property bool hasError: errors.length > 0
+
+  // Who made each uncommitted file (change-ledger.py status). Until it answers, every file counts as
+  // "mine", as before.
+  readonly property string ledgerScript: Qt.resolvedUrl("change-ledger.py").toString().replace(/^file:\/\//, "")
+  property var ledger: Model.parseLedger("")
+  readonly property bool claudeBusy: ledger.busy.length > 0
+  function groupList(i, grp) {
+    var g = ledger.repos[repos[i].key]
+    if (!g) return grp === "mine" ? changes[i].map(function(f) { return f.path }) : []
+    return g[grp] || []
+  }
+  function groupCount(i, grp) {
+    var g = ledger.repos[repos[i].key]
+    if (!g) return grp === "mine" ? (dirty[i] || 0) : 0
+    return (g[grp] || []).length
+  }
+  function groupOf(i, path) {
+    var g = ledger.repos[repos[i].key]
+    if (!g) return "mine"
+    for (var k = 0; k < Model.LEDGER_GROUPS.length; k++)
+      if ((g[Model.LEDGER_GROUPS[k]] || []).indexOf(path) >= 0) return Model.LEDGER_GROUPS[k]
+    return "mine"         // changed after the last status: treat as yours until the next one
+  }
+  function sumGroup(grp) {
+    var n = 0
+    for (var i = 0; i < repos.length; i++) n += groupCount(i, grp)
+    return n
+  }
+  readonly property int mineTotal: { ledger; dirty; return sumGroup("mine") }
+  readonly property int leftTotal: { ledger; dirty; return sumGroup("left") }
+  readonly property int repoMine: repoTab ? groupCount(tab, "mine") : 0
+  readonly property int repoClaude: repoTab ? groupCount(tab, "claude") : 0
+  readonly property int repoLeft: repoTab ? groupCount(tab, "left") : 0
+  readonly property int repoSystem: repoTab ? groupCount(tab, "system") : 0
+  // Undo waits for every file except system files (git revert stops by itself if it would touch one).
+  readonly property int repoBlocking: repoMine + repoClaude + repoLeft
+  function groupWord(grp) {
+    return grp === "claude" ? "Claude, working" : grp === "system" ? "system" : grp === "left" ? "left by Claude" : "yours"
+  }
 
   function resetSelection() { openSha = ""; confirmSha = ""; confirmSnapshot = false; diffPath = ""; diffLines = []; diffError = "" }
 
@@ -158,6 +228,7 @@ BarWidget {
       statusProcs.itemAt(i).running = true
     }
     identityProc.running = true
+    if (!ledgerProc.running) ledgerProc.running = true
     if (pkgTab) refreshPackages()
     if (tasksTab) refreshTasks()
   }
@@ -178,7 +249,7 @@ BarWidget {
   }
 
   function undo(c) {
-    if (!Model.isSha(c.sha) || root.dirty[root.tab] > 0) return
+    if (!Model.isSha(c.sha) || root.repoBlocking > 0) return
     var script = 'set -e; d=$1; n=$2; e=$3; sha=$4; '
       + 'g() { git -C "$d" -c safe.directory="$d" -c user.name="$n" -c user.email="$e" "$@"; }; '
       + 'g revert --no-edit "$sha" || { g revert --abort 2>/dev/null; echo "a later change touched the same lines" >&2; exit 1; }'
@@ -186,11 +257,15 @@ BarWidget {
     runAction(root.repo, script, [c.sha], "Undone: " + c.subject, follow)
   }
 
+  // 2026-12-10, Claude Code session, asked by kingof9x: commits only the files sorted as yours, never
+  // Claude's work in progress or system files. Paths go in as arguments, read literally (no globs).
   function snapshot() {
-    var script = 'set -e; d=$1; n=$2; e=$3; '
-      + 'g() { git -C "$d" -c safe.directory="$d" -c user.name="$n" -c user.email="$e" "$@"; }; '
-      + 'g add -A; g commit -q -m "Outside changes (not Claude): committed from Change History" -m "Committed by hand from the Change History bar widget before an undo. Not part of any Claude task."'
-    runAction(root.repo, script, [], "Committed the current changes", [])
+    var paths = root.groupList(root.tab, "mine")
+    if (paths.length === 0) return
+    var script = 'set -e; d=$1; n=$2; e=$3; shift 3; '
+      + 'g() { git --literal-pathspecs -C "$d" -c safe.directory="$d" -c user.name="$n" -c user.email="$e" "$@"; }; '
+      + 'g add -A -- "$@"; g commit -q -m "My own edits (not Claude): saved from Change History" -m "Saved by hand from the Change History bar widget. Not part of any Claude task." -- "$@"'
+    runAction(root.repo, script, paths, "Saved your edits (" + paths.length + (paths.length === 1 ? " file)" : " files)"), [])
   }
 
   Repeater {
@@ -203,6 +278,10 @@ BarWidget {
         id: proc
         command: root.gitBase(root.repos[index]).concat(["log", "-n", "40",
           "--format=%x1e%H%x1f%ct%x1f%s%x1f%b%x1d", "--name-only"])
+        stderr: StdioCollector { id: logErr; waitForEnd: true }
+        onExited: function(code) {
+          root.setRepoError(index, code === 0 ? "" : ("git log failed: " + String(logErr.text || "").trim().split("\n").pop()).slice(0, 240))
+        }
         stdout: StdioCollector {
           waitForEnd: true
           onStreamFinished: {
@@ -225,6 +304,10 @@ BarWidget {
         id: proc
         command: root.gitBase(root.repos[index]).concat(["-c", "core.quotePath=false",
           "status", "--porcelain", "-uall", "--ignore-submodules=dirty"])
+        stderr: StdioCollector { id: statusErr; waitForEnd: true }
+        onExited: function(code) {
+          if (code !== 0) root.setRepoError(index, ("git status failed: " + String(statusErr.text || "").trim().split("\n").pop()).slice(0, 240))
+        }
         stdout: StdioCollector {
           waitForEnd: true
           onStreamFinished: {
@@ -239,6 +322,20 @@ BarWidget {
         }
       }
     }
+  }
+
+  Process {
+    id: ledgerProc
+    command: ["/usr/bin/python3", "-I", root.ledgerScript, "status"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var l = Model.parseLedger(text)
+        if (l.ok) { root.ledger = l; root.ledgerError = "" }
+        else root.ledgerError = "change-ledger.py gave no answer: Claude's and your files can't be told apart"
+      }
+    }
+    onExited: function(code) { if (code !== 0) root.ledgerError = "change-ledger.py failed (exit " + code + ")" }
   }
 
   Process {
@@ -336,7 +433,7 @@ BarWidget {
   }
 
   Timer {
-    interval: 60000
+    interval: root.claudeBusy ? 15000 : 60000
     running: true
     repeat: true
     triggeredOnStart: true
@@ -348,14 +445,78 @@ BarWidget {
     anchors.fill: parent
     bar: root.bar
     text: "\u{F02DA}"
-    active: root.anyDirty
-    tooltipText: root.anyDirty
-      ? strings.t("tooltip.dirty").arg(root.dirtyTotal)
+    active: root.hasError
+    tooltipText: root.hasError ? strings.t("tooltip.error").arg(String(root.errors[0]).replace(/[<>&]/g, " ").slice(0, 160))
+      : root.mineTotal > 0 ? strings.t("tooltip.dirty").arg(root.mineTotal)
+      : root.claudeBusy ? strings.t("tooltip.working")
+      : root.ledger.unseen > 0 ? strings.t("tooltip.unseen").arg(root.ledger.unseen)
       : strings.t("tooltip")
     onPressed: function(mouseButton) {
       root.popupOpen = !root.popupOpen
-      if (root.popupOpen) { root.message = ""; root.resetSelection(); root.refresh() }
+      if (root.popupOpen) {
+        if (!root.messageBad) root.message = ""
+        root.resetSelection(); root.refresh()
+        // Opening the card counts as seeing the finished tasks: the badge starts again from zero.
+        if (root.ledger.unseen > 0) {
+          Quickshell.execDetached(["/usr/bin/python3", "-I", root.ledgerScript, "seen"])
+          var l = root.ledger; l.unseen = 0; root.ledger = Object.assign({}, l)
+        }
+      }
     }
+  }
+
+  // 2026-12-10, Claude Code session, asked by kingof9x: unread badge (Claude tasks finished since the card
+  // was last opened), or a small dot while a Claude session is working. Accent colour: red stays for your edits.
+  Rectangle {
+    visible: root.ledger.unseen > 0 && !root.claudeBusy
+    anchors.top: parent.top
+    anchors.right: parent.right
+    anchors.topMargin: Style.space(1)
+    width: Math.max(height, badgeText.implicitWidth + Style.space(6))
+    height: badgeText.implicitHeight + Style.space(1)
+    radius: height / 2
+    color: Commons.Color.accent
+    Text {
+      id: badgeText
+      anchors.centerIn: parent
+      textFormat: Text.PlainText
+      text: root.ledger.unseen > 9 ? "9+" : String(root.ledger.unseen)
+      color: Commons.Color.popups.background
+      font.family: Style.font.family
+      font.pixelSize: Style.font.caption
+      font.bold: true
+    }
+  }
+  Rectangle {
+    visible: root.claudeBusy
+    anchors.top: parent.top
+    anchors.right: parent.right
+    anchors.topMargin: Style.space(3)
+    anchors.rightMargin: Style.space(3)
+    width: Style.space(7)
+    height: width
+    radius: width / 2
+    color: Commons.Color.accent
+    SequentialAnimation on opacity {
+      running: root.claudeBusy && Style.duration(1000) > 0
+      loops: Animation.Infinite
+      NumberAnimation { from: 1; to: 0.35; duration: Style.duration(900); easing.type: Easing.InOutSine }
+      NumberAnimation { from: 0.35; to: 1; duration: Style.duration(900); easing.type: Easing.InOutSine }
+    }
+  }
+
+  // 2026-12-12, asked by kingof9x: a small, still accent dot at the bottom for unsaved own edits.
+  // It is not red: unsaved edits are not an error.
+  Rectangle {
+    visible: root.mineTotal > 0 && !root.hasError
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    anchors.bottomMargin: Style.space(3)
+    anchors.rightMargin: Style.space(3)
+    width: Style.space(6)
+    height: width
+    radius: width / 2
+    color: Commons.Color.accent
   }
 
   // ---------------------------------------------------------------- the card
@@ -418,7 +579,8 @@ BarWidget {
           Chip {
             required property var modelData
             required property int index
-            label: modelData.label + (root.dirty[index] > 0 ? " ●" : "")
+            label: modelData.label + (root.groupCount(index, "mine") + root.groupCount(index, "left") > 0 ? " ●"
+              : root.groupCount(index, "claude") > 0 ? " …" : "")
             selected: root.tab === index
             onClicked: { root.tab = index; root.resetSelection(); root.message = "" }
           }
@@ -462,7 +624,9 @@ BarWidget {
         width: parent.width
         implicitHeight: dirtyCol.implicitHeight + Style.space(12)
         radius: Style.cornerRadius
-        color: Qt.rgba(Commons.Color.urgent.r, Commons.Color.urgent.g, Commons.Color.urgent.b, 0.12)
+        color: root.repoMine > 0 ? Qt.rgba(Commons.Color.urgent.r, Commons.Color.urgent.g, Commons.Color.urgent.b, 0.12)
+          : root.repoLeft > 0 ? Qt.rgba(Commons.Color.warning.r, Commons.Color.warning.g, Commons.Color.warning.b, 0.12)
+          : Qt.rgba(1, 1, 1, 0.05)
         Column {
           id: dirtyCol
           anchors.left: parent.left
@@ -474,7 +638,12 @@ BarWidget {
             width: parent.width
             wrapMode: Text.WordWrap
             font.pixelSize: Style.font.caption
-            text: root.repoDirty + " uncommitted change(s). Commit them before undoing anything. Click a file to see what changed."
+            text: [
+              root.repoMine > 0 ? root.repoMine + " of your own edit(s) not saved yet. Save them before undoing anything." : "",
+              root.repoClaude > 0 ? root.repoClaude + " file(s) Claude is still working on. Claude saves them when its task is done: nothing to do." : "",
+              root.repoLeft > 0 ? root.repoLeft + " file(s) Claude left unsaved. Ask Claude to commit them (they are not yours to save)." : "",
+              root.repoSystem > 0 ? root.repoSystem + " system file(s) (bar settings, cursor effect). Nothing to do." : ""
+            ].filter(function(x) { return x !== "" }).join("\n") + "\nClick a file to see what changed."
           }
           Repeater {
             model: root.repoTab ? root.changes[root.tab] : []
@@ -482,6 +651,7 @@ BarWidget {
               id: changeEntry
               required property var modelData
               readonly property bool open: root.diffPath === modelData.path
+              readonly property string group: { root.ledger; return root.groupOf(root.tab, modelData.path) }
               width: dirtyCol.width
               spacing: Style.space(4)
               Rectangle {
@@ -497,7 +667,11 @@ BarWidget {
                   anchors.leftMargin: Style.space(4)
                   elide: Text.ElideMiddle
                   font.pixelSize: Style.font.caption
-                  text: (changeEntry.open ? "\u{F0140} " : "\u{F0142} ") + changeEntry.modelData.label + "  " + changeEntry.modelData.path
+                  text: (changeEntry.open ? "\u{F0140} " : "\u{F0142} ") + root.groupWord(changeEntry.group) + " · "
+                    + changeEntry.modelData.label + "  " + changeEntry.modelData.path
+                  color: changeEntry.group === "mine" ? Commons.Color.popups.text
+                    : changeEntry.group === "left" ? Commons.Color.warning : Commons.Color.popups.text
+                  opacity: changeEntry.group === "system" ? 0.5 : changeEntry.group === "claude" ? 0.75 : 1
                 }
                 MouseArea {
                   id: changeArea
@@ -579,9 +753,10 @@ BarWidget {
           Row {
             spacing: Style.space(6)
           Chip {
+            visible: root.repoMine > 0 && !actionProc.running
             label: root.confirmSnapshot
-              ? (root.repo.root ? "Confirm: commit (asks for password)" : "Confirm: commit them")
-              : "Commit current changes"
+              ? (root.repo.root ? "Confirm: save (asks for password)" : "Confirm: save " + root.repoMine + " file(s)")
+              : "Save my edits"
             onClicked: {
               if (root.confirmSnapshot) root.snapshot()
               else root.confirmSnapshot = true
@@ -593,6 +768,16 @@ BarWidget {
           }
           }
         }
+      }
+
+      // 2026-12-12: the errors that make the icon red, so kingof9x can see why.
+      PlainText {
+        visible: root.errors.some(function(e) { return e !== root.message })
+        width: parent.width
+        wrapMode: Text.WordWrap
+        text: root.errors.filter(function(e) { return e !== root.message }).join("\n")
+        color: Commons.Color.urgent
+        font.pixelSize: Style.font.caption
       }
 
       PlainText {
@@ -768,7 +953,7 @@ BarWidget {
               topPadding: Style.space(2)
               bottomPadding: Style.space(6)
               Chip {
-                visible: root.repoDirty === 0 && !actionProc.running
+                visible: root.repoBlocking === 0 && !actionProc.running
                 danger: root.confirmSha === entry.modelData.sha
                 label: root.confirmSha === entry.modelData.sha
                   ? (root.repo.root ? "Confirm undo (asks for password)" : "Confirm undo")

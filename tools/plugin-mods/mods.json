@@ -1,0 +1,8 @@
+{
+  "forks": {
+    "kingof9x.touch-tools": {
+      "base": "djc.tomb-stone",
+      "baseCommit": "e389e2fe369a1186efe4f6f82b17a7bce7c2d1a2"
+    }
+  }
+}

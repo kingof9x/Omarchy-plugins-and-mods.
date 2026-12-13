@@ -1,0 +1,239 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(startup|resume|clear|compact|fork)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash '/home/kingof9x/.claude/hooks/herdr-agent-state.sh' session",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/kingof9x/.config/omarchy/plugins/airtzro.claude-critter/claude-hook.sh SessionStart",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /home/kingof9x/.claude/hooks/uncommitted-changes.sh",
+            "timeout": 20
+          }
+        ]
+      },
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/kingof9x/.config/omarchy/plugins/airtzro.claude-critter/claude-hook.sh Stop",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I /home/kingof9x/.config/omarchy/plugins/kingof9x.git-history/change-ledger.py hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/kingof9x/.config/omarchy/plugins/airtzro.claude-critter/claude-hook.sh UserPromptSubmit",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I /home/kingof9x/.config/omarchy/plugins/kingof9x.git-history/change-ledger.py hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/kingof9x/.config/omarchy/plugins/airtzro.claude-critter/claude-hook.sh PreToolUse",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I /home/kingof9x/.config/omarchy/plugins/kingof9x.git-history/change-ledger.py hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/kingof9x/.config/omarchy/plugins/airtzro.claude-critter/claude-hook.sh PostToolUse",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/kingof9x/.config/omarchy/plugins/airtzro.claude-critter/claude-hook.sh PostToolUseFailure",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/kingof9x/.config/omarchy/plugins/airtzro.claude-critter/claude-hook.sh Notification",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/kingof9x/.config/omarchy/plugins/airtzro.claude-critter/claude-hook.sh StopFailure",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I /home/kingof9x/.config/omarchy/plugins/kingof9x.git-history/change-ledger.py hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/kingof9x/.config/omarchy/plugins/airtzro.claude-critter/claude-hook.sh SessionEnd",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I /home/kingof9x/.config/omarchy/plugins/kingof9x.git-history/change-ledger.py hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/kingof9x/.config/omarchy/plugins/airtzro.claude-critter/claude-hook.sh SubagentStart",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/kingof9x/.config/omarchy/plugins/airtzro.claude-critter/claude-hook.sh SubagentStop",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {
+    "claude-terminal-touch@kingof9x-claude-terminal-touch": true,
+    "frontend-design@anthropic-plugin-directory": true,
+    "superpowers@anthropic-plugin-directory": true,
+    "code-review-anthropics@anthropic-plugin-directory": true,
+    "code-simplifier@anthropic-plugin-directory": true,
+    "github@anthropic-plugin-directory": true,
+    "claude-md-management@anthropic-plugin-directory": true,
+    "security-guidance@anthropic-plugin-directory": true,
+    "files-touched@claude-mods": true
+  },
+  "extraKnownMarketplaces": {
+    "kingof9x-claude-terminal-touch": {
+      "source": {
+        "source": "directory",
+        "path": "/home/kingof9x/Work/claude-terminal-touch"
+      }
+    },
+    "claude-mods": {
+      "source": {
+        "source": "github",
+        "repo": "Plagemes/claude-mods"
+      }
+    }
+  },
+  "theme": "auto",
+  "agentPushNotifEnabled": true
+}

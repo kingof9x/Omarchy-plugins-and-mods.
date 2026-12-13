@@ -14,7 +14,7 @@ flowchart LR
     WAIT[kingof9x.claude-waiting]
   end
   subgraph Touch["Rotation and touch"]
-    TOMB[kingof9x.tomb-stone]
+    TOMB[kingof9x.touch-tools]
     PINCH[gpd-pinch-zoom]
     INPUT[config: input.lua]
   end
@@ -84,13 +84,15 @@ flowchart LR
 
 ## 2. Screen rotation and touch
 
-**Pieces:** [kingof9x.tomb-stone](plugins/kingof9x.tomb-stone/), [config/hyprland/input.lua](config/hyprland/input.lua),
+**Pieces:** [kingof9x.touch-tools](plugins/kingof9x.touch-tools/), [config/hyprland/input.lua](config/hyprland/input.lua),
 [gpd-pinch-zoom](hardware/gpd-pocket-4/gpd-pinch-zoom/), [gpd-touchpad-scroll](hardware/gpd-pocket-4/gpd-touchpad-scroll/), [gpd-boot](hardware/gpd-pocket-4/gpd-boot/).
 
-- **Shared file:** `~/.local/state/kingof9x.tomb-stone/touch-transform` (one number, 0-3).
+- **Shared file:** `~/.local/state/kingof9x.touch-tools/touch-transform` (one number, 0-3).
   - Written by the touch dock's rotate buttons (`helpers/rotate.sh`).
   - Read by `input.lua` when Hyprland loads, so the touchscreen stays turned with the screen.
-  - Read by `pinch-zoom.py` at the start of every touch, to map finger positions.
+  - Read by `pinch-zoom.py` at the start of every touch, to map finger positions. **Bug (2026-12-12):**
+    `pinch-zoom.py` still reads the old `kingof9x.tomb-stone` path, so it always uses rotation 3. See
+    [gpd-pinch-zoom](hardware/gpd-pocket-4/gpd-pinch-zoom/README.md#works-with).
 - gpd-pinch-zoom **grabs** the touchscreen and sends other touches on through the virtual device
   `gpd-pocket-4-touchscreen`. Any Hyprland setting for the touchscreen (`input:touchdevice`) acts on that virtual
   device.
@@ -148,7 +150,7 @@ flowchart LR
 ## 7. Bar size and font
 
 **Pieces:** [config/shell/shell.toml](config/shell/shell.toml), [config/fonts](config/fonts/),
-[kingof9x.dictate](plugins/kingof9x.dictate/), [kingof9x.tomb-stone](plugins/kingof9x.tomb-stone/),
+[kingof9x.dictate](plugins/kingof9x.dictate/), [kingof9x.touch-tools](plugins/kingof9x.touch-tools/),
 [kingof9x.power](plugins/kingof9x.power/), [kingof9x.weather](plugins/kingof9x.weather/).
 
 - `shell.toml` makes the bar touch-sized. The Dictate and touch dock buttons (~111 px) and the drawn battery follow
@@ -167,20 +169,59 @@ flowchart LR
 ## 9. Windows VM
 
 **Pieces:** [kingof9x.omawin](plugins/kingof9x.omawin/), [winplug](https://github.com/mechanicsunlocked/winplug)
-(not in this repo).
+(upstream; the GPD's settings are in [tools/winplug](tools/winplug/)).
 
 - The USB page talks to winplug's daemon over `/run/winplug/winplug.sock` (`HelperLink.qml` is winplug's own).
   Without winplug the page is empty; the rest of Omawin works.
+
+## 10. Touch-friendly setup (OS, bar, terminal, Claude)
+
+<!-- 2026-12-12, Claude Code session, asked by kingof9x: one list of every change made for touch, so another machine
+can get all of them. -->
+
+The GPD Pocket 4 is used mostly with a finger. These are all the changes made for that, by layer. Each one is in
+this repo. **GPD** = only for the GPD's hardware; the rest works on any touchscreen laptop.
+
+| Layer | Change | Where in this repo | GPD |
+|---|---|---|---|
+| Input | Touchscreen turned with the portrait panel (`touchdevice` transform 3 on `eDP-1`), kept after a reload from Touch Tools' `touch-transform` file | [config/hyprland/input.lua](config/hyprland/input.lua) | yes |
+| Input | Touch service: in Claude Code windows swipe = scroll, tap = click, pinch = zoom; other touches pass through | [gpd-pinch-zoom](hardware/gpd-pocket-4/gpd-pinch-zoom/) (GPD), [tools/touch-gestures](tools/touch-gestures/) (finds the hardware by itself) | yes / no |
+| Input | Touch scroll speed for Claude Code windows (`step = 0.04`) | [gpd-touch-scroll.conf](hardware/gpd-pocket-4/gpd-pinch-zoom/gpd-touch-scroll.conf) → `~/.config/` | yes |
+| Input | Touchpad scroll direction fixed (so the global scroll setting is right for touch and touchpad alike) | [gpd-touchpad-scroll](hardware/gpd-pocket-4/gpd-touchpad-scroll/) | yes |
+| Input | Gestures, udev, hwdb, libinput quirks: **none changed**. The touchpad and three-finger gestures are Omarchy's defaults (`input.lua` only has commented examples). The only udev rule, `61-focaltech-no-autosuspend.rules`, is for the fingerprint reader | — | — |
+| Bar | Touch-sized bar: bigger icons and slots, 1.3x spacing, base font 11 | [config/shell/shell.toml](config/shell/shell.toml) | no |
+| Bar | Big touch buttons (Touch Tools, Dictate, ~111 px each) first on the right, then a 160 px spacer so they are apart from the small icons | [config/shell/shell.json](config/shell/shell.json) (`bar.layout.right`) | no |
+| Bar | Touch dock at the top edge: launcher, workspaces, rotate, layout, tablet mode, lock, battery. **Pin** reserves its space, pins the app dock and makes the bar about 1.5 times bigger | [plugins/kingof9x.touch-tools](plugins/kingof9x.touch-tools/) | rotation: yes |
+| Bar | Tap-to-dictate button (Superwhisper) | [plugins/kingof9x.dictate](plugins/kingof9x.dictate/) | no |
+| Bar | Notifications with a close mark you can tap | [plugins/kingof9x.notifications](plugins/kingof9x.notifications/) | no |
+| Bar | Omarchy menu lists scroll with a finger drag | [plugins/kingof9x.menu](plugins/kingof9x.menu/) | no |
+| Dock | Built-in `omarchy.dock` at the bottom with pinned apps (`dock` in `shell.json`); Touch Tools' Pin keeps it out and windows off it (`helpers/dock-pin.sh`) | [config/shell/shell.json](config/shell/shell.json), [kingof9x.touch-tools](plugins/kingof9x.touch-tools/) | no |
+| Dock | Touch-scrolling app grid. **Not in use**: it is in the dock clone, which lost its pins | [plugins/kingof9x.dock](plugins/kingof9x.dock/) | no |
+| Terminal | Ghostty: `mouse-scroll-multiplier = precision:50,discrete:1` (fast finger scroll, one line per wheel step from the touch service); large bold title bar with the session name | [config/ghostty](config/ghostty/README.md) | no |
+| Claude | Questions and approvals as big touch cards; the terminal zooms in on a question and back after | [claude-code/claude-terminal-touch](claude-code/claude-terminal-touch/), on/off switch [plugins/kingof9x.claude-touch](plugins/kingof9x.claude-touch/) | no |
+| Claude | Claude Critter waves with a "need your help" bubble; tap it to open the waiting card | [plugins/airtzro.claude-critter](plugins/airtzro.claude-critter/) | no |
+| Claude | Rule: every question goes through the question tool, so the card shows real buttons and not a guessed Yes / No | [claude-code/config/claude-code.md](claude-code/config/claude-code.md) | no |
+| Claude | Hooks that feed the critter and the cards | [claude-code/config/settings.json](claude-code/config/settings.json) | no |
+
+**How they connect:** the touch service decides who gets a touch (Claude Code window or not), so Ghostty's scroll
+setting and the touch scroll speed act together: change one and check the other. Touch Tools writes the rotation
+that `input.lua` and the touch service read (section 2). Pinning Touch Tools changes the bar size from
+`shell.toml` and the dock from `shell.json` while it is pinned. The cards, the critter and the question rule all
+belong to section 1.
+
+**On another touchscreen laptop:** take every row without "yes". Use [tools/touch-gestures](tools/touch-gestures/)
+instead of gpd-pinch-zoom, leave out the `touchdevice` block in `input.lua` if the touchscreen already matches the
+panel, and set Touch Tools' `output` to your panel.
 
 ## Files more than one piece changes
 
 | File | Changed by |
 |---|---|
-| `~/.config/hypr/input.lua` | GPD touch rotation, kingof9x.tomb-stone (reads its state file), Caps Lock = Super |
+| `~/.config/hypr/input.lua` | GPD touch rotation, kingof9x.touch-tools (reads its state file), Caps Lock = Super |
 | `~/.config/hypr/hyprland.lua` | screensaver-theme-colors (PATH) |
 | `~/.config/hypr/bindings.lua`, `looknfeel.lua` | hdmi-capture; `looknfeel.lua` also `cursor.no_warps` |
 | `~/.config/omarchy/extensions/omarchy-menu.jsonc` | screensaver rows, lock-screen rows, task tool rows |
-| `~/.config/omarchy/shell.json` | lock-screen-toggle (`idle.lock`), the bar's own settings, plugin placement |
-| `~/.config/ghostty/config` | Afterburn cursor-fx, the critter's menu, Afterburn's power watcher |
-| `~/.claude/settings.json` | Claude Critter hooks, claude-terminal-touch plugin |
-| `~/.local/state/kingof9x.tomb-stone/touch-transform` | written by tomb-stone; read by input.lua and gpd-pinch-zoom |
+| `~/.config/omarchy/shell.json` | lock-screen-toggle (`idle.lock`), the bar's own settings, plugin placement; copy in [config/shell/shell.json](config/shell/shell.json) |
+| `~/.config/ghostty/config` | Afterburn cursor-fx, the critter's menu, Afterburn's power watcher; copy in [config/ghostty](config/ghostty/) |
+| `~/.claude/settings.json` | Claude Critter hooks, claude-terminal-touch plugin, Change History hooks; copy in [claude-code/config](claude-code/config/) |
+| `~/.local/state/kingof9x.touch-tools/touch-transform` | written by touch-tools; read by input.lua and gpd-pinch-zoom |

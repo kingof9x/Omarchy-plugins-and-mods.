@@ -10,5 +10,11 @@
   "identify.tooltip": "Show each display's number and name on it (i)",
   "testpattern": "Test pattern",
   "testpattern.tooltip": "Fill display 2 with SMPTE colour bars; click it to close (t)",
-  "testpattern.none": "Connect a second display to show a test pattern on it"
+  "testpattern.none": "Connect a second display to show a test pattern on it",
+  "testpattern.smpte": "SMPTE bars",
+  "testpattern.philips": "Philips card",
+  "testpattern.tooltip.philips": "Fill display 2 with the Philips test card and its mode; click it to close (t)",
+  "lockkeep.title": "KEEP ON WHILE LOCKED",
+  "lockkeep.on": "External displays keep showing their fullscreen window while locked. Touch there does nothing. The screensaver runs only on the built-in display.",
+  "lockkeep.off": "Locking turns every display off. Turn on to keep visuals running on external displays."
 }

@@ -1,0 +1,14 @@
+# 2026-12-12, Claude Code session, asked by kingof9x: pacman cannot replace a file
+# that has a bind mount on it, so take the NYNEX login logo mount away before
+# pacman changes Omarchy's Logo.qml. nynex-logo-remount.hook puts it back.
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Target = usr/share/omarchy/default/splash/ui/Logo.qml
+
+[Action]
+Description = Removing the NYNEX login logo mount before the update...
+When = PreTransaction
+Exec = /usr/bin/systemctl stop usr-share-omarchy-default-splash-ui-Logo.qml.mount

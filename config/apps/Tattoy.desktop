@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Name=Tattoy
+Comment=Tattoy
+Exec=xdg-terminal-exec --app-id=TUI.tile -e tattoy
+Terminal=false
+Type=Application
+Icon=tattoy
+StartupNotify=true

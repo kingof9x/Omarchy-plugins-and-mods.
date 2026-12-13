@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "id": "kingof9x.antigravity-pulse",
+  "name": "Antigravity Pulse",
+  "version": "1.0.0",
+  "author": "kingof9x",
+  "license": "MIT",
+  "description": "Google Antigravity in the Omarchy bar: 5-hour and weekly limits per model group from the agy CLI (no desktop app needed), and recent CLI and app conversations. Made after Claude Pulse.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Antigravity Pulse",
+    "description": "Antigravity plan quota, reset times and recent conversations.",
+    "category": "Productivity",
+    "aliases": [
+      "antigravity",
+      "gemini",
+      "ai usage",
+      "google"
+    ],
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "colorScheme": "antigravity",
+      "showPercent": true,
+      "colorBar": true,
+      "contextual": false,
+      "pollSec": 60
+    },
+    "schema": [
+      {
+        "key": "colorScheme",
+        "type": "string",
+        "label": "Colours: antigravity (its own logo and Google colours) or theme (your Omarchy theme)",
+        "defaultValue": "antigravity"
+      },
+      {
+        "key": "showPercent",
+        "type": "boolean",
+        "label": "Show the used percentage of the most-used model next to the logo",
+        "defaultValue": true
+      },
+      {
+        "key": "colorBar",
+        "type": "boolean",
+        "label": "Colour the percentage by usage (green to red)",
+        "defaultValue": true
+      },
+      {
+        "key": "contextual",
+        "type": "boolean",
+        "label": "Hide the icon while Antigravity is not running",
+        "defaultValue": false
+      },
+      {
+        "key": "pollSec",
+        "type": "number",
+        "label": "How often to run agy usage, in seconds (15-3600)",
+        "defaultValue": 60
+      }
+    ]
+  }
+}

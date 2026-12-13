@@ -1,0 +1,524 @@
+#!/usr/bin/env python3
+"""restore: put the GPD Pocket 4 setup from this repo on this machine, without breaking it.
+
+2026-12-12, Claude Code session, asked by kingof9x: one easy command to restore the setup on another
+machine (first: the Pixelbook), that never breaks what that machine needs to boot.
+
+    ./restore              show the plan; changes nothing
+    ./restore --apply      do it (every changed file is backed up first, and an undo script is written)
+
+Options:
+    --packages             also install the packages from hardware/gpd-pocket-4/packages/ with yay
+                           (never the GPD-only, AMD-only or boot packages on other machines)
+    --overwrite-config     also replace config files you changed (Ghostty, bash, starship, default apps);
+                           without it they are replaced only if they are missing or still Omarchy's default
+    --keep-bar             do not touch ~/.config/omarchy/shell.json (the bar layout)
+    --machine gpd|other    do not detect the machine; treat it as this one
+
+Safety rules (they hold for every option):
+- Writes only inside your home folder. Never runs sudo. Never changes /etc, /boot, /usr, the kernel options,
+  the boot loader (Limine or systemd-boot), mkinitcpio, keyd, thermald or any system service.
+  Root items are only listed at the end, with the README to read.
+- Never touches ~/.config/hypr/*.lua or ~/.config/omarchy/shell.toml (they hold each machine's panel, scale,
+  touchpad and bar size). Merge those by hand from config/ if you want.
+- Never replaces a plugin you made on this machine that the GPD does not use (for example the Pixelbook's
+  kingof9x.dock), and never changes a git-cloned plugin that has its own state.
+- Backups and the undo script: ~/.local/state/omarchy-restore/<time>/ (run its undo.sh to put everything back).
+"""
+import argparse
+import filecmp
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent
+HOME = Path.home()
+GPD_HOME = "/home/kingof9x"                     # paths in the GPD's files
+PLUG = HOME / ".config/omarchy/plugins"
+
+# Own, clone and fork plugins: full folders in plugins/. Value = what the plugin needs to be useful on the bar.
+OWN_PLUGINS = {
+    "kingof9x.touch-tools": None, "kingof9x.dictate": "superwhisper", "kingof9x.claude-touch": None,
+    "kingof9x.git-history": None, "kingof9x.github-sync": "gh", "kingof9x.google-drive": "google-drive-ocamlfuse",
+    "kingof9x.antigravity-pulse": "agy", "kingof9x.omawin": None, "kingof9x.menu": None,
+    "kingof9x.monitor": None, "kingof9x.notifications": None, "kingof9x.power": None, "kingof9x.weather": None,
+}
+# Not restored: kingof9x.dock (the GPD's clone is broken and unused; the Pixelbook has its own working one),
+# kingof9x.claude-waiting (old, replaced by Claude Critter).
+# Git-cloned third-party plugins: (url, commit, patch in the repo or None).
+GIT_PLUGINS = {
+    "io.github.iammhador.claude-pulse": ("https://github.com/iammhador/omarchy-claude-pulse.git",
+                                         "206713b1e068a9c41ac0669de7922dbfde012c6c",
+                                         "plugins/io.github.iammhador.claude-pulse/local.patch"),
+    "io.github.juancasanueva.plugin-manager": ("https://github.com/juancasanueva/omarchy-plugin-manager.git",
+                                               "3123f7c55931c5aa9be8c044ffc53f74d32d96ab",
+                                               "plugins/io.github.juancasanueva.plugin-manager/local.patch"),
+    "djc.tomb-stone": ("https://github.com/coxdylan7/tomb-stone", "e389e2fe369a1186efe4f6f82b17a7bce7c2d1a2", None),
+}
+# A clone that replaces an Omarchy built-in on the bar.
+REPLACES = {"kingof9x.menu": "omarchy.menu", "kingof9x.notifications": "omarchy.notifications",
+            "afterburn.lock": "omarchy.lock", "kingof9x.weather": "omarchy.weather",
+            "kingof9x.power": "omarchy.power", "kingof9x.monitor": "omarchy.monitor"}
+# Bar items not to add on other machines: hardware the GPD has (Shure MV7+ microphone) and its spacer.
+GPD_ONLY_BAR = {"omarchy.mv7plus", "omarchy.spacer"}
+# Packages never installed on other machines: GPD hardware, AMD only, and the boot stack
+# (omarchy-boot-systemd would replace Limine, which the Pixelbook needs for its i915 kernel options).
+NOT_ON_OTHER = {"omarchy-boot-systemd", "lib32-vulkan-radeon", "libfprint-ft9201", "gpd-pocket-4-pipewire",
+                "bankstown", "ryzenadj", "amdtop"}
+
+
+def detect_machine():
+    try:
+        vendor = Path("/sys/class/dmi/id/sys_vendor").read_text().strip()
+        product = Path("/sys/class/dmi/id/product_name").read_text().strip()
+    except OSError:
+        return "other", "unknown"
+    name = f"{vendor} {product}"
+    return ("gpd" if vendor == "GPD" and product.startswith("G1628") else "other"), name
+
+
+def builtin_panel():
+    try:
+        mons = json.loads(subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True,
+                                         timeout=5).stdout)
+        for m in mons:
+            if m["name"].startswith(("eDP", "LVDS", "DSI")):
+                return m["name"]
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        pass
+    return "eDP-1"
+
+
+def have(cmd):
+    return shutil.which(cmd) is not None
+
+
+def under_home(p):
+    p = Path(os.path.abspath(p))
+    if p != HOME and HOME not in p.parents:
+        sys.exit(f"restore: refusing to write outside your home folder: {p}")
+    return p
+
+
+def same(a, b):
+    a, b = Path(a), Path(b)
+    if a.is_dir() and b.is_dir():
+        cmp = filecmp.dircmp(a, b, ignore=["README.md", ".git", "__pycache__", "fork.patch", "local.patch"])
+        extra = [n for n in cmp.left_only + cmp.right_only if not n.startswith("embers.")]   # lock-screen cache
+        return not (extra or cmp.diff_files or cmp.funny_files) and all(
+            same(a / d, b / d) for d in cmp.common_dirs)
+    if a.is_file() and b.is_file():
+        return a.read_bytes() == b.read_bytes()
+    return False
+
+
+class Plan:
+    def __init__(self, apply):
+        self.apply = apply
+        self.rows = []                     # (action, target, note)
+        self.manual = []
+        self.undo = []                     # shell lines, newest first at the end
+        self.stamp = time.strftime("%Y%m%d-%H%M%S")
+        self.backup = HOME / ".local/state/omarchy-restore" / self.stamp
+
+    def row(self, action, target, note=""):
+        shown = str(target).replace(str(HOME), "~")
+        self.rows.append((action, shown, note))
+
+    def _save(self, dst):
+        """Back up dst (if it exists) and record how to undo the change to it."""
+        if dst.exists() or dst.is_symlink():
+            keep = self.backup / "files" / dst.relative_to(HOME)
+            keep.parent.mkdir(parents=True, exist_ok=True)
+            if dst.is_dir() and not dst.is_symlink():
+                shutil.copytree(dst, keep, symlinks=True)
+            else:
+                shutil.copy2(dst, keep, follow_symlinks=False)
+            self.undo.append(f"rm -rf -- '{dst}' && cp -a -- '{keep}' '{dst}'")
+        else:
+            self.undo.append(f"rm -rf -- '{dst}'")
+
+    # ------------------------------------------------------------- primitives
+    def put_file(self, src, dst, mode="update", text_fix=True, note=""):
+        """mode: add = only if missing; update = also replace if different; config = replace only if missing,
+        Omarchy's default (given as note-free 'default' path) or --overwrite-config."""
+        dst = under_home(dst)
+        data = Path(src).read_bytes()
+        if text_fix and GPD_HOME.encode() in data and str(HOME) != GPD_HOME:
+            data = data.replace(GPD_HOME.encode(), str(HOME).encode())
+        if dst.is_file() and dst.read_bytes() == data:
+            return self.row("ok", dst, "already the same")
+        if dst.exists() and mode == "add":
+            return self.row("skip", dst, note or "exists here; kept")
+        self.row("update" if dst.exists() else "add", dst, "" if mode == "add" else note)
+        if self.apply:
+            self._save(dst)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if dst.is_symlink():
+                dst.unlink()
+            dst.write_bytes(data)
+            shutil.copymode(src, dst)
+
+    def put_config(self, src, dst, default, overwrite, note=""):
+        dst = under_home(dst)
+        if dst.exists() and not overwrite and not (default and Path(default).is_file() and same(default, dst)):
+            data = Path(src).read_bytes().replace(GPD_HOME.encode(), str(HOME).encode())
+            if dst.read_bytes() != data:
+                return self.row("skip", dst, "you changed it here; use --overwrite-config to replace (backed up)")
+        self.put_file(src, dst, "update", note=note)
+
+    def put_dir(self, src, dst, ignore=("README.md", "fork.patch", "local.patch"), note=""):
+        dst = under_home(dst)
+        if dst.is_dir() and same(src, dst):
+            return self.row("ok", dst, "already the same")
+        self.row("update" if dst.exists() else "add", dst, note)
+        if self.apply:
+            self._save(dst)
+            if dst.exists() or dst.is_symlink():
+                shutil.rmtree(dst) if dst.is_dir() and not dst.is_symlink() else dst.unlink()
+            shutil.copytree(src, dst, symlinks=True, ignore=shutil.ignore_patterns(*ignore, ".git", "__pycache__"))
+
+    def link(self, target, dst, note=""):
+        dst = under_home(dst)
+        if dst.is_symlink() and os.readlink(dst) == str(target):
+            return self.row("ok", dst, "link already there")
+        if dst.exists() or dst.is_symlink():
+            return self.row("skip", dst, "something else is there; kept")
+        self.row("add", dst, note or f"link to {target}")
+        if self.apply:
+            self._save(dst)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.symlink_to(target)
+
+    def put_json(self, dst, new, note=""):
+        dst = under_home(dst)
+        text = json.dumps(new, indent=2, ensure_ascii=False) + "\n"
+        if dst.is_file() and dst.read_text() == text:
+            return self.row("ok", dst, "already the same")
+        self.row("update" if dst.exists() else "add", dst, note)
+        if self.apply:
+            self._save(dst)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_text(text)
+
+    def git_plugin(self, pid, url, commit, patch):
+        dst = under_home(PLUG / pid)
+        if dst.exists():
+            if not (dst / ".git").exists():
+                return self.row("skip", dst, "exists here and is not a git clone; kept")
+            head = subprocess.run(["git", "-C", str(dst), "rev-parse", "HEAD"], capture_output=True,
+                                  text=True).stdout.strip()
+            # Changed and new files in the clone, against the files the saved patch touches.
+            changed = set(subprocess.run(["git", "-C", str(dst), "ls-files", "-m", "-o", "--exclude-standard"],
+                                         capture_output=True, text=True).stdout.split())
+            if patch:
+                touched = {line.split("\t")[-1] for line in subprocess.run(
+                    ["git", "apply", "--numstat", str(REPO / patch)], capture_output=True,
+                    text=True).stdout.splitlines() if line}
+                applied = subprocess.run(["git", "-C", str(dst), "apply", "-R", "--check", str(REPO / patch)],
+                                         capture_output=True).returncode == 0
+            else:
+                touched, applied = set(), True
+            if head == commit and applied and changed == touched:
+                return self.row("ok", dst, "same commit and changes")
+            return self.row("skip", dst, "installed here with its own commit or changes; kept (see plugin-mods)")
+        self.row("add", dst, f"git clone, commit {commit[:7]}" + (", apply the local patch" if patch else ""))
+        if self.apply:
+            self._save(dst)
+            subprocess.run(["git", "clone", "-q", url, str(dst)], check=True)
+            subprocess.run(["git", "-C", str(dst), "checkout", "-q", commit], check=True)
+            if patch:
+                subprocess.run(["git", "-C", str(dst), "apply", str(REPO / patch)], check=True)
+
+    def write_undo(self):
+        if not self.apply or not self.undo:
+            return
+        self.backup.mkdir(parents=True, exist_ok=True)
+        lines = ["#!/bin/bash", "# Undo the restore of " + self.stamp + ". Puts back every file as it was.",
+                 "set -e"] + list(reversed(self.undo)) + ['echo "Done. Run: omarchy restart shell"']
+        undo = self.backup / "undo.sh"
+        undo.write_text("\n".join(lines) + "\n")
+        undo.chmod(0o755)
+
+
+# ----------------------------------------------------------------- sections
+def plugins(plan, machine):
+    installed = set()
+    for pid, need in OWN_PLUGINS.items():
+        plan.put_dir(REPO / "plugins" / pid, PLUG / pid)
+        installed.add(pid)
+    plan.put_dir(REPO / "plugins/airtzro.claude-critter/plugin", PLUG / "airtzro.claude-critter",
+                 ignore=(), note="Claude Critter (upstream deleted)")
+    installed.add("airtzro.claude-critter")
+    for pid, (url, commit, patch) in GIT_PLUGINS.items():
+        plan.git_plugin(pid, url, commit, patch)
+        installed.add(pid)
+    if (HOME / ".config/omarchy/themes/afterburn").is_dir():
+        plan.put_dir(REPO / "plugins/afterburn.lock", PLUG / "afterburn.lock", note="Afterburn lock with VJ mode")
+        installed.add("afterburn.lock")
+    else:
+        plan.row("skip", PLUG / "afterburn.lock", "needs the Afterburn theme and its extras/install.sh first")
+    sw = Path("/opt/superwhisper/assets/omarchy-plugin/superwhisper-panel")
+    if sw.is_dir():
+        plan.link(sw, PLUG / "superwhisper-panel")
+        installed.add("superwhisper.panel")
+    else:
+        plan.row("skip", PLUG / "superwhisper-panel", "needs the superwhisper-bin package")
+    # plugin-mods keeps these changes through plugin updates.
+    pp = HOME / ".config/omarchy/plugin-patches"
+    plan.put_file(REPO / "tools/plugin-mods/plugin-mods", pp / "plugin-mods")
+    plan.put_file(REPO / "tools/plugin-mods/mods.json", pp / "mods.json", "add")
+    for pid, (_, _, patch) in GIT_PLUGINS.items():
+        if patch:
+            plan.put_file(REPO / patch, pp / f"{pid}.patch", "add")
+    plan.put_file(REPO / "plugins/airtzro.claude-critter/local.patch", pp / "airtzro.claude-critter.patch", "add")
+    plan.put_file(REPO / "plugins/kingof9x.touch-tools/fork.patch", pp / "kingof9x.touch-tools.patch", "add")
+    plan.link(pp / "plugin-mods", HOME / ".local/bin/plugin-mods")
+    return installed
+
+
+def bar(plan, machine, installed):
+    src = json.loads((REPO / "config/shell/shell.json").read_text())
+    dst = HOME / ".config/omarchy/shell.json"
+    panel = builtin_panel()
+    usable = {p for p in installed if OWN_PLUGINS.get(p) is None or have(OWN_PLUGINS[p])}
+    if machine == "gpd":
+        return plan.put_json(dst, src, "the GPD's bar layout")
+    if dst.exists():
+        cur = json.loads(dst.read_text())
+    else:
+        cur = {"version": src.get("version", 1), "bar": {"layout": {}}}
+    cur.setdefault("bar", {}).setdefault("layout", {})
+    lay = cur["bar"]["layout"]
+    present = {i.get("id") for side in lay.values() for i in side}
+    disabled = cur.setdefault("disabledPlugins", [])
+    restores = cur.setdefault("cloneSourceRestores", [])
+
+    def wanted(pid):
+        if pid in GPD_ONLY_BAR:
+            return False
+        if pid.startswith("omarchy."):
+            return True
+        return pid in usable
+
+    for side, items in src["bar"]["layout"].items():
+        for item in items:
+            pid = item.get("id")
+            if pid in present or not wanted(pid):
+                continue
+            old = REPLACES.get(pid)
+            placed = False
+            if old:
+                for s in lay.values():
+                    for n, i in enumerate(s):
+                        if i.get("id") == old:          # the clone takes the built-in's place
+                            s[n] = dict(item)
+                            placed = True
+            if not placed:
+                lay.setdefault(side, []).append(dict(item))
+            present.add(pid)
+    for p in src.get("plugins", []):
+        pid = p.get("id")
+        if pid not in usable or any(q.get("id") == pid for q in cur.setdefault("plugins", [])):
+            continue
+        q = dict(p)
+        if "output" in q:
+            q["output"] = panel
+        cur["plugins"].append(q)
+    for pid in usable:
+        old = REPLACES.get(pid)
+        if old and pid in present | {q.get("id") for q in cur.get("plugins", [])}:
+            if old in ("omarchy.menu", "omarchy.notifications", "omarchy.lock") and old not in disabled:
+                disabled.append(old)
+            if old in ("omarchy.menu", "omarchy.notifications", "omarchy.lock") and pid not in restores:
+                restores.append(pid)
+    plan.put_json(dst, cur, f"adds the GPD's widgets to your own layout; Touch Tools on {panel}")
+
+
+def ghostty(plan, overwrite):
+    g, d = HOME / ".config/ghostty", Path("/usr/share/omarchy/config/ghostty/config")
+    plan.put_config(REPO / "config/ghostty/config", g / "config", d, overwrite)
+    for sub in ("shaders", "cursor-effects"):
+        for f in sorted((REPO / "config/ghostty" / sub).iterdir()):
+            plan.put_file(f, g / sub / f.name, "add")
+    plan.put_file(REPO / "config/ghostty/ghostty.css.tpl", HOME / ".config/omarchy/themed/ghostty.css.tpl", "add")
+
+
+def claude(plan, machine):
+    c = HOME / ".claude"
+    src = json.loads((REPO / "claude-code/config/settings.json").read_text().replace(GPD_HOME, str(HOME)))
+    cur = json.loads((c / "settings.json").read_text()) if (c / "settings.json").is_file() else {}
+    if have("herdr") or have("herdr-app"):
+        plan.put_file(REPO / "claude-code/config/hooks/herdr-agent-state.sh", c / "hooks/herdr-agent-state.sh", "add")
+    strict = machine == "gpd"                      # the commit-everything Stop hook fits the GPD's git repos only
+    if strict:
+        plan.put_file(REPO / "claude-code/config/hooks/uncommitted-changes.sh", c / "hooks/uncommitted-changes.sh")
+    have_cmds = {h["command"] for groups in cur.get("hooks", {}).values() for g in groups for h in g.get("hooks", [])}
+    for event, groups in src.get("hooks", {}).items():
+        for g in groups:
+            cmds = [h["command"] for h in g.get("hooks", [])]
+            if any(x in have_cmds for x in cmds):
+                continue
+            if any("herdr-agent-state" in x for x in cmds) and not (have("herdr") or have("herdr-app")):
+                continue
+            if any("uncommitted-changes" in x for x in cmds) and not strict:
+                continue
+            cur.setdefault("hooks", {}).setdefault(event, []).append(g)
+    for key in ("enabledPlugins", "extraKnownMarketplaces"):
+        for k, v in src.get(key, {}).items():
+            cur.setdefault(key, {}).setdefault(k, v)
+    for k in ("theme", "agentPushNotifEnabled"):
+        if k in src:
+            cur.setdefault(k, src[k])
+    plan.put_json(c / "settings.json", cur, "adds the GPD's hooks, plugins and marketplaces; keeps yours")
+    ctt = HOME / "Work/claude-terminal-touch"
+    if ctt.exists():
+        plan.row("skip", ctt, "exists here; kept")
+    else:
+        plan.put_dir(REPO / "claude-code/claude-terminal-touch", ctt, ignore=(), note="claude-terminal-touch plugin")
+    plan.put_file(REPO / "claude-code/config/claude-code.md", c / "claude-code.md", "update")
+    md = c / "CLAUDE.md"
+    if machine == "gpd":
+        plan.row("skip", md, "the GPD's own rules file (~/.agents/AGENTS.md) is the source; not changed")
+    else:
+        text = md.read_text() if md.exists() else ""
+        if "@~/.claude/claude-code.md" in text:
+            plan.row("ok", md, "already imports claude-code.md")
+        elif md.is_symlink() and HOME not in md.resolve().parents:
+            plan.row("skip", md, "links outside your home folder; add @~/.claude/claude-code.md by hand")
+        else:
+            plan.row("update" if md.exists() else "add", md,
+                     "adds one line: @~/.claude/claude-code.md (the GPD's CLAUDE.md describes the GPD; not copied)")
+            if plan.apply:
+                real = md.resolve() if md.is_symlink() else md
+                plan._save(under_home(real))
+                real.parent.mkdir(parents=True, exist_ok=True)
+                with open(real, "a") as f:
+                    f.write(("\n" if text and not text.endswith("\n") else "") + "\n@~/.claude/claude-code.md\n")
+
+
+def small_config(plan, machine, overwrite):
+    cfg, o = HOME / ".config", HOME / ".config/omarchy"
+    plan.put_config(REPO / "config/bash/bashrc", HOME / ".bashrc", "/usr/share/omarchy/default/bashrc", overwrite)
+    plan.put_config(REPO / "config/starship/starship.toml", cfg / "starship.toml",
+                    "/usr/share/omarchy/config/starship.toml", overwrite)
+    plan.put_config(REPO / "config/apps/mimeapps.list", cfg / "mimeapps.list", None, overwrite)
+    plan.put_config(REPO / "config/apps/xdg-terminals.list", cfg / "xdg-terminals.list", None, overwrite)
+    if have("fc-list") and "OpenDyslexic" in subprocess.run(["fc-list"], capture_output=True, text=True).stdout:
+        plan.put_file(REPO / "config/fonts/fonts.conf", cfg / "fontconfig/fonts.conf", "add")
+        plan.put_file(REPO / "config/fonts/60-opendyslexic.conf", cfg / "fontconfig/conf.d/60-opendyslexic.conf", "add")
+    else:
+        plan.row("skip", cfg / "fontconfig", "needs the otf-opendyslexic-nerd font first")
+    for f in ("about.txt", "screensaver.txt"):
+        plan.put_file(REPO / "config/branding" / f, o / "branding" / f, "add")
+    for f in (REPO / "config/icons/papercraft").iterdir():
+        plan.put_file(f, o / "icons/papercraft" / f.name, "add")
+    for f in ("agent", "dictation"):
+        plan.put_file(REPO / "config/shell/defaults" / f, o / "defaults" / f, "add")
+    for f, cmd in (("AMD Monitor.desktop", "amdtop"), ("Tattoy.desktop", "tattoy")):
+        if have(cmd):
+            plan.put_file(REPO / "config/apps" / f, HOME / ".local/share/applications" / f, "add")
+        else:
+            plan.row("skip", HOME / ".local/share/applications" / f, f"needs {cmd} first")
+    plan.put_file(REPO / "config/shell/omarchy-menu.jsonc", o / "extensions/omarchy-menu.jsonc", "add",
+                  note="exists here; kept (merge the rows you want from config/shell/omarchy-menu.jsonc)")
+    if machine == "gpd":
+        plan.put_file(REPO / "hardware/gpd-pocket-4/gpd-pinch-zoom/gpd-touch-scroll.conf",
+                      cfg / "gpd-touch-scroll.conf")
+
+
+def tools(plan):
+    b = HOME / ".local/bin"
+    plan.put_file(REPO / "tools/run-appimage/run-appimage", b / "run-appimage")
+    plan.put_file(REPO / "tools/run-appimage/run-appimage.desktop",
+                  HOME / ".local/share/applications/run-appimage.desktop")
+    plan.put_file(REPO / "tools/lock-screen-toggle/omarchy-lock-screen-toggle", b / "omarchy-lock-screen-toggle")
+    plan.put_file(REPO / "tools/lock-screen-toggle/kingof9x-lock-toggle.conf",
+                  HOME / ".config/systemd/user/omarchy-sleep-lock.service.d/kingof9x-lock-toggle.conf")
+    plan.put_file(REPO / "tools/reapply-plugin-customizations/20-reapply-plugin-customizations",
+                  HOME / ".config/omarchy/hooks/post-update.d/20-reapply-plugin-customizations")
+    if have("hdmi-capture"):
+        plan.put_file(REPO / "tools/hdmi-capture/60-hdmi-capture-icon",
+                      HOME / ".config/omarchy/hooks/theme-set.d/60-hdmi-capture-icon")
+
+
+def manual(plan, machine):
+    m = plan.manual
+    m.append("Hyprland (~/.config/hypr/*.lua) and shell.toml: not touched. Merge blocks by hand: config/README.md")
+    if machine == "gpd":
+        m.append("GPD hardware fixes (root): hardware/gpd-pocket-4/*/README.md")
+        m.append("NYNEX boot logo (root): tools/nynex-boot-logo/README.md")
+    else:
+        m.append("Touch gestures for any touchscreen (root): tools/touch-gestures/README.md")
+        m.append("Do NOT install on this machine: hardware/gpd-pocket-4/ (GPD only), omarchy-boot-systemd, and "
+                 "tools/nynex-boot-logo (it changes mkinitcpio and the splash; the Pixelbook has its own splash fix)")
+    m.append("winplug (root, Windows VM USB): tools/winplug/README.md; change usb_bus for this machine")
+    m.append("Afterburn theme, cursor-fx and its lock screen: config/ghostty/README.md#how-cursor-fx-was-installed")
+
+
+def packages(plan, machine, run):
+    names = []
+    for f in ("pacman.txt", "aur.txt"):
+        names += [n.strip() for n in (REPO / "hardware/gpd-pocket-4/packages" / f).read_text().split() if n.strip()]
+    if machine != "gpd":
+        names = [n for n in names if n not in NOT_ON_OTHER]
+    missing = [n for n in names if subprocess.run(["pacman", "-Q", n], capture_output=True).returncode != 0]
+    if not missing:
+        return plan.row("ok", "packages", "all installed")
+    plan.row("add" if run else "skip", "packages", " ".join(missing) + ("" if run else "  (use --packages)"))
+    if run and plan.apply:
+        subprocess.run(["yay", "-S", "--needed", *missing])
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Restore the GPD setup from this repo, safely.")
+    ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--packages", action="store_true")
+    ap.add_argument("--overwrite-config", action="store_true")
+    ap.add_argument("--keep-bar", action="store_true")
+    ap.add_argument("--machine", choices=["gpd", "other"])
+    a = ap.parse_args()
+    if os.geteuid() == 0:
+        sys.exit("restore: run it as your own user, not as root.")
+    machine, name = detect_machine()
+    machine = a.machine or machine
+    plan = Plan(a.apply)
+    print(f"Machine: {name} -> treated as {'the GPD Pocket 4' if machine == 'gpd' else 'another machine'}")
+    print("Mode: " + ("APPLY (backups in " + str(plan.backup).replace(str(HOME), "~") + ")" if a.apply
+                      else "plan only; nothing is changed. Add --apply to do it.") + "\n")
+    installed = plugins(plan, machine)
+    if a.keep_bar:
+        plan.row("skip", HOME / ".config/omarchy/shell.json", "--keep-bar")
+    else:
+        bar(plan, machine, installed)
+    ghostty(plan, a.overwrite_config)
+    claude(plan, machine)
+    small_config(plan, machine, a.overwrite_config)
+    tools(plan)
+    packages(plan, machine, a.packages)
+    manual(plan, machine)
+    plan.write_undo()
+
+    width = max(len(r[1]) for r in plan.rows)
+    for action, target, note in plan.rows:
+        if action != "ok":
+            print(f"  {action:7} {target:<{width}}  {note}")
+    oks = sum(1 for r in plan.rows if r[0] == "ok")
+    print(f"\n  ({oks} items already match and are not listed)")
+    print("\nNot done by this script (read first, then do by hand):")
+    for m in plan.manual:
+        print("  - " + m)
+    if a.apply:
+        print("\nDone. Next: omarchy restart shell   (and: systemctl --user daemon-reload)")
+        if plan.undo:
+            print("Undo everything: " + str(plan.backup / "undo.sh").replace(str(HOME), "~"))
+    else:
+        print("\nNothing was changed. To do it: ./restore --apply")
+
+
+if __name__ == "__main__":
+    main()

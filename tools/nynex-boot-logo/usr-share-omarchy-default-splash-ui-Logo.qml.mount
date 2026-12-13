@@ -1,0 +1,18 @@
+# 2026-12-12, Claude Code session, asked by kingof9x: shows the NYNEX.OS logo on the
+# login screen (greetd greeter). It puts /usr/local/share/nynex-splash/Logo.qml over
+# Omarchy's Logo.qml with a read-only bind mount; the package file does not change.
+# The pacman hook nynex-logo-unmount.hook takes the mount away while pacman updates
+# omarchy-settings and puts it back after.
+# Undo: systemctl disable --now usr-share-omarchy-default-splash-ui-Logo.qml.mount
+[Unit]
+Description=NYNEX.OS logo on the Omarchy login screen
+Before=greetd.service
+
+[Mount]
+What=/usr/local/share/nynex-splash/Logo.qml
+Where=/usr/share/omarchy/default/splash/ui/Logo.qml
+Type=none
+Options=bind,ro
+
+[Install]
+WantedBy=multi-user.target

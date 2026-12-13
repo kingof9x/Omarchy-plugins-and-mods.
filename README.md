@@ -7,6 +7,35 @@ Fixes for one laptop model only are in [`hardware/`](hardware/): the GPD Pocket 
 Many of these pieces work together or change the same files. **Read [INTERACTIONS.md](INTERACTIONS.md)** before
 you install one on its own: it says what each piece needs, what it talks to, and which files are shared.
 
+## Restore on another machine
+
+<!-- 2026-12-12, Claude Code session, asked by kingof9x: one easy, safe command (first use: the Pixelbook). -->
+
+```bash
+git clone https://github.com/kingof9x/Omarchy-plugins-and-mods. ~/Work/omarchy-plugins-and-mods
+cd ~/Work/omarchy-plugins-and-mods
+./restore            # shows the plan; changes nothing
+./restore --apply    # does it, with backups and an undo script
+omarchy restart shell
+```
+
+[`restore`](restore) puts the GPD Pocket 4's plugins, bar widgets, Ghostty, Claude Code hooks and settings, and
+the user-level tools on this machine. It is safe on a machine with its own boot fixes (like the Pixelbook Go):
+
+- It writes **only inside your home folder** and never runs `sudo`: no `/etc`, `/boot`, kernel options, Limine,
+  mkinitcpio, keyd, thermald or system services. Root items are only listed, with the README to read.
+- It never touches `~/.config/hypr/*.lua` or `shell.toml` (panel, scale, touchpad, bar size).
+- It **adds to** your bar layout (`shell.json`) and Claude Code `settings.json`; it does not replace them. A clone
+  takes the place of the built-in it replaces (for example `kingof9x.menu` for `omarchy.menu`).
+- It keeps your own plugins (for example the Pixelbook's `kingof9x.dock`), git-cloned plugins with their own
+  state, and config files you changed (`--overwrite-config` replaces those, with backups).
+- `--packages` also installs the package list, but never GPD-only or AMD-only packages, and never
+  `omarchy-boot-systemd` (it would replace Limine) on another machine.
+- Undo: `~/.local/state/omarchy-restore/<time>/undo.sh` puts every file back as it was.
+
+It detects the GPD by its firmware name; every other machine is treated as "other". `./restore --help` lists the
+options.
+
 ## What is here
 
 **Kind:** *own* = written from scratch · *clone* = copy of an Omarchy built-in with changes · *modified* = copy of
@@ -14,21 +43,30 @@ someone else's plugin with changes · *patch* = only the change; get the origina
 
 ### Bar plugins (`plugins/`)
 
-Install a plugin folder in `~/.config/omarchy/plugins/`, then run `omarchy restart shell`.
+Install a plugin folder in `~/.config/omarchy/plugins/`, then run `omarchy restart shell`. **Every** plugin on the
+GPD, third-party ones too, with source, commit and local changes: [plugins/README.md](plugins/README.md).
 
 | Folder | Kind | What it does |
 |---|---|---|
 | [kingof9x.dictate](plugins/kingof9x.dictate/) | own | Mic button: tap to dictate with Superwhisper into the focused window |
 | [kingof9x.git-history](plugins/kingof9x.git-history/) | own | Change History: git log of the system's config repos, undo with revert, installed-software list, and the GitHub tab that keeps this repo up to date |
 | [kingof9x.claude-waiting](plugins/kingof9x.claude-waiting/) | own | Icon while a Claude touch question is hidden (fallback for the critter patch) |
-| [kingof9x.tomb-stone](plugins/kingof9x.tomb-stone/) | modified (djc's Tomb Stone) | Touch dock with a bar button, pin, hide and screen + touch rotation |
+| [kingof9x.touch-tools](plugins/kingof9x.touch-tools/) | modified (djc's Tomb Stone) | Touch Tools (was Tomb Stone): touch dock with a bar button, pin, hide and screen + touch rotation |
+| [kingof9x.antigravity-pulse](plugins/kingof9x.antigravity-pulse/) | own | Google Antigravity limits and conversations in the bar |
+| [kingof9x.claude-touch](plugins/kingof9x.claude-touch/) | own | On/off switch for claude-terminal-touch |
+| [kingof9x.github-sync](plugins/kingof9x.github-sync/) | own | Keeps `~/Work/github` in step with your GitHub repos |
+| [kingof9x.google-drive](plugins/kingof9x.google-drive/) | own | Google Drive in the bar (google-drive-ocamlfuse) |
+| [kingof9x.menu](plugins/kingof9x.menu/) | clone | Omarchy menu that scrolls with a finger |
+| [kingof9x.dock](plugins/kingof9x.dock/) | clone (not in use) | Touch-scrolling app grid; kept for that change only |
+| [afterburn.lock](plugins/afterburn.lock/) | clone (by Afterburn) | Afterburn's lock screen with VJ mode (external displays stay on while locked) |
 | [kingof9x.omawin](plugins/kingof9x.omawin/) | modified (Omawin) | Windows VM from the bar, plus a USB passthrough page (winplug) |
 | [kingof9x.monitor](plugins/kingof9x.monitor/) | clone | Display panel with a Screensaver section |
 | [kingof9x.power](plugins/kingof9x.power/) | clone | Drawn battery icon that drains and changes colour |
 | [kingof9x.weather](plugins/kingof9x.weather/) | clone | Weather icon corrected for the OpenDyslexic font |
 | [kingof9x.notifications](plugins/kingof9x.notifications/) | clone | Notifications with a close mark you can tap |
-| [airtzro.claude-critter](plugins/airtzro.claude-critter/) | patch | Critter that waves for help when a Claude question waits, queue, opens Pulse |
+| [airtzro.claude-critter](plugins/airtzro.claude-critter/) | modified (upstream deleted: full copy) | Critter that waves for help when a Claude question waits, queue, opens Pulse |
 | [io.github.iammhador.claude-pulse](plugins/io.github.iammhador.claude-pulse/) | patch | Lets the critter open the Pulse panel under itself |
+| [io.github.juancasanueva.plugin-manager](plugins/io.github.juancasanueva.plugin-manager/) | patch | Plugin Manager shows plugin-mods changes and updates with "keep my changes" |
 | [nynex](plugins/nynex/) | own (app in its own repo) | Pixel-art / ASCII landscapes from your photos as the screensaver and a live wallpaper. Not a bar plugin: install it with its `install.sh`. Made on the Pixelbook Go |
 
 ### Claude Code (`claude-code/`)
@@ -36,6 +74,7 @@ Install a plugin folder in `~/.config/omarchy/plugins/`, then run `omarchy resta
 | Folder | Kind | What it does |
 |---|---|---|
 | [claude-terminal-touch](claude-code/claude-terminal-touch/) | own | Answer Claude Code's questions and approvals by tapping a card |
+| [config](claude-code/config/) | settings | Claude Code's `settings.json` (hooks, plugins), hook scripts and the `CLAUDE.md` rules (no secrets) |
 
 ### Tools (`tools/`)
 
@@ -47,6 +86,9 @@ Install a plugin folder in `~/.config/omarchy/plugins/`, then run `omarchy resta
 | [run-appimage](tools/run-appimage/) | own | Double-click an AppImage to run it | no |
 | [reapply-plugin-customizations](tools/reapply-plugin-customizations/) | own | After an update, rebuild the clones and apply their patches again | no |
 | [hdmi-capture](tools/hdmi-capture/) | own (own repo) | Desktop glue for the HDMI Capture app | no |
+| [plugin-mods](tools/plugin-mods/) | own | Keep local changes to plugins across plugin updates | no |
+| [nynex-boot-logo](tools/nynex-boot-logo/) | own | NYNEX.OS logo on the boot splash, login and shutdown screens | yes |
+| [winplug](tools/winplug/) | settings (winplug) | The GPD's winplug config and service for Windows VM USB passthrough | yes |
 | [wine-led-software](tools/wine-led-software/) | own (guide + scripts) | Brompton Tessera Remote and NovaStar NovaLCT (Windows LED-processor apps) under Wine with Bottles: install steps, fixes, launchers | firewall only |
 
 ### Hardware (`hardware/`)
@@ -62,6 +104,8 @@ Fixes for one laptop model. Don't install them on other hardware.
 | [gpd-fan-boost](hardware/gpd-pocket-4/gpd-fan-boost/) | own | Faster fan when the CPU is hot | yes |
 | [gpd-fingerprint](hardware/gpd-pocket-4/gpd-fingerprint/) | own + edited PKGBUILD | FocalTech reader: driver, no autosuspend, fix after hibernation | yes |
 | [gpd-boot](hardware/gpd-pocket-4/gpd-boot/) | own | Boot screen and LUKS prompt the right way up | yes |
+| [PACKAGES.md](hardware/gpd-pocket-4/PACKAGES.md) | list | Every package installed after Omarchy, with install commands | — |
+| [notes](hardware/gpd-pocket-4/notes/) | notes | GPD quirks, and the log of every change from stock Omarchy | — |
 
 **[Google Pixelbook Go](hardware/pixelbook-go/)** (Intel, board Atlas): how to install Omarchy without a glitched
 screen. Ventoy files to boot the installer with `nomodeset`, kernel options for `i915`, the LTS kernel, the boot
@@ -76,7 +120,7 @@ keyboard backlight, Hyprland and browser config, the `kingof9x.dock` clone and t
 | [themes/afterburn-cyber-orange](themes/afterburn-cyber-orange/) | Orange edition of the Afterburn theme, its cursor effect and two patches to Afterburn |
 | [themes/afterburn-hack-the-planet](themes/afterburn-hack-the-planet/) | Hack the Planet as an Afterburn edition: eased border turn (turns on AC, still on battery), glitch cursor effect, live circuit wallpaper, three patches to Afterburn |
 | [themes/hack-the-planet](themes/hack-the-planet/) | Neon orange and purple *Hackers* theme with its wallpaper, NYNEX.OS login and boot screens, and screensaver |
-| [config/](config/) | Hyprland, shell, menu and font config with the changes the tools above need |
+| [config/](config/) | Hyprland, bar layout (`shell.json`), shell, menu, font, Ghostty, bash, starship and default-app config |
 
 ## Keeping this repo up to date
 
@@ -87,14 +131,12 @@ pull request. [`sync/sources.tsv`](sync/sources.tsv) says where each item comes 
 ## Not in this repo
 
 - **HDMI Capture app**: own repo, <https://github.com/kingof9x/omarchy-capture-card>.
-- **Unchanged third-party plugins** I use: Plugin Manager (juancasanueva), djc's Tomb Stone (the original),
-  Superwhisper's panel, Afterburn's lock screen clone, and `owe`'s theme hook.
+- **Unchanged third-party plugins**: djc's Tomb Stone (the original, base of Touch Tools) and Superwhisper's panel
+  (from the `superwhisper-bin` package). Their sources are in [plugins/README.md](plugins/README.md).
+- **Things made by Omarchy or by an installer**: `owe`'s theme hook, Afterburn's hook and `afterburn-watch`
+  service, herdr's Claude hook, the Omarchy Claude theme, the `cmdline.d` options Omarchy writes. They come back
+  when you install the same thing.
 - **The task / undo tool** (`tasks`, `undo-task`, `redo-task`, `snapshot-note`): still being built.
 - Anything with passwords or machine-only state: Windows VM credentials, `docker-compose.yml`, weather location,
-  WirePlumber volumes, the hibernation `resume_offset`.
-
-## Warning
-
-These are made for one machine (GPD Pocket 4, AMD, Omarchy 4.6). The `hardware/gpd-pocket-4/` services grab input devices
-and control the fan: read them before you install them on other hardware. Clones of Omarchy built-ins don't
-get Omarchy's fixes; see each folder's notes.
+  WirePlumber volumes, the hibernation `resume_offset`, `/etc/fstab`, Omarchy's local-agent key
+  (`~/.config/omarchy/agent-local/key`), Claude Code's `.credentials.json`, history and sessions.

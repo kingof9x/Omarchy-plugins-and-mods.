@@ -1,0 +1,368 @@
+#!/usr/bin/env python3
+"""plugin-mods: keep local changes to Omarchy shell plugins across plugin updates.
+
+2026-12-11, Claude Code session, asked by kingof9x.
+Why: Claude Critter, Claude Pulse, the Plugin Manager and the Tomb Stone fork
+(now kingof9x.touch-tools) have local changes. `omarchy plugin update` and the
+Plugin Manager both refuse to update a plugin with local changes, so these
+plugins never got upstream fixes, and a forced update would lose the changes.
+
+How it works:
+- A "patch" mod is a git-cloned plugin with local changes. Its changes are kept
+  as ~/.config/omarchy/plugin-patches/<id>.patch (tracked in ~/.config git).
+- A "fork" mod is a plugin copied from another one under a new id (no .git of
+  its own). Its changes are kept as a patch against the base plugin's commit,
+  recorded in mods.json.
+- `update` saves the patch, puts the changes aside (git stash), runs
+  `omarchy plugin update`, and applies the patch to the new version. If the
+  patch no longer applies, it rolls back to the old version with the changes,
+  and says so. Nothing is lost either way.
+
+Usage:
+  plugin-mods status [--json] [--fetch]   every plugin with local changes
+  plugin-mods save <id>|--all             write the patch from the current files
+  plugin-mods update <id> [--yes]         update and re-apply the changes
+  plugin-mods apply <id>                  re-apply a saved patch to a clean plugin
+  plugin-mods register-fork <id> <base-id> [--base-commit SHA]
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HOME = Path.home()
+PLUGINS = HOME / ".config/omarchy/plugins"
+PATCHES = HOME / ".config/omarchy/plugin-patches"
+REGISTRY = PATCHES / "mods.json"
+BACKUPS = HOME / ".local/state/plugin-mods/backups"
+
+
+def run(cmd, cwd=None, check=True, env=None, input=None):
+    result = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env=env, input=input)
+    if check and result.returncode != 0:
+        raise RuntimeError(f"{' '.join(map(str, cmd))}: {(result.stderr or result.stdout).strip()}")
+    return result
+
+
+def git(plugin_dir, *args, check=True, env=None):
+    return run(["git", "-C", str(plugin_dir), *args], check=check, env=env)
+
+
+def load_registry():
+    try:
+        return json.loads(REGISTRY.read_text())
+    except (OSError, json.JSONDecodeError):
+        return {"forks": {}}
+
+
+def save_registry(reg):
+    REGISTRY.write_text(json.dumps(reg, indent=2, sort_keys=True) + "\n")
+
+
+def normalized(patch):
+    """A patch with its a/ b/ (or i/ w/, c/ i/) path prefixes removed, to compare two patches."""
+    out = []
+    for line in patch.splitlines():
+        if line.startswith("diff --git "):
+            parts = line.split(" ")
+            line = "diff --git " + " ".join(p[2:] if len(p) > 2 and p[1] == "/" else p for p in parts[2:])
+        elif line.startswith(("--- ", "+++ ")) and len(line) > 6 and line[5] == "/":
+            line = line[:4] + line[6:]
+        out.append(line)
+    return "\n".join(out)
+
+
+def patch_path(plugin_id):
+    return PATCHES / f"{plugin_id}.patch"
+
+
+def is_git_plugin(plugin_dir):
+    return (plugin_dir / ".git").exists()
+
+
+def working_diff(plugin_dir):
+    """The plugin's changes against its HEAD, new files included, without touching its index."""
+    with tempfile.TemporaryDirectory() as tmp:
+        env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"))
+        git(plugin_dir, "read-tree", "HEAD", env=env)
+        git(plugin_dir, "add", "-A", env=env)
+        return git(plugin_dir, "diff", "--cached", "--binary", "--no-color", "--src-prefix=a/", "--dst-prefix=b/", "HEAD", env=env).stdout
+
+
+def fork_diff(fork_dir, base_dir, base_commit):
+    """The fork's files against the base plugin at base_commit, as a patch."""
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp) / "w"
+        work.mkdir()
+        tar = subprocess.run(["git", "-C", str(base_dir), "archive", "--format=tar", base_commit],
+                             capture_output=True, check=True).stdout
+        subprocess.run(["tar", "-x", "-C", str(work)], input=tar, check=True)
+        run(["git", "init", "-q", str(work)])
+        git(work, "add", "-A")
+        git(work, "-c", "user.name=plugin-mods", "-c", "user.email=plugin-mods@localhost",
+            "commit", "-q", "-m", "base", "--allow-empty")
+        for entry in work.iterdir():
+            if entry.name == ".git":
+                continue
+            shutil.rmtree(entry) if entry.is_dir() and not entry.is_symlink() else entry.unlink()
+        run(["rsync", "-a", "--exclude", ".git", f"{fork_dir}/", f"{work}/"])
+        git(work, "add", "-A")
+        return git(work, "diff", "--cached", "--binary", "--no-color", "--src-prefix=a/", "--dst-prefix=b/", "HEAD").stdout
+
+
+def plugin_state(plugin_id, reg, fetch=False):
+    plugin_dir = PLUGINS / plugin_id
+    fork = reg.get("forks", {}).get(plugin_id)
+    patch = patch_path(plugin_id)
+    saved = patch.read_text() if patch.exists() else ""
+    state = {"id": plugin_id, "kind": "fork" if fork else "patch", "patch": str(patch) if patch.exists() else ""}
+    if fork:
+        base_dir = PLUGINS / fork["base"]
+        state.update(base=fork["base"], baseCommit=fork["baseCommit"][:7])
+        if not base_dir.exists():
+            state.update(modified=True, saved=bool(saved), current=False, error="base plugin is not installed")
+            return state
+        try:
+            diff = fork_diff(plugin_dir, base_dir, fork["baseCommit"])
+        except Exception as error:  # noqa: BLE001 - reported, not fatal
+            state.update(modified=True, saved=bool(saved), current=False, error=str(error))
+            return state
+        base_head = git(base_dir, "rev-parse", "HEAD").stdout.strip()
+        state["baseMoved"] = not base_head.startswith(fork["baseCommit"])
+    else:
+        diff = working_diff(plugin_dir)
+    state["modified"] = diff != ""
+    state["saved"] = saved != ""
+    state["current"] = normalized(saved) == normalized(diff)
+    # "diff --git x/path y/path": the prefix letters depend on the user's git config.
+    state["files"] = sorted({line.split()[-1][2:] for line in diff.splitlines() if line.startswith("diff --git ")})
+    if fetch and not fork:
+        state["behind"] = upstream_behind(plugin_dir)
+    return state
+
+
+def upstream_behind(plugin_dir):
+    if git(plugin_dir, "fetch", "--quiet", "origin", "HEAD", check=False).returncode != 0:
+        return None
+    count = git(plugin_dir, "rev-list", "--count", "HEAD..FETCH_HEAD", check=False).stdout.strip()
+    return int(count) if count.isdigit() else None
+
+
+def candidates(reg):
+    ids = set(reg.get("forks", {}))
+    for entry in PLUGINS.iterdir():
+        if entry.is_dir() and not entry.is_symlink() and is_git_plugin(entry):
+            ids.add(entry.name)
+    return sorted(i for i in ids if (PLUGINS / i).is_dir())
+
+
+def cmd_status(args):
+    reg = load_registry()
+    states = []
+    for plugin_id in candidates(reg):
+        try:
+            state = plugin_state(plugin_id, reg, fetch="--fetch" in args)
+        except Exception as error:  # noqa: BLE001
+            state = {"id": plugin_id, "modified": False, "error": str(error)}
+        if state.get("modified") or state.get("saved"):
+            states.append(state)
+    if "--json" in args:
+        print(json.dumps({"ok": True, "plugins": states}))
+        return 0
+    if not states:
+        print("No plugin has local changes.")
+    for s in states:
+        flag = "saved" if s.get("current") else ("patch is OLD: run plugin-mods save " + s["id"]) if s.get("saved") else "NOT saved: run plugin-mods save " + s["id"]
+        extra = f" (fork of {s['base']} @ {s['baseCommit']})" if s.get("kind") == "fork" else ""
+        behind = f", {s['behind']} upstream commit(s) waiting" if s.get("behind") else ""
+        print(f"{s['id']}{extra}: {len(s.get('files', []))} changed file(s), {flag}{behind}")
+        if s.get("error"):
+            print(f"  error: {s['error']}")
+    return 0
+
+
+def save(plugin_id, reg):
+    plugin_dir = PLUGINS / plugin_id
+    fork = reg.get("forks", {}).get(plugin_id)
+    diff = fork_diff(plugin_dir, PLUGINS / fork["base"], fork["baseCommit"]) if fork else working_diff(plugin_dir)
+    if diff == "":
+        print(f"{plugin_id}: no local changes; nothing to save")
+        return
+    patch_path(plugin_id).write_text(diff)
+    print(f"{plugin_id}: saved {patch_path(plugin_id)}")
+
+
+def cmd_save(args):
+    reg = load_registry()
+    if args == ["--all"]:
+        for plugin_id in candidates(reg):
+            state = plugin_state(plugin_id, reg)
+            if state.get("modified") and not state.get("current"):
+                save(plugin_id, reg)
+        return 0
+    if len(args) != 1:
+        return usage()
+    save(args[0], reg)
+    return 0
+
+
+def notify(summary, body):
+    subprocess.run(["notify-send", "--app-name=Plugin mods", summary, body], check=False)
+
+
+def update_patch_plugin(plugin_id, reg, yes):
+    plugin_dir = PLUGINS / plugin_id
+    diff = working_diff(plugin_dir)
+    if diff:
+        patch_path(plugin_id).write_text(diff)
+    patch = patch_path(plugin_id)
+    old_head = git(plugin_dir, "rev-parse", "HEAD").stdout.strip()
+    stashed = False
+    if diff:
+        git(plugin_dir, "stash", "push", "--include-untracked", "--quiet", "-m", f"plugin-mods {time.strftime('%F %T')}")
+        stashed = True
+    update = subprocess.run(["omarchy-plugin-update", plugin_id] + (["--yes"] if yes else []))
+    new_head = git(plugin_dir, "rev-parse", "HEAD").stdout.strip()
+    if update.returncode != 0 or new_head == old_head:
+        if stashed:
+            git(plugin_dir, "stash", "pop", "--quiet")
+        print(f"{plugin_id}: not updated; local changes are back in place")
+        return update.returncode
+    if patch.exists() and patch.stat().st_size > 0:
+        applied = git(plugin_dir, "apply", "--3way", "--whitespace=nowarn", str(patch), check=False)
+        conflicted = applied.returncode != 0 or git(plugin_dir, "diff", "--name-only", "--diff-filter=U").stdout.strip()
+        if conflicted:
+            git(plugin_dir, "reset", "--hard", "--quiet", old_head)
+            git(plugin_dir, "clean", "-fdq")
+            if stashed:
+                git(plugin_dir, "stash", "pop", "--quiet")
+            message = (f"The update to {new_head[:7]} conflicts with your changes, so {plugin_id} is back on "
+                       f"{old_head[:7]} with them. Upstream changes: git -C {plugin_dir} log {old_head[:7]}..{new_head[:7]}")
+            print(message)
+            notify(f"{plugin_id}: update rolled back", message)
+            return 1
+        git(plugin_dir, "reset", "--quiet")  # keep the changes in the files, not staged
+        # git stash's copy of untracked files came back through the patch.
+        if stashed:
+            git(plugin_dir, "stash", "drop", "--quiet")
+        patch.write_text(working_diff(plugin_dir))
+    print(f"{plugin_id}: updated {old_head[:7]} -> {new_head[:7]}, local changes re-applied")
+    notify(f"{plugin_id} updated", f"{old_head[:7]} → {new_head[:7]}; your changes are re-applied")
+    return 0
+
+
+def update_fork(plugin_id, reg, yes):
+    fork = reg["forks"][plugin_id]
+    base_id = fork["base"]
+    base_dir = PLUGINS / base_id
+    fork_dir = PLUGINS / plugin_id
+    diff = fork_diff(fork_dir, base_dir, fork["baseCommit"])
+    patch_path(plugin_id).write_text(diff)
+    # The base plugin may have changes of its own.
+    base_state = plugin_state(base_id, reg)
+    code = update_patch_plugin(base_id, reg, yes) if base_state.get("modified") else \
+        subprocess.run(["omarchy-plugin-update", base_id] + (["--yes"] if yes else [])).returncode
+    new_base = git(base_dir, "rev-parse", "HEAD").stdout.strip()
+    if code != 0 or new_base == fork["baseCommit"]:
+        print(f"{plugin_id}: base {base_id} not updated; fork unchanged")
+        return code
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp) / "w"
+        work.mkdir()
+        tar = subprocess.run(["git", "-C", str(base_dir), "archive", "--format=tar", new_base],
+                             capture_output=True, check=True).stdout
+        subprocess.run(["tar", "-x", "-C", str(work)], input=tar, check=True)
+        applied = run(["git", "apply", "--whitespace=nowarn", str(patch_path(plugin_id))], cwd=work, check=False)
+        if applied.returncode != 0:
+            message = (f"{base_id} is updated to {new_base[:7]}, but the fork's changes don't apply to it. "
+                       f"{plugin_id} is unchanged and still based on {fork['baseCommit'][:7]}.")
+            print(message + "\n" + applied.stderr.strip())
+            notify(f"{plugin_id}: fork not rebuilt", message)
+            return 1
+        backup = BACKUPS / f"{plugin_id}-{time.strftime('%Y%m%d-%H%M%S')}"
+        backup.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(fork_dir, backup, symlinks=True)
+        run(["rsync", "-a", "--delete", f"{work}/", f"{fork_dir}/"])
+    fork["baseCommit"] = new_base
+    save_registry(reg)
+    message = f"Rebuilt from {base_id} {new_base[:7]} with your changes. Old copy: {backup}"
+    print(f"{plugin_id}: {message}")
+    notify(f"{plugin_id} updated", message)
+    return 0
+
+
+def cmd_update(args):
+    yes = "--yes" in args
+    ids = [a for a in args if not a.startswith("-")]
+    if len(ids) != 1:
+        return usage()
+    reg = load_registry()
+    plugin_id = ids[0]
+    if plugin_id in reg.get("forks", {}):
+        return update_fork(plugin_id, reg, yes)
+    if not is_git_plugin(PLUGINS / plugin_id):
+        print(f"{plugin_id}: not a git plugin and not a registered fork", file=sys.stderr)
+        return 1
+    return update_patch_plugin(plugin_id, reg, yes)
+
+
+def cmd_apply(args):
+    if len(args) != 1:
+        return usage()
+    plugin_dir = PLUGINS / args[0]
+    patch = patch_path(args[0])
+    if not patch.exists():
+        print(f"no saved patch {patch}", file=sys.stderr)
+        return 1
+    if working_diff(plugin_dir):
+        print(f"{args[0]} already has local changes; not applying", file=sys.stderr)
+        return 1
+    result = git(plugin_dir, "apply", "--3way", "--whitespace=nowarn", str(patch), check=False)
+    git(plugin_dir, "reset", "--quiet")
+    print(result.stdout + result.stderr)
+    return result.returncode
+
+
+def cmd_register_fork(args):
+    if len(args) < 2:
+        return usage()
+    plugin_id, base_id = args[0], args[1]
+    base_dir = PLUGINS / base_id
+    commit = args[args.index("--base-commit") + 1] if "--base-commit" in args else \
+        git(base_dir, "rev-parse", "HEAD").stdout.strip()
+    commit = git(base_dir, "rev-parse", commit).stdout.strip()
+    reg = load_registry()
+    reg.setdefault("forks", {})[plugin_id] = {"base": base_id, "baseCommit": commit}
+    save_registry(reg)
+    print(f"{plugin_id}: fork of {base_id} @ {commit[:7]}")
+    return 0
+
+
+def usage():
+    print(__doc__.split("Usage:", 1)[1].rstrip(), file=sys.stderr)
+    return 2
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    commands = {"status": cmd_status, "save": cmd_save, "update": cmd_update, "apply": cmd_apply,
+                "register-fork": cmd_register_fork}
+    command = commands.get(argv[0])
+    if not command:
+        return usage()
+    try:
+        return command(argv[1:])
+    except RuntimeError as error:
+        print(f"plugin-mods: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "kingof9x.github-sync",
+  "name": "GitHub Sync",
+  "version": "1.0.0",
+  "author": "kingof9x",
+  "license": "MIT",
+  "description": "Keeps ~/Work/github in step with your GitHub repos: checks in the background (fetch only), says quietly when there is new code, downloads by hand, and never loses newer work on this computer",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "GitHub Sync",
+    "description": "Download your GitHub repos without losing local work",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

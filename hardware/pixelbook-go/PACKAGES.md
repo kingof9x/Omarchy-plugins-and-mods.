@@ -137,4 +137,4 @@ Which plugins are enabled, and where bar widgets sit, is in [`config/omarchy/she
 | Rust (rustup, stable) | `curl https://sh.rustup.rs \| sh -s -- -y --profile minimal --no-modify-path` | Builds Toast and the theme-colour screensaver |
 | `omarchy-launch-screensaver` (local build) | `cargo install` from `~/.local/src/omarchy-screensaver` + patch | [screensaver-theme-colors](../../tools/screensaver-theme-colors/) |
 | Toast | `~/Applications/Toast-x86_64.AppImage` (private repo kingof9x/toast-rs) | Live visuals app |
-| `kingof9x.weather`, `kingof9x.tomb-stone` | This repo: [`plugins/`](../../plugins/) | GPD bar widgets |
+| `kingof9x.weather`, `kingof9x.touch-tools` | This repo: [`plugins/`](../../plugins/) | GPD bar widgets |

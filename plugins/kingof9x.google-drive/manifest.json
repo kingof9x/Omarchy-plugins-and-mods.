@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "kingof9x.google-drive",
+  "name": "Google Drive",
+  "version": "1.0.0",
+  "author": "kingof9x",
+  "license": "MIT",
+  "description": "Google Drive in the Omarchy bar: sign in, mount ~/GoogleDrive with google-drive-ocamlfuse, storage use and recent files. Made after the Omarchy Dropbox plugin.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Google Drive",
+    "description": "Sign in to Google Drive, mount it, view storage use and open recent files.",
+    "category": "Files",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "refreshIntervalSec": 60,
+      "mountPath": "~/GoogleDrive",
+      "autoMount": true
+    },
+    "schema": [
+      { "key": "refreshIntervalSec", "type": "integer", "label": "Refresh interval (seconds)", "min": 10, "max": 3600, "step": 5, "defaultValue": 60 },
+      { "key": "mountPath", "type": "string", "label": "Mount folder", "defaultValue": "~/GoogleDrive" },
+      { "key": "autoMount", "type": "boolean", "label": "Mount Google Drive when the shell starts (unless paused)", "defaultValue": true }
+    ]
+  }
+}

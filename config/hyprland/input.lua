@@ -76,9 +76,11 @@ hl.config({ input = { touchdevice = { transform = 3, output = "eDP-1" } } })
 
 -- The touch dock's rotate button turns the screen (saved by Omarchy) and the
 -- touchscreen, saving the touchscreen's turn here so a reload keeps them matched.
+-- 2026-12-11, Claude Code session, asked by kingof9x: the touch dock plugin is
+-- now Touch Tools, so its state folder is kingof9x.touch-tools (was kingof9x.tomb-stone).
 do
   local state = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state"))
-  local f = io.open(state .. "/kingof9x.tomb-stone/touch-transform", "r")
+  local f = io.open(state .. "/kingof9x.touch-tools/touch-transform", "r")
   if f then
     local t = tonumber(f:read("l"))
     f:close()

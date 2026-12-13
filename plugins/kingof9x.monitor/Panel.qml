@@ -231,6 +231,41 @@ Panel {
   }
   onSegmentsChanged: if (testPatternName !== "" && !segmentByName(testPatternName)) testPatternName = ""
 
+  // 2026-12-11, Claude Code session, asked by kingof9x: a second pattern, a
+  // Philips PM5544-style card (PhilipsPattern.qml) that scales to the mode and
+  // shows it. The choice is kept in ~/.local/state/kingof9x.monitor/test-pattern.
+  readonly property var testPatternKinds: ["smpte", "philips"]
+  property string testPatternKind: "smpte"
+  function setTestPatternKind(kind) {
+    if (testPatternKinds.indexOf(kind) < 0) return
+    testPatternKind = kind
+    patternKindFile.setText(kind + "\n")
+  }
+  function testPatternKindIpc(kind) {
+    if (kind) {
+      if (testPatternKinds.indexOf(kind) < 0) return "unknown pattern: use " + testPatternKinds.join(" or ")
+      setTestPatternKind(kind)
+    }
+    return testPatternKind
+  }
+  FileView {
+    id: patternKindFile
+    path: Quickshell.env("HOME") + "/.local/state/kingof9x.monitor/test-pattern"
+    atomicWrites: true
+    printErrors: false
+    onLoaded: {
+      var kind = String(text() || "").trim()
+      if (root.testPatternKinds.indexOf(kind) >= 0) root.testPatternKind = kind
+    }
+  }
+  // The mode as the card shows it: "3840 × 2160 · 60 Hz".
+  // `turned`: the display is rotated, so width and height swap, as shown.
+  function modeLabel(seg, turned) {
+    if (!seg) return ""
+    var hz = seg.refreshRate > 0 ? " · " + Commons.I18n.formatNumber(Math.round(seg.refreshRate * 100) / 100) + " Hz" : ""
+    return (turned ? seg.height + " × " + seg.width : seg.width + " × " + seg.height) + hz
+  }
+
   function displayGlyph(entry) {
     return entry && entry.builtIn ? "󰌢" : "󰍹"
   }
@@ -289,7 +324,9 @@ Panel {
     if (current && current.refreshes.length > 0) list.push("refresh")
     if (mirrorAvailable) list.push("mirror")
     if (layoutShown) list.push("tools")   // kingof9x: Identify, Test pattern (above the map)
+    if (layoutShown) list.push("patternkind")   // kingof9x: which test pattern
     if (layoutMovable) list.push("layout")
+    if (externalConnected) list.push("lockkeep")   // kingof9x: VJ mode
     list.push("ssenabled")   // kingof9x: screensaver
     list.push("sscolors")
     return list
@@ -303,7 +340,8 @@ Panel {
     if (section === "mirror") return mirrorModes.length
     if (section === "layout") return 1
     if (section === "tools") return 2
-    if (section === "ssenabled" || section === "sscolors") return 2
+    if (section === "patternkind") return testPatternKinds.length
+    if (section === "ssenabled" || section === "sscolors" || section === "lockkeep") return 2
     return 0  // sliders: only the sentinel at -1
   }
 
@@ -347,14 +385,17 @@ Panel {
       selectDisplay(segments[next].name)
       selectedIndex = next
     } else if (focusSection === "scale" || focusSection === "resolution" || focusSection === "refresh" || focusSection === "mirror"
-               || focusSection === "ssenabled" || focusSection === "sscolors" || focusSection === "tools") {
+               || focusSection === "ssenabled" || focusSection === "sscolors" || focusSection === "tools"
+               || focusSection === "patternkind" || focusSection === "lockkeep") {
       selectedIndex = Math.max(0, Math.min(sectionCount(focusSection) - 1, selectedIndex + delta))
     }
   }
 
   function activateCursor() {
     if (focusSection === "tools") { if (selectedIndex === 0) identify(); else toggleTestPattern(); return }
+    if (focusSection === "patternkind" && selectedIndex >= 0) { setTestPatternKind(testPatternKinds[selectedIndex]); return }
     if (focusSection === "ssenabled" && selectedIndex >= 0) { setScreensaverEnabled(selectedIndex === 0); return }
+    if (focusSection === "lockkeep" && selectedIndex >= 0) { setLockKeepExternal(selectedIndex === 0); return }
     if (focusSection === "sscolors" && selectedIndex >= 0) { setScreensaverThemeColors(selectedIndex === 0); return }
     if (focusSection === "mirror" && selectedIndex >= 0 && selectedIndex < mirrorModes.length) {
       setMirror(mirrorModes[selectedIndex] === "mirror")
@@ -433,6 +474,8 @@ Panel {
     function hide() { root.close() }
     function identify() { root.identify() }
     function testPattern(display: string): string { return root.testPatternIpc(display) }
+    // kingof9x: "smpte" or "philips"; blank answers the current one.
+    function testPatternKind(kind: string): string { return root.testPatternKindIpc(kind) }
   }
 
   function refresh() {
@@ -730,6 +773,7 @@ Panel {
     if (opened) {
       refresh()
       refreshScreensaver()
+      if (!lockKeepProbe.running) lockKeepProbe.running = true   // kingof9x: VJ mode
       selectedName = ""
       focusSection = landingSection()
       selectedIndex = sectionFirstIndex(focusSection)
@@ -933,6 +977,30 @@ Panel {
     onExited: if (!ssProbe.running) ssProbe.running = true
   }
   function refreshScreensaver() { if (!ssProbe.running) ssProbe.running = true }
+
+  // 2026-12-11, Claude Code session, asked by kingof9x (a VJ): "Keep on while
+  // locked". The flag ~/.local/state/omarchy/toggles/lock-keep-external makes
+  // the lock (afterburn.lock, VjOutput.qml) show each external display's
+  // fullscreen window live and turn off only the built-in panel, and makes the
+  // screensaver (local build) draw only on the built-in panel. The lock itself
+  // stays as secure: input on the external displays does nothing.
+  readonly property bool externalConnected: segments.some(function(seg) { return !seg.builtIn })
+  property bool lockKeepExternal: false
+  Process {
+    id: lockKeepProbe
+    command: ["test", "-f", Quickshell.env("HOME") + "/.local/state/omarchy/toggles/lock-keep-external"]
+    onExited: function(exitCode) { root.lockKeepExternal = exitCode === 0 }
+  }
+  Process {
+    id: lockKeepSet
+    onExited: if (!lockKeepProbe.running) lockKeepProbe.running = true
+  }
+  function setLockKeepExternal(on) {
+    if (lockKeepSet.running) return
+    lockKeepExternal = on
+    lockKeepSet.command = ["omarchy-toggle", "lock-keep-external", on ? "on" : "off"]
+    lockKeepSet.running = true
+  }
   function setScreensaverEnabled(on) {
     if (ssSet.running) return
     ssEnabled = on
@@ -1035,12 +1103,24 @@ Panel {
 
       screen: modelData
       visible: shown
-      color: "#131313"
+      color: root.testPatternKind === "philips" ? "#808080" : "#131313"
       anchors { top: true; bottom: true; left: true; right: true }
       exclusionMode: ExclusionMode.Ignore
       WlrLayershell.layer: WlrLayer.Overlay
       WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
       WlrLayershell.namespace: "kingof9x-monitor-testpattern"
+
+      // kingof9x: the Philips card, at the display's own pixel size.
+      PhilipsPattern {
+        anchors.fill: parent
+        visible: root.testPatternKind === "philips"
+        readonly property var seg: root.segmentByName(patternWindow.modelData.name)
+        // The mode is the panel's own orientation; swap it when the display is turned.
+        readonly property bool turned: seg !== null && (seg.width > seg.height) !== (patternWindow.width > patternWindow.height)
+        pixelWidth: seg ? (turned ? seg.height : seg.width) : Math.round(patternWindow.width)
+        pixelHeight: seg ? (turned ? seg.width : seg.height) : Math.round(patternWindow.height)
+        label: root.modeLabel(seg, turned)
+      }
 
       Item {
         id: bars
@@ -1054,6 +1134,7 @@ Panel {
         // Top two thirds: 75% bars.
         Row {
           y: 0
+          visible: root.testPatternKind === "smpte"
           Repeater {
             model: ["#c0c0c0", "#c0c000", "#00c0c0", "#00c000", "#c000c0", "#c00000", "#0000c0"]
             Rectangle { width: bars.barW; height: bars.topH; color: modelData; antialiasing: false }
@@ -1062,6 +1143,7 @@ Panel {
         // Reverse castellations.
         Row {
           y: bars.topH
+          visible: root.testPatternKind === "smpte"
           Repeater {
             model: ["#0000c0", "#131313", "#c000c0", "#131313", "#00c0c0", "#131313", "#c0c0c0"]
             Rectangle { width: bars.barW; height: bars.midH; color: modelData; antialiasing: false }
@@ -1070,6 +1152,7 @@ Panel {
         // -I, 100% white, +Q, black, then PLUGE (-4%, 0, +4%) under red, black under blue.
         Row {
           y: bars.topH + bars.midH
+          visible: root.testPatternKind === "smpte"
           Repeater {
             model: [
               { c: "#00214c", w: 1.25 }, { c: "#ffffff", w: 1.25 }, { c: "#32006a", w: 1.25 }, { c: "#131313", w: 1.25 },
@@ -1640,7 +1723,7 @@ Panel {
                 opacity: toolsRow.patternUsable ? 1 : 0.45
                 iconText: "󰐩"
                 text: ssStrings.t("testpattern")
-                tooltipText: ssStrings.t(toolsRow.patternUsable ? "testpattern.tooltip" : "testpattern.none")
+                tooltipText: ssStrings.t(toolsRow.patternUsable ? root.testPatternKind === "philips" ? "testpattern.tooltip.philips" : "testpattern.tooltip" : "testpattern.none")
                 fontSize: Style.font.caption
                 foreground: root.bar.foreground
                 fontFamily: root.bar.fontFamily
@@ -1652,6 +1735,18 @@ Panel {
                 onHovered: function(isHovered) { if (isHovered) root.pointAt("tools", 1) }
                 onClicked: root.toggleTestPattern()
               }
+            }
+
+            // 2026-12-11, Claude Code session, asked by kingof9x: which test
+            // pattern the button shows: SMPTE bars or the Philips card.
+            Grid {
+              id: patternKindGrid
+              width: parent.width
+              columns: 2
+              spacing: Style.spacing.xs
+
+              SsPill { section: "patternkind"; pillIndex: 0; width: (patternKindGrid.width - patternKindGrid.spacing) / 2; label: ssStrings.t("testpattern.smpte"); on: root.testPatternKind === "smpte"; onClicked: root.setTestPatternKind("smpte") }
+              SsPill { section: "patternkind"; pillIndex: 1; width: (patternKindGrid.width - patternKindGrid.spacing) / 2; label: ssStrings.t("testpattern.philips"); on: root.testPatternKind === "philips"; onClicked: root.setTestPatternKind("philips") }
             }
 
             // Padded like a slider's track, around a map as tall as the arrangement.
@@ -1700,6 +1795,44 @@ Panel {
               font.family: root.bar.fontFamily
               font.pixelSize: Style.font.caption
               opacity: shown ? 1 : 0
+            }
+          }
+
+          // ---------- Keep on while locked (kingof9x, VJ mode) ----------
+          PanelSeparator {
+            foreground: root.bar.foreground
+            visible: root.externalConnected
+          }
+
+          Column {
+            width: parent.width
+            visible: root.externalConnected
+            spacing: Style.space(6) + panelColumn.sliderInset
+
+            PanelSectionHeader {
+              text: ssStrings.t("lockkeep.title")
+              foreground: root.bar.foreground
+              fontFamily: root.bar.fontFamily
+            }
+
+            Grid {
+              id: lockKeepGrid
+              width: parent.width
+              columns: 2
+              spacing: Style.spacing.xs
+
+              SsPill { section: "lockkeep"; pillIndex: 0; width: (lockKeepGrid.width - lockKeepGrid.spacing) / 2; label: ssStrings.t("screensaver.on"); on: root.lockKeepExternal; onClicked: root.setLockKeepExternal(true) }
+              SsPill { section: "lockkeep"; pillIndex: 1; width: (lockKeepGrid.width - lockKeepGrid.spacing) / 2; label: ssStrings.t("screensaver.off"); on: !root.lockKeepExternal; onClicked: root.setLockKeepExternal(false) }
+            }
+
+            Text {
+              width: parent.width
+              wrapMode: Text.WordWrap
+              textFormat: Text.PlainText
+              text: ssStrings.t(root.lockKeepExternal ? "lockkeep.on" : "lockkeep.off")
+              color: Qt.darker(root.bar.foreground, 1.55)
+              font.family: root.bar.fontFamily
+              font.pixelSize: Style.font.caption
             }
           }
 

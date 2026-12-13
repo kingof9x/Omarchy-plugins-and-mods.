@@ -16,7 +16,7 @@ Same behaviour as gpd-pinch-zoom: it **grabs** the touchscreen, then
 |---|---|---|
 | Touchscreen named `NVTK0603:00 0603:F001` | First input device with direct touch and multitouch slots | `TOUCH_DEVICE=<evdev name>` (see `/proc/bus/input/devices`) |
 | Panel `eDP-1` | First `eDP-*`, `LVDS-*` or `DSI-*` output | `TOUCH_MONITOR=<output>` |
-| Rotation 3 when the touch dock's file is missing | The panel's own Hyprland transform (3 on the GPD's portrait panel, 0 on landscape panels) | write 0-3 into `~/.local/state/kingof9x.tomb-stone/touch-transform` |
+| Rotation 3 when the touch dock's file is missing | The panel's own Hyprland transform (3 on the GPD's portrait panel, 0 on landscape panels) | write 0-3 into `~/.local/state/kingof9x.tomb-stone/touch-transform` (old path: Touch Tools now writes `~/.local/state/kingof9x.touch-tools/touch-transform`, so change `TRANSFORM_FILE` if you use Touch Tools) |
 | `/home/kingof9x/...` for the scroll-speed and rotation files | The home of the user who owns the Hyprland socket | — |
 | Virtual devices named "GPD Pocket 4 …" | "Touch Gestures …" (Hyprland: `touch-gestures-touchscreen`, `-scroll`, `-pinch-zoom`) | — |
 
@@ -43,6 +43,6 @@ On the GPD, stop and disable `gpd-pinch-zoom` first: only one may grab the touch
 
 ## Works with
 
-- [kingof9x.tomb-stone](../../plugins/kingof9x.tomb-stone/): reads its `touch-transform` file at the start of each touch.
+- [kingof9x.touch-tools](../../plugins/kingof9x.touch-tools/): reads its `touch-transform` file at the start of each touch.
 - [claude-terminal-touch](../../claude-code/claude-terminal-touch/): also zooms the terminal; both send the same keys.
 - Any Hyprland `input:touchdevice` setting now acts on the virtual `touch-gestures-touchscreen`.

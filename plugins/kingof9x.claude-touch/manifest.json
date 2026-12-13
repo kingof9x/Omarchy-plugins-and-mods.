@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "kingof9x.claude-touch",
+  "name": "Claude Terminal Touch",
+  "version": "1.0.0",
+  "author": "kingof9x",
+  "description": "On/off switch for claude-terminal-touch: Claude Code's questions and approvals as big touch cards. Disable it and Claude asks in the terminal again. The hooks are the Claude Code plugin in ~/Work/claude-terminal-touch.",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}

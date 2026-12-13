@@ -12,7 +12,8 @@
 #
 # New items found on the machine are added to the end of this file by the sync.
 #
-# Not synced from this machine (kept only in the repo): hardware/pixelbook-go/ and plugins/nynex/.
+# Not synced from this machine (kept only in the repo): hardware/pixelbook-go/, plugins/nynex/, themes/hack-the-planet/,
+# hardware/gpd-pocket-4/PACKAGES.md and packages/ (remake those two by hand, see that file).
 # 2026-12-10, Claude Code session, asked by kingof9x: they came from the omarchy-pixelbook-go repo.
 
 # Plugins
@@ -23,17 +24,40 @@ dir	plugins/kingof9x.monitor	~/.config/omarchy/plugins/kingof9x.monitor
 dir	plugins/kingof9x.notifications	~/.config/omarchy/plugins/kingof9x.notifications
 dir	plugins/kingof9x.omawin	~/.config/omarchy/plugins/kingof9x.omawin
 dir	plugins/kingof9x.power	~/.config/omarchy/plugins/kingof9x.power
-dir	plugins/kingof9x.tomb-stone	~/.config/omarchy/plugins/kingof9x.tomb-stone
 dir	plugins/kingof9x.weather	~/.config/omarchy/plugins/kingof9x.weather
 file	plugins/airtzro.claude-critter/local.patch	~/.config/omarchy/plugin-patches/airtzro.claude-critter.patch
 file	plugins/io.github.iammhador.claude-pulse/local.patch	~/.config/omarchy/plugin-patches/io.github.iammhador.claude-pulse.patch
-ignore	-	~/.config/omarchy/plugins/airtzro.claude-critter
 ignore	-	~/.config/omarchy/plugins/io.github.iammhador.claude-pulse
-ignore	-	~/.config/omarchy/plugins/afterburn.lock
 ignore	-	~/.config/omarchy/plugins/superwhisper-panel
+# 2026-12-12, Claude Code session, asked by kingof9x: every plugin on the GPD is listed in plugins/README.md.
+# Claude Critter's upstream repo was deleted, so the whole patched folder is kept in plugin/.
+dir	plugins/kingof9x.touch-tools	~/.config/omarchy/plugins/kingof9x.touch-tools
+file	plugins/kingof9x.touch-tools/fork.patch	~/.config/omarchy/plugin-patches/kingof9x.touch-tools.patch
+dir	plugins/kingof9x.antigravity-pulse	~/.config/omarchy/plugins/kingof9x.antigravity-pulse
+dir	plugins/kingof9x.claude-touch	~/.config/omarchy/plugins/kingof9x.claude-touch
+dir	plugins/kingof9x.dock	~/.config/omarchy/plugins/kingof9x.dock
+dir	plugins/kingof9x.github-sync	~/.config/omarchy/plugins/kingof9x.github-sync
+dir	plugins/kingof9x.google-drive	~/.config/omarchy/plugins/kingof9x.google-drive
+dir	plugins/kingof9x.menu	~/.config/omarchy/plugins/kingof9x.menu
+dir	plugins/afterburn.lock	~/.config/omarchy/plugins/afterburn.lock
+dir	plugins/airtzro.claude-critter/plugin	~/.config/omarchy/plugins/airtzro.claude-critter
+file	plugins/io.github.juancasanueva.plugin-manager/local.patch	~/.config/omarchy/plugin-patches/io.github.juancasanueva.plugin-manager.patch
+ignore	-	~/.config/omarchy/plugins/io.github.juancasanueva.plugin-manager
+ignore	-	~/.config/omarchy/plugins/djc.tomb-stone
+file	tools/plugin-mods/plugin-mods	~/.config/omarchy/plugin-patches/plugin-mods
+file	tools/plugin-mods/mods.json	~/.config/omarchy/plugin-patches/mods.json
+ignore	-	~/.local/bin/plugin-mods
 
 # Claude Code
 gitfiles	claude-code/claude-terminal-touch	~/Work/claude-terminal-touch
+# 2026-12-12, Claude Code session, asked by kingof9x: Claude Code's own settings, hooks and rules.
+# The repo is public: the sync scan blocks keys and tokens; never add .credentials.json, history, projects/,
+# sessions/ or settings.local.json here.
+file	claude-code/config/settings.json	~/.claude/settings.json
+file	claude-code/config/hooks/herdr-agent-state.sh	~/.claude/hooks/herdr-agent-state.sh
+file	claude-code/config/hooks/uncommitted-changes.sh	~/.claude/hooks/uncommitted-changes.sh
+file	claude-code/config/claude-code.md	~/.claude/claude-code.md
+file	claude-code/config/CLAUDE.md	~/.agents/AGENTS.md
 
 # GPD Pocket 4 (hardware/gpd-pocket-4/) and tools
 file	hardware/gpd-pocket-4/gpd-touchpad-scroll/touchpad-scroll-fix.py	/etc/gpd-pocket4/touchpad-scroll-fix.py
@@ -53,6 +77,13 @@ file	tools/power-saver/power-profile-tweaks.sh	/etc/gpd-pocket4/power-profile-tw
 file	tools/power-saver/power-profile-tweaks.service	/etc/systemd/system/power-profile-tweaks.service
 file	tools/power-saver/power-saver-look.py	~/.config/hypr/power-saver-look.py
 file	hardware/gpd-pocket-4/gpd-boot/gpd-pocket4-panel.conf	/etc/cmdline.d/gpd-pocket4-panel.conf
+# 2026-12-12, Claude Code session, asked by kingof9x: more GPD Pocket 4 files. The two cmdline.d files are
+# Omarchy's own (installer, omarchy hibernation setup), so they are not copied.
+ignore	-	/etc/cmdline.d/amd-gpu-memory.conf
+ignore	-	/etc/cmdline.d/rtc-alarm.conf
+file	hardware/gpd-pocket-4/gpd-pinch-zoom/gpd-touch-scroll.conf	~/.config/gpd-touch-scroll.conf
+file	hardware/gpd-pocket-4/notes/gpd-pocket-4.md	~/.agents/gpd-pocket-4.md
+file	hardware/gpd-pocket-4/notes/system-changes.md	~/.agents/system-changes.md
 file	tools/lock-screen-toggle/omarchy-lock-screen-toggle	~/.local/bin/omarchy-lock-screen-toggle
 file	tools/lock-screen-toggle/kingof9x-lock-toggle.conf	~/.config/systemd/user/omarchy-sleep-lock.service.d/kingof9x-lock-toggle.conf
 file	tools/run-appimage/run-appimage	~/.local/bin/run-appimage
@@ -60,6 +91,19 @@ file	tools/run-appimage/run-appimage.desktop	~/.local/share/applications/run-app
 file	tools/reapply-plugin-customizations/20-reapply-plugin-customizations	~/.config/omarchy/hooks/post-update.d/20-reapply-plugin-customizations
 file	tools/hdmi-capture/60-hdmi-capture-icon	~/.config/omarchy/hooks/theme-set.d/60-hdmi-capture-icon
 commits	tools/screensaver-theme-colors	~/Work/omarchy-screensaver	main..theme-colors
+# 2026-12-12, Claude Code session, asked by kingof9x: NYNEX.OS logo on the boot and shutdown splash, and winplug's settings.
+file	tools/nynex-boot-logo/nynex-splash	/etc/initcpio/install/nynex-splash
+file	tools/nynex-boot-logo/zz-nynex-splash.conf	/etc/mkinitcpio.conf.d/zz-nynex-splash.conf
+file	tools/nynex-boot-logo/logo.png	/usr/local/share/nynex-splash/logo.png
+file	tools/nynex-boot-logo/Logo.qml	/usr/local/share/nynex-splash/Logo.qml
+file	tools/nynex-boot-logo/shutdown.png	/usr/local/share/nynex-splash/shutdown.png
+file	tools/nynex-boot-logo/usr-share-omarchy-default-splash-ui-Logo.qml.mount	/etc/systemd/system/usr-share-omarchy-default-splash-ui-Logo.qml.mount
+file	tools/nynex-boot-logo/nynex-shutdown-logo.service	/etc/systemd/system/nynex-shutdown-logo.service
+file	tools/nynex-boot-logo/nynex-shutdown-logo.path	/etc/systemd/system/nynex-shutdown-logo.path
+file	tools/nynex-boot-logo/nynex-logo-unmount.hook	/etc/pacman.d/hooks/nynex-logo-unmount.hook
+file	tools/nynex-boot-logo/nynex-logo-remount.hook	/etc/pacman.d/hooks/nynex-logo-remount.hook
+file	tools/winplug/winplug.conf	/etc/winplug/winplug.conf
+file	tools/winplug/winplugd.service	/etc/systemd/system/winplugd.service
 ignore	-	~/.config/omarchy/hooks/theme-set.d/10-owe-sync
 ignore	-	~/.config/omarchy/hooks/theme-set.d/50-afterburn-extras
 ignore	-	~/.local/bin/cursor-fx
@@ -77,6 +121,25 @@ file	config/hyprland/autostart.lua	~/.config/hypr/autostart.lua
 file	config/shell/shell.toml	~/.config/omarchy/shell.toml
 file	config/shell/omarchy-menu.jsonc	~/.config/omarchy/extensions/omarchy-menu.jsonc
 file	config/fonts/60-opendyslexic.conf	~/.config/fontconfig/conf.d/60-opendyslexic.conf
+# 2026-12-12, Claude Code session, asked by kingof9x: the rest of the GPD's config (bar layout, Ghostty, shell).
+file	config/shell/shell.json	~/.config/omarchy/shell.json
+file	config/shell/defaults/agent	~/.config/omarchy/defaults/agent
+file	config/shell/defaults/dictation	~/.config/omarchy/defaults/dictation
+file	config/branding/about.txt	~/.config/omarchy/branding/about.txt
+file	config/branding/screensaver.txt	~/.config/omarchy/branding/screensaver.txt
+file	config/icons/papercraft/omarchy-agent-claude.svg.tpl	~/.config/omarchy/icons/papercraft/omarchy-agent-claude.svg.tpl
+file	config/icons/papercraft/omarchy-agent-claude-logo.svg.tpl	~/.config/omarchy/icons/papercraft/omarchy-agent-claude-logo.svg.tpl
+dir	config/ghostty	~/.config/ghostty
+file	config/ghostty/ghostty.css.tpl	~/.config/omarchy/themed/ghostty.css.tpl
+file	config/fonts/fonts.conf	~/.config/fontconfig/fonts.conf
+file	config/bash/bashrc	~/.bashrc
+file	config/starship/starship.toml	~/.config/starship.toml
+file	config/apps/mimeapps.list	~/.config/mimeapps.list
+file	config/apps/xdg-terminals.list	~/.config/xdg-terminals.list
+file	config/apps/AMD Monitor.desktop	~/.local/share/applications/AMD Monitor.desktop
+file	config/apps/Tattoy.desktop	~/.local/share/applications/Tattoy.desktop
+ignore	-	~/.config/omarchy/agent-local
+ignore	-	~/.config/hypr/tombstone-devices.lua
 
 # Themes
 dir	themes/afterburn-cyber-orange	~/.config/omarchy/themes/afterburn-cyber-orange
@@ -90,22 +153,19 @@ ignore	-	~/.config/omarchy/themes/afterburn-overdrive
 ignore	-	~/.config/omarchy/themes/afterburn-phantom
 ignore	-	~/.config/omarchy/themes/afterburn-redline
 ignore	-	~/.config/omarchy/themes/afterburn-voltage
-dir	themes/hack-the-planet	~/.config/omarchy/themes/hack-the-planet
-file	themes/hack-the-planet/screensaver/screensaver.txt	~/.config/omarchy/branding/screensaver.txt
-file	themes/hack-the-planet/login-screen/sddm/Main.qml	/usr/share/sddm/themes/omarchy/Main.qml
-file	themes/hack-the-planet/login-screen/sddm/logo.png	/usr/share/sddm/themes/omarchy/logo.png
-file	themes/hack-the-planet/login-screen/sddm/entry.png	/usr/share/sddm/themes/omarchy/entry.png
-file	themes/hack-the-planet/login-screen/sddm/entry-failed.png	/usr/share/sddm/themes/omarchy/entry-failed.png
-file	themes/hack-the-planet/login-screen/sddm/lock.png	/usr/share/sddm/themes/omarchy/lock.png
-file	themes/hack-the-planet/login-screen/sddm/lock-failed.png	/usr/share/sddm/themes/omarchy/lock-failed.png
-file	themes/hack-the-planet/login-screen/sddm/bullet.png	/usr/share/sddm/themes/omarchy/bullet.png
-file	themes/hack-the-planet/login-screen/plymouth/omarchy.script	/usr/share/plymouth/themes/omarchy/omarchy.script
-file	themes/hack-the-planet/login-screen/plymouth/logo.png	/usr/share/plymouth/themes/omarchy/logo.png
-file	themes/hack-the-planet/login-screen/plymouth/entry.png	/usr/share/plymouth/themes/omarchy/entry.png
-file	themes/hack-the-planet/login-screen/plymouth/lock.png	/usr/share/plymouth/themes/omarchy/lock.png
-file	themes/hack-the-planet/login-screen/plymouth/bullet.png	/usr/share/plymouth/themes/omarchy/bullet.png
-file	themes/hack-the-planet/login-screen/plymouth/progress_bar.png	/usr/share/plymouth/themes/omarchy/progress_bar.png
+# 2026-12-12, Claude Code session, asked by kingof9x: Hack the Planet is kept only in the repo now.
+# Why: the Omarchy 4.6.1 update put the stock boot splash back on the GPD, and the GPD's theme folder
+# has no fastfetch/ or login-screen/, so a sync replaced the artwork with stock files and deleted them.
+ignore	-	~/.config/omarchy/themes/hack-the-planet
+# 2026-12-12, Claude Code session, asked by kingof9x: Afterburn Hack the Planet had no sync lines.
+dir	themes/afterburn-hack-the-planet	~/.config/omarchy/themes/afterburn-hack-the-planet
+file	themes/afterburn-hack-the-planet/cursor-effect/hack-the-planet.conf	~/.config/ghostty/cursor-effects/hack-the-planet.conf
+file	themes/afterburn-hack-the-planet/cursor-effect/hack-the-planet-cursor.glsl	~/.config/ghostty/shaders/hack-the-planet-cursor.glsl
+commits	themes/afterburn-hack-the-planet/afterburn-patches	~/.config/omarchy/themes/afterburn	1be4011..HEAD
 
 # Work folders that are not plugins or tools
 ignore	-	~/Work/tries
 ignore	-	~/Work/omarchy-plugins-and-mods
+# 2026-12-12: ~/Work/github holds clones of GitHub repos (GitHub Sync); serato-linux is paused work (DJM-S9).
+ignore	-	~/Work/github
+ignore	-	~/Work/serato-linux

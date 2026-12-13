@@ -1,0 +1,12 @@
+# 2026-12-12, Claude Code session, asked by kingof9x: puts the NYNEX login logo
+# mount back after pacman changed Omarchy's Logo.qml (see nynex-logo-unmount.hook).
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/share/omarchy/default/splash/ui/Logo.qml
+
+[Action]
+Description = Putting the NYNEX login logo mount back...
+When = PostTransaction
+Exec = /usr/bin/systemctl start usr-share-omarchy-default-splash-ui-Logo.qml.mount

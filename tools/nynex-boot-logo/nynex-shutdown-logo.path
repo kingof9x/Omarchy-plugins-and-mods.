@@ -1,0 +1,14 @@
+# 2026-12-12, Claude Code session, asked by kingof9x: show the NYNEX.OS floppy
+# on the reboot and shutdown screen. Omarchy writes its own icon to this file at
+# every theme change, so this unit puts the NYNEX icon back each time.
+# Undo: systemctl disable --now nynex-shutdown-logo.path, delete this file and
+# nynex-shutdown-logo.service, then change theme once.
+[Unit]
+Description=Watch the reboot icon and keep the NYNEX.OS logo
+
+[Path]
+PathChanged=/var/lib/omarchy/login/shutdown.png
+Unit=nynex-shutdown-logo.service
+
+[Install]
+WantedBy=multi-user.target

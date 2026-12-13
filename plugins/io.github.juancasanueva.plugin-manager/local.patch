@@ -1,0 +1,345 @@
+diff --git a/Expanded.qml b/Expanded.qml
+index 008ec85..35b43e7 100644
+--- a/Expanded.qml
++++ b/Expanded.qml
+@@ -71,6 +71,16 @@ Item {
+   readonly property color secondaryForeground: Util.alpha(foreground, 0.54)
+   readonly property string fontFamily: Style.font.family
+ 
++  // kingof9x: local changes to plugins (plugin-mods); see LocalMods.qml.
++  LocalMods {
++    id: localMods
++    onFinished: function(message, isError) {
++      if (root.opened) statusToast.show(message, isError)
++      store.reload()
++    }
++  }
++  onOpenedChanged: if (opened) localMods.refresh()
++
+   PluginStore {
+     id: store
+     watchConfig: root.opened
+@@ -1562,6 +1572,7 @@ Item {
+ 
+                 width: listColumn.width
+                 row: modelData
++                modified: localMods.info(modelData.id) !== null && localMods.info(modelData.id).modified === true
+                 verified: Model.isVerified(modelData, root.verifiedIds)
+                 stars: Model.rowStarLabel(modelData, root.starsById)
+                 hearts: Model.rowHeartLabel(modelData, root.heartsById)
+@@ -1642,6 +1653,9 @@ Item {
+           fontFamily: root.fontFamily
+ 
+           onUpdateRequested: root.startUpdate(root.selectedRow)
++          modInfo: localMods.info(root.selectedRow ? root.selectedRow.id : "")
++          modBusy: root.selectedRow !== null && localMods.busyId === root.selectedRow.id
++          onKeepChangesUpdateRequested: localMods.updateKeepingChanges(root.selectedRow.id)
+           onRemoveRequested: store.askRemove(root.selectedRow)
+           onEnableRequested: store.askEnable(root.selectedRow)
+           onDisableRequested: store.askDisable(root.selectedRow)
+diff --git a/InstalledDetails.qml b/InstalledDetails.qml
+index 16a50d0..5df0ba3 100644
+--- a/InstalledDetails.qml
++++ b/InstalledDetails.qml
+@@ -31,6 +31,14 @@ Item {
+   signal repositoryNavigationRequested(string url)
+   signal githubNavigationRequested(var candidates, string fallbackUrl)
+ 
++  // 2026-12-11, Claude Code session, asked by kingof9x: local changes from
++  // plugin-mods (LocalMods.qml). A modified git plugin can't take the normal
++  // update, so it gets "Update, keep my changes" instead.
++  property var modInfo: null
++  property bool modBusy: false
++  signal keepChangesUpdateRequested()
++  readonly property bool modified: modInfo !== null && modInfo.modified === true
++
+   readonly property bool hasUpdate: row ? row.behind === true : false
+   readonly property bool installable: row ? row.pinnedEligible === true : false
+   readonly property bool upToDate: Model.upToDate(row)
+@@ -77,6 +85,14 @@ Item {
+     var compareUrl = Model.updateCompareUrl(row)
+     if (compareUrl !== "") rows.push({ label: "Changes", value: Model.updateCompareLabel(row), link: compareUrl })
+     rows.push({ label: "Status", value: row.enabled ? "Enabled" : "Disabled" })
++    if (modified) {
++      var files = modInfo.files ? modInfo.files.length : 0
++      var what = modInfo.kind === "fork"
++        ? "Your copy of " + modInfo.base + " (" + modInfo.baseCommit + "), " + files + " file(s) changed"
++        : files + " file(s) changed"
++      var kept = modInfo.current ? "kept in plugin-patches" : (modInfo.saved ? "patch is older than the files" : "not saved yet")
++      rows.push({ label: "Local changes", value: what + "; " + kept })
++    }
+     return rows
+   }
+ 
+@@ -241,10 +257,29 @@ Item {
+           fontFamily: root.fontFamily
+           fontSize: Style.font.caption
+           enabled: root.actionsEnabled && root.updateEnabled && !root.upToDate && !!root.row && (root.row.pinnedEligible === true || root.row.unverifiedEligible === true)
++            && !root.modified   // kingof9x: the checkout has local changes; use the button below
+           opacity: root.updating ? 1 : (enabled ? 1 : 0.4)
+           onClicked: root.updateRequested()
+         }
+ 
++        // kingof9x: update and re-apply the local changes (plugin-mods update).
++        Button {
++          visible: root.modified
++          text: root.modBusy ? "Updating…" : "Update, keep my changes"
++          iconText: root.modBusy ? "" : "󰑐"
++          iconSpinning: root.modBusy
++          tooltipText: root.modInfo && root.modInfo.kind === "fork"
++            ? "Update " + root.modInfo.base + ", then rebuild this copy from it with your changes"
++            : "Put your changes aside, update, and apply them again. If they no longer fit, it goes back to the old version with your changes."
++          bordered: true
++          foreground: OmarchyTheme.Color.accent
++          fontFamily: root.fontFamily
++          fontSize: Style.font.caption
++          enabled: root.actionsEnabled && !root.modBusy
++          opacity: root.modBusy ? 1 : (enabled ? 1 : 0.4)
++          onClicked: root.keepChangesUpdateRequested()
++        }
++
+         Button {
+           visible: root.row ? root.row.removable === true : false
+           text: "Remove"
+diff --git a/InstalledListRow.qml b/InstalledListRow.qml
+index e4aee84..6058907 100644
+--- a/InstalledListRow.qml
++++ b/InstalledListRow.qml
+@@ -12,6 +12,7 @@ import "Model.js" as Model
+ Rectangle {
+   id: root
+ 
++  property bool modified: false   // kingof9x: local changes (plugin-mods)
+   property var row: null
+   property bool selected: false
+   property bool verified: false
+@@ -118,6 +119,26 @@ Rectangle {
+           elide: Text.ElideRight
+         }
+ 
++        // kingof9x: a "modified" tag for plugins with local changes (plugin-mods).
++        Rectangle {
++          anchors.verticalCenter: parent.verticalCenter
++          visible: root.modified
++          width: modifiedLabel.implicitWidth + Style.space(10)
++          height: modifiedLabel.implicitHeight + Style.space(4)
++          radius: height / 2
++          color: Qt.rgba(1, 0.55, 0.16, 0.18)
++
++          Text {
++            id: modifiedLabel
++            textFormat: Text.PlainText
++            anchors.centerIn: parent
++            text: "󰏫 modified"
++            color: "#f28c28"
++            font.family: root.fontFamily
++            font.pixelSize: Style.font.caption
++          }
++        }
++
+         Rectangle {
+           id: verifiedPill
+           anchors.verticalCenter: parent.verticalCenter
+diff --git a/LocalMods.qml b/LocalMods.qml
+new file mode 100644
+index 0000000..8415055
+--- /dev/null
++++ b/LocalMods.qml
+@@ -0,0 +1,67 @@
++import QtQuick
++import Quickshell
++import Quickshell.Io
++
++// 2026-12-11, Claude Code session, asked by kingof9x: local changes to
++// plugins, from `plugin-mods` (~/.config/omarchy/plugin-patches/plugin-mods).
++// Why: modified plugins (Claude Critter, Claude Pulse, Touch Tools as a fork of
++// Tomb Stone, this Plugin Manager) can't take the normal update: it refuses a
++// checkout with local changes. plugin-mods saves the changes as a patch,
++// updates, and re-applies them, or rolls back and says why.
++Item {
++  id: root
++
++  // id -> { kind: "patch"|"fork", modified, saved, current, files, base, ... }
++  property var byId: ({})
++  property string busyId: ""
++  readonly property string command: Quickshell.env("HOME") + "/.config/omarchy/plugin-patches/plugin-mods"
++
++  signal finished(string message, bool isError)
++
++  function info(id) {
++    return id && byId[id] ? byId[id] : null
++  }
++
++  function refresh() {
++    if (!statusProc.running) statusProc.running = true
++  }
++
++  function updateKeepingChanges(id) {
++    if (!id || updateProc.running) return
++    busyId = id
++    updateProc.command = [command, "update", id, "--yes"]
++    updateProc.running = true
++  }
++
++  Process {
++    id: statusProc
++    command: [root.command, "status", "--json"]
++    stdout: StdioCollector {
++      waitForEnd: true
++      onStreamFinished: {
++        try {
++          var parsed = JSON.parse(String(text || "{}"))
++          var map = {}
++          var list = parsed.plugins || []
++          for (var i = 0; i < list.length; i++) map[list[i].id] = list[i]
++          root.byId = map
++        } catch (e) {
++          root.byId = ({})
++        }
++      }
++    }
++  }
++
++  Process {
++    id: updateProc
++    stdout: StdioCollector { id: updateOut; waitForEnd: true }
++    stderr: StdioCollector { id: updateErr; waitForEnd: true }
++    onExited: function(exitCode) {
++      var lines = (String(updateOut.text || "") + "\n" + String(updateErr.text || "")).trim().split("\n")
++      var last = lines.length > 0 ? lines[lines.length - 1] : ""
++      root.busyId = ""
++      root.finished(last || (exitCode === 0 ? "Updated" : "Update failed"), exitCode !== 0)
++      root.refresh()
++    }
++  }
++}
+diff --git a/Panel.qml b/Panel.qml
+index 7cffb28..5b1efb6 100644
+--- a/Panel.qml
++++ b/Panel.qml
+@@ -61,6 +61,15 @@ Panel {
+   // identical one. The aliases let this surface keep reading `root.rows` and
+   // friends as it always has; only what it binds to or writes is aliased.
+ 
++  // kingof9x: local changes to plugins (plugin-mods); see LocalMods.qml.
++  LocalMods {
++    id: localMods
++    onFinished: function(message, isError) {
++      if (root.opened) statusToast.show(message, isError)
++      store.reload()
++    }
++  }
++
+   PluginStore {
+     id: store
+     externalBusy: !!root.popupMoveOwner && root.popupMoveOwner.busy
+@@ -844,6 +853,7 @@ Panel {
+   property bool titleIconIntroArmed: false
+ 
+   onOpenedChanged: {
++    if (opened) localMods.refresh()   // kingof9x: local changes
+     if (!opened) { placementRefreshStarted = false; detailsEntry = null; settingsOpen = false; arrangeOpen = false; barBoard.cancelDrag(); revokeReleaseNavigation(); return }
+     titleIconIntro.stop()
+     titleIcon.opacity = 0
+@@ -1757,6 +1767,9 @@ Panel {
+ 
+               width: listColumn.width
+               row: modelData
++              modInfo: localMods.info(modelData.id)
++              modBusy: localMods.busyId === modelData.id
++              onKeepChangesUpdateRequested: { root.selectedIndex = index; localMods.updateKeepingChanges(modelData.id) }
+               verified: Model.isVerified(modelData, root.verifiedIds)
+               selected: root.selectedIndex === index
+               actionsEnabled: !root.busy
+diff --git a/PluginRow.qml b/PluginRow.qml
+index a133e25..d221e2d 100644
+--- a/PluginRow.qml
++++ b/PluginRow.qml
+@@ -38,6 +38,14 @@ Rectangle {
+ 
+   signal clicked()
+   signal updateRequested()
++
++  // 2026-12-11, Claude Code session, asked by kingof9x: local changes
++  // (plugin-mods, LocalMods.qml). A modified plugin wears a "modified" tag, and
++  // its update button runs "Update, keep my changes" instead.
++  property var modInfo: null
++  property bool modBusy: false
++  readonly property bool modified: modInfo !== null && modInfo.modified === true
++  signal keepChangesUpdateRequested()
+   signal removeRequested()
+   signal enableRequested()
+   signal disableRequested()
+@@ -164,6 +172,7 @@ Rectangle {
+         width: Math.max(0, Math.min(implicitWidth, nameLine.width
+           - (stateMark.visible ? stateMark.width + nameLine.spacing : 0)
+           - (verifiedPill.visible ? verifiedPill.width + nameLine.spacing : 0)
++          - (modifiedPill.visible ? modifiedPill.width + nameLine.spacing : 0)
+           - (updatePill.visible ? updatePill.width + nameLine.spacing : 0)))
+         text: root.row ? root.row.name : ""
+         color: root.foreground
+@@ -178,6 +187,26 @@ Rectangle {
+       // The same pill the Browse card wears, for the same reason: the
+       // registry's security-baseline review is worth one glyph, and it is a
+       // signal, not a guarantee.
++      Rectangle {
++        id: modifiedPill
++        anchors.verticalCenter: parent.verticalCenter
++        visible: root.modified
++        width: modifiedLabel.implicitWidth + Style.space(10)
++        height: modifiedLabel.implicitHeight + Style.space(4)
++        radius: height / 2
++        color: Qt.rgba(1, 0.55, 0.16, 0.18)
++
++        Text {
++          id: modifiedLabel
++          textFormat: Text.PlainText
++          anchors.centerIn: parent
++          text: "󰏫 modified"
++          color: "#f28c28"
++          font.family: root.fontFamily
++          font.pixelSize: Style.font.caption
++        }
++      }
++
+       Rectangle {
+         id: verifiedPill
+         anchors.verticalCenter: parent.verticalCenter
+@@ -472,27 +501,30 @@ Rectangle {
+       // A disabled action button shows no tooltip, so a button that cannot
+       // install anything says nothing; the row's status line carries the
+       // reason. Shown only while an update is installable or running.
+-      visible: root.updating || (!!root.row && root.row.updatable === true
++      visible: root.updating || root.modified || (!!root.row && root.row.updatable === true
+         && (root.row.pinnedEligible === true || root.row.unverifiedEligible === true))
+       // Same trick as the header's refresh: the glyph steps aside while the
+       // pull runs and a spinning copy takes its place.
+-      iconText: root.updating ? "" : "󰑐"
++      iconText: root.updating || root.modBusy ? "" : "󰑐"
+       fontSize: Style.font.iconLarge
+-      tooltipText: Model.pinnedUpdateTooltip(root.row)
++      tooltipText: root.modified
++        ? "Update, keep my changes: put them aside, update, apply them again (or go back if they no longer fit)"
++        : Model.pinnedUpdateTooltip(root.row)
+       foreground: root.installable ? OmarchyTheme.Color.accent : root.foreground
+       fontFamily: root.fontFamily
+       // Nothing to pull is nothing to click: a confirmed up-to-date checkout
+       // gets no button to press and therefore no spin to watch.
+-      enabled: root.actionsEnabled && root.updateEnabled && !root.upToDate && !!root.row && (root.row.pinnedEligible === true || root.row.unverifiedEligible === true)
+-      opacity: root.updating ? 1 : (enabled ? 1 : 0.4)
+-      onClicked: root.updateRequested()
++      enabled: root.modified ? root.actionsEnabled && !root.modBusy
++        : root.actionsEnabled && root.updateEnabled && !root.upToDate && !!root.row && (root.row.pinnedEligible === true || root.row.unverifiedEligible === true)
++      opacity: root.updating || root.modBusy ? 1 : (enabled ? 1 : 0.4)
++      onClicked: root.modified ? root.keepChangesUpdateRequested() : root.updateRequested()
+ 
+       Text {
+         id: updateSpinner
+         // Never rich text: AutoText would fetch what a crafted string points at.
+         textFormat: Text.PlainText
+         anchors.centerIn: parent
+-        visible: root.updating
++        visible: root.updating || root.modBusy
+         text: "󰑐"
+         color: updateButton.foreground
+         font.family: updateButton.fontFamily

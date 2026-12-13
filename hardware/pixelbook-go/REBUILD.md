@@ -252,7 +252,7 @@ Added 2026-12-12. After the steps above, these bring over the GPD Pocket 4's set
    built in `~/.local/src/omarchy-screensaver` with `cargo install --locked --path .`, plus the PATH block at the
    end of `~/.config/hypr/hyprland.lua`. It **replaces nynex** as the screensaver (chosen 2026-12-12); nynex stays
    installed. Rust comes from rustup with `--no-modify-path` (no `.bashrc` / `.profile` changes).
-4. **Plugins:** copy `plugins/kingof9x.weather`, `kingof9x.tomb-stone` and `kingof9x.power` to
+4. **Plugins:** copy `plugins/kingof9x.weather`, `kingof9x.touch-tools` and `kingof9x.power` to
    `~/.config/omarchy/plugins/`; `kingof9x.weather` replaces `omarchy.weather` on the bar. Patches saved in
    `~/.config/omarchy/plugin-patches/`. Claude Critter: upstream deleted; copy it from the GPD.
 5. **Fonts:** `otf-opendyslexic-nerd`, `config/fonts/60-opendyslexic.conf` to `~/.config/fontconfig/conf.d/`,
