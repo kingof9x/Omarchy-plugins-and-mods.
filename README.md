@@ -130,13 +130,17 @@ pull request. [`sync/sources.tsv`](sync/sources.tsv) says where each item comes 
 
 ## Not in this repo
 
-- **HDMI Capture app**: own repo, <https://github.com/kingof9x/omarchy-capture-card>.
+- **HDMI Capture app**: own repo, <https://github.com/kingof9x/omarchy-capture-card>. `./restore` downloads,
+  builds and installs it in `~/.local` (it needs the Qt 6 packages listed in its README; `--packages` installs
+  them). A future ISO should build it the same way.
 - **Unchanged third-party plugins**: djc's Tomb Stone (the original, base of Touch Tools) and Superwhisper's panel
   (from the `superwhisper-bin` package). Their sources are in [plugins/README.md](plugins/README.md).
 - **Things made by Omarchy or by an installer**: `owe`'s theme hook, Afterburn's hook and `afterburn-watch`
   service, herdr's Claude hook, the Omarchy Claude theme, the `cmdline.d` options Omarchy writes. They come back
   when you install the same thing.
-- **The task / undo tool** (`tasks`, `undo-task`, `redo-task`, `snapshot-note`): still being built.
+- **The task / undo tool** (`tasks`, `undo-task`, `redo-task`, `snapshot-note`): **in use on the GPD Pocket 4**
+  (see [its system-changes notes](hardware/gpd-pocket-4/notes/system-changes.md)), but not copied here yet. To
+  add it, copy `~/.agents/bin/` and the links in `~/.local/bin/` from the GPD.
 - Anything with passwords or machine-only state: Windows VM credentials, `docker-compose.yml`, weather location,
   WirePlumber volumes, the hibernation `resume_offset`, `/etc/fstab`, Omarchy's local-agent key
   (`~/.config/omarchy/agent-local/key`), Claude Code's `.credentials.json`, history and sessions.

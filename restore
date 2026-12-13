@@ -13,6 +13,7 @@ Options:
     --overwrite-config     also replace config files you changed (Ghostty, bash, starship, default apps);
                            without it they are replaced only if they are missing or still Omarchy's default
     --keep-bar             do not touch ~/.config/omarchy/shell.json (the bar layout)
+    --no-apps              do not download and build kingof9x's own apps (HDMI Capture)
     --machine gpd|other    do not detect the machine; treat it as this one
 
 Safety rules (they hold for every option):
@@ -269,6 +270,40 @@ class Plan:
 
 
 # ----------------------------------------------------------------- sections
+# kingof9x's own apps that live in their own repos. Built and installed for this user (~/.local), never with sudo.
+# HDMI Capture: switch the ref to "main" once omarchy-capture-card PR 1 is merged (main holds only a README so far).
+CAPTURE_URL, CAPTURE_REF = "https://github.com/kingof9x/omarchy-capture-card.git", "claude/readme-and-app"
+CAPTURE_DEPS = ["qt6-base", "qt6-declarative", "qt6-multimedia", "qt6-svg", "qt6-wayland", "ffmpeg", "cmake",
+                "base-devel"]
+
+
+def capture_app(plan):
+    src = HOME / ".local/src/omarchy-capture-card"
+    if have("hdmi-capture") or (HOME / ".local/bin/hdmi-capture").exists():
+        return plan.row("ok", "hdmi-capture", "installed")
+    missing = [n for n in CAPTURE_DEPS if have("pacman")
+               and subprocess.run(["pacman", "-Q", n], capture_output=True).returncode != 0]
+    if missing:
+        plan.row("skip", "hdmi-capture", "needs packages first: " + " ".join(missing) + "  (or use --packages)")
+        plan.manual.append("HDMI Capture: install " + " ".join(missing) + ", then run ./restore --apply again")
+        return
+    plan.row("add", HOME / ".local/bin/hdmi-capture",
+             f"HDMI Capture: clone {CAPTURE_REF} to {str(src).replace(str(HOME), '~')}, build, test, install")
+    if not plan.apply:
+        return
+    try:
+        if not src.exists():
+            plan.mkdirs(src.parent)
+            subprocess.run(["git", "clone", "-q", "-b", CAPTURE_REF, CAPTURE_URL, str(src)], check=True)
+            plan.undo.append(f"rm -rf -- '{src}'")
+        subprocess.run(["bin/test"], cwd=src, check=True)
+        subprocess.run(["cmake", "--install", "build", "--prefix", str(HOME / ".local")], cwd=src, check=True,
+                       capture_output=True)
+        plan.undo.append(f"xargs -r rm -f -- < '{src}/build/install_manifest.txt'")
+    except (OSError, subprocess.CalledProcessError) as e:
+        plan.row("FAILED", "hdmi-capture", f"build or install failed ({e}); see {src}/README.md")
+
+
 def plugins(plan, machine):
     installed = set()
     for pid, need in OWN_PLUGINS.items():
@@ -464,7 +499,7 @@ def tools(plan):
                   HOME / ".config/systemd/user/omarchy-sleep-lock.service.d/kingof9x-lock-toggle.conf")
     plan.put_file(REPO / "tools/reapply-plugin-customizations/20-reapply-plugin-customizations",
                   HOME / ".config/omarchy/hooks/post-update.d/20-reapply-plugin-customizations")
-    if have("hdmi-capture"):
+    if have("hdmi-capture") or (HOME / ".local/bin/hdmi-capture").exists():
         plan.put_file(REPO / "tools/hdmi-capture/60-hdmi-capture-icon",
                       HOME / ".config/omarchy/hooks/theme-set.d/60-hdmi-capture-icon")
 
@@ -489,6 +524,7 @@ def packages(plan, machine, run):
         names += [n.strip() for n in (REPO / "hardware/gpd-pocket-4/packages" / f).read_text().split() if n.strip()]
     if machine != "gpd":
         names = [n for n in names if n not in NOT_ON_OTHER]
+    names += [n for n in CAPTURE_DEPS if n not in names]           # to build HDMI Capture
     if not have("pacman"):
         return plan.row("skip", "packages", "pacman not found; install them by hand from hardware/gpd-pocket-4/packages/")
     missing = [n for n in names if subprocess.run(["pacman", "-Q", n], capture_output=True).returncode != 0]
@@ -505,6 +541,7 @@ def main():
     ap.add_argument("--packages", action="store_true")
     ap.add_argument("--overwrite-config", action="store_true")
     ap.add_argument("--keep-bar", action="store_true")
+    ap.add_argument("--no-apps", action="store_true")
     ap.add_argument("--machine", choices=["gpd", "other"])
     a = ap.parse_args()
     if os.geteuid() == 0:
@@ -524,8 +561,12 @@ def main():
         ghostty(plan, a.overwrite_config)
         claude(plan, machine)
         small_config(plan, machine, a.overwrite_config)
-        tools(plan)
         packages(plan, machine, a.packages)
+        if a.no_apps:
+            plan.row("skip", "hdmi-capture", "--no-apps")
+        else:
+            capture_app(plan)
+        tools(plan)
         manual(plan, machine)
     except BaseException:
         # Write the undo script even if a step above crashed, so a half-done restore can still be undone.

@@ -44,8 +44,8 @@ github plugin then needs a GitHub sign-in.
   (`/opt/superwhisper/…`), cua-driver's (`~/.cua-driver/…`), and `synced/` from claude.ai. They come back with their
   packages. There are no own skills, agents, commands, output styles, `keybindings.json`, status-line script or
   dev-mods on this machine.
-- The `tasks` tool that `CLAUDE.md` rule 1 uses (`~/.agents/bin/tasks`): still being built, not in this repo yet.
-  Without it, remove or ignore rule 1.
+- The `tasks` tool that `CLAUDE.md` rule 1 uses (`~/.agents/bin/tasks`): in use on the GPD Pocket 4, not copied
+  into this repo yet. On other machines, remove or ignore rule 1 until it is.
 
 ## Install
 
