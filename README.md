@@ -7,6 +7,35 @@ Fixes for one laptop model only are in [`hardware/`](hardware/): the GPD Pocket 
 Many of these pieces work together or change the same files. **Read [INTERACTIONS.md](INTERACTIONS.md)** before
 you install one on its own: it says what each piece needs, what it talks to, and which files are shared.
 
+## Restore on another machine
+
+<!-- 2026-12-12, Claude Code session, asked by kingof9x: one easy, safe command (first use: the Pixelbook). -->
+
+```bash
+git clone https://github.com/kingof9x/Omarchy-plugins-and-mods. ~/Work/omarchy-plugins-and-mods
+cd ~/Work/omarchy-plugins-and-mods
+./restore            # shows the plan; changes nothing
+./restore --apply    # does it, with backups and an undo script
+omarchy restart shell
+```
+
+[`restore`](restore) puts the GPD Pocket 4's plugins, bar widgets, Ghostty, Claude Code hooks and settings, and
+the user-level tools on this machine. It is safe on a machine with its own boot fixes (like the Pixelbook Go):
+
+- It writes **only inside your home folder** and never runs `sudo`: no `/etc`, `/boot`, kernel options, Limine,
+  mkinitcpio, keyd, thermald or system services. Root items are only listed, with the README to read.
+- It never touches `~/.config/hypr/*.lua` or `shell.toml` (panel, scale, touchpad, bar size).
+- It **adds to** your bar layout (`shell.json`) and Claude Code `settings.json`; it does not replace them. A clone
+  takes the place of the built-in it replaces (for example `kingof9x.menu` for `omarchy.menu`).
+- It keeps your own plugins (for example the Pixelbook's `kingof9x.dock`), git-cloned plugins with their own
+  state, and config files you changed (`--overwrite-config` replaces those, with backups).
+- `--packages` also installs the package list, but never GPD-only or AMD-only packages, and never
+  `omarchy-boot-systemd` (it would replace Limine) on another machine.
+- Undo: `~/.local/state/omarchy-restore/<time>/undo.sh` puts every file back as it was.
+
+It detects the GPD by its firmware name; every other machine is treated as "other". `./restore --help` lists the
+options.
+
 ## What is here
 
 **Kind:** *own* = written from scratch · *clone* = copy of an Omarchy built-in with changes · *modified* = copy of
