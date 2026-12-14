@@ -61,8 +61,11 @@ SCROLL_PROGRAM = "claude"  # handle touches only on windows that run this progra
 PASS_LAYER_LEVELS = ("2", "3")
 IGNORE_LAYERS = {"omarchy-notifications", "omarchy-dock"}
 MONITOR = "eDP-1"
-# Touchscreen rotation, saved by the touch dock (kingof9x.tomb-stone). 3 if not found.
-TRANSFORM_FILE = "/home/kingof9x/.local/state/kingof9x.tomb-stone/touch-transform"
+# Touchscreen rotation, saved by the touch dock (Touch Tools). 3 if not found.
+# 2026-12-13, Claude Code session, asked by kingof9x: the touch dock was renamed from kingof9x.tomb-stone
+# to kingof9x.touch-tools on 2026-12-11, and its state folder moved with it. The old path no longer
+# existed, so this service always used rotation 3 and touch in Claude Code windows was wrong in portrait.
+TRANSFORM_FILE = "/home/kingof9x/.local/state/kingof9x.touch-tools/touch-transform"
 
 # Program behind the focused window -> (zoom in, zoom out) as lists of key names.
 # Matched on the process name, not the window class: Omarchy runs foot under

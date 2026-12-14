@@ -957,3 +957,9 @@ boot/LUKS screen is rotated, the bar shows the custom plugins, suspend and resum
 - Tests: 111/111 UI tests pass with `GIO_USE_VOLUME_MONITOR=unix`. With a real MTP device connected, `keyboardNavigationHidesMouseHoverAndMouseHidesKeyboardHighlights` (from #413) fails: the device row moves the sidebar rows. Plain `main` passes.
 - Known upstream limit: issue #403, copying *to* a GVfs MTP folder fails.
 - **When Folio from pacman has PR #419:** run `undo-task 2026-12-12-folio-mtp-local-build`, or delete the 4 files. Until then the local build does not get Folio updates; rebuild with `git pull` + merge + `bin/build`, then copy `build/folio` to `~/.local/opt/folio-mtp/`.
+
+## 2026-12-13 — gpd-pinch-zoom reads the Touch Tools rotation file (2026-12-13-pinch-zoom-touch-tools-path)
+- Bug: since the Tomb Stone → Touch Tools rename (2026-12-11), `TRANSFORM_FILE` in `pinch-zoom.py` pointed at `~/.local/state/kingof9x.tomb-stone/touch-transform`, which no longer existed. The service always used rotation 3, so in portrait, swipes and taps in Claude Code windows went to the wrong place. Landscape was not affected.
+- Fix: the path is now `~/.local/state/kingof9x.touch-tools/touch-transform` in `~/Work/gpd-pinch-zoom/pinch-zoom.py` and `/etc/gpd-pocket4/pinch-zoom.py` (/etc commit cd98cf4); service restarted.
+- Check: Touch Tools → Portrait, then swipe and tap in a Claude Code window: scroll and taps follow the finger.
+- The Pixelbook's `tools/touch-gestures/touch-gestures.py` in the repo still has the old path (it is for the Pixelbook, not changed here).
