@@ -80,7 +80,7 @@ GPD, third-party ones too, with source, commit and local changes: [plugins/READM
 
 | Folder | Kind | What it does | Root |
 |---|---|---|---|
-| [power-saver](tools/power-saver/) | own | 60 Hz, no blur/animations and kernel power settings in power-saver | partly |
+| [power-saver](tools/power-saver/) | own | 60 Hz, no blur or animations in power-saver | no |
 | [screensaver-theme-colors](tools/screensaver-theme-colors/) | patch (omarchy-screensaver) | Screensaver effects in the theme's colours | no |
 | [lock-screen-toggle](tools/lock-screen-toggle/) | own | Turn automatic locking off and on from the System menu | no |
 | [run-appimage](tools/run-appimage/) | own | Double-click an AppImage to run it | no |
@@ -104,6 +104,7 @@ Fixes for one laptop model. Don't install them on other hardware.
 | [gpd-fan-boost](hardware/gpd-pocket-4/gpd-fan-boost/) | own | Faster fan when the CPU is hot | yes |
 | [gpd-fingerprint](hardware/gpd-pocket-4/gpd-fingerprint/) | own + edited PKGBUILD | FocalTech reader: driver, no autosuspend, fix after hibernation | yes |
 | [gpd-boot](hardware/gpd-pocket-4/gpd-boot/) | own | Boot screen and LUKS prompt the right way up | yes |
+| [gpd-power-profile-tweaks](hardware/gpd-pocket-4/gpd-power-profile-tweaks/) | own | PCIe ASPM and AMD panel power saving in power-saver | yes |
 | [PACKAGES.md](hardware/gpd-pocket-4/PACKAGES.md) | list | Every package installed after Omarchy, with install commands | — |
 | [notes](hardware/gpd-pocket-4/notes/) | notes | GPD quirks, and the log of every change from stock Omarchy | — |
 

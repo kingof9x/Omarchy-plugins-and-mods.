@@ -10,6 +10,7 @@ transform 3). Each folder has its own README. All of them need root.
 | [gpd-fan-boost](gpd-fan-boost/) | Faster fan when the CPU is hot |
 | [gpd-fingerprint](gpd-fingerprint/) | FocalTech reader: driver, no autosuspend, fix after hibernation |
 | [gpd-boot](gpd-boot/) | Boot screen and LUKS prompt the right way up (and which other kernel options Omarchy makes) |
+| [gpd-power-profile-tweaks](gpd-power-profile-tweaks/) | PCIe ASPM and AMD panel power saving in power-saver (moved from tools/power-saver on 2026-12-14) |
 
 Also in this folder (added 2026-12-12):
 
@@ -24,7 +25,6 @@ Also made for this machine, but kept with the general items:
 
 - [config/hyprland/input.lua](../../config/hyprland/input.lua) and [monitors.lua](../../config/hyprland/monitors.lua):
   touchscreen rotation and a 2 px gap above the bar.
-- [tools/power-saver](../../tools/power-saver/): uses `eDP-1` at 144/60 Hz and `amdgpu` settings.
 - [config/shell/shell.json](../../config/shell/shell.json): Touch Tools `output = "eDP-1"`; see
   [config/README.md](../../config/README.md#hardware-specific-parts-added-2026-12-12).
 - [plugins/kingof9x.touch-tools](../../plugins/kingof9x.touch-tools/): rotation numbers and the accelerometer.
