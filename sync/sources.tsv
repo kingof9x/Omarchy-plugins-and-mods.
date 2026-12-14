@@ -73,8 +73,8 @@ file	hardware/gpd-pocket-4/gpd-pinch-zoom/pinch-zoom.py	~/Work/gpd-pinch-zoom/pi
 file	hardware/gpd-pocket-4/gpd-pinch-zoom/gpd-pinch-zoom.service	~/Work/gpd-pinch-zoom/gpd-pinch-zoom.service
 file	hardware/gpd-pocket-4/gpd-pinch-zoom/install.sh	~/Work/gpd-pinch-zoom/install.sh
 ignore	-	/etc/gpd-pocket4/pinch-zoom.py
-file	tools/power-saver/power-profile-tweaks.sh	/etc/gpd-pocket4/power-profile-tweaks.sh
-file	tools/power-saver/power-profile-tweaks.service	/etc/systemd/system/power-profile-tweaks.service
+file	hardware/gpd-pocket-4/gpd-power-profile-tweaks/power-profile-tweaks.sh	/etc/gpd-pocket4/power-profile-tweaks.sh
+file	hardware/gpd-pocket-4/gpd-power-profile-tweaks/power-profile-tweaks.service	/etc/systemd/system/power-profile-tweaks.service
 file	tools/power-saver/power-saver-look.py	~/.config/hypr/power-saver-look.py
 file	hardware/gpd-pocket-4/gpd-boot/gpd-pocket4-panel.conf	/etc/cmdline.d/gpd-pocket4-panel.conf
 # 2026-12-12, Claude Code session, asked by kingof9x: more GPD Pocket 4 files. The two cmdline.d files are

@@ -113,7 +113,7 @@ flowchart LR
 
 ## 4. Power saver
 
-**Pieces:** [power-saver](tools/power-saver/) (`power-saver-look.py` and `power-profile-tweaks`),
+**Pieces:** [power-saver](tools/power-saver/) (`power-saver-look.py`), [gpd-power-profile-tweaks](hardware/gpd-pocket-4/gpd-power-profile-tweaks/) (GPD only),
 [Claude Critter patch](plugins/airtzro.claude-critter/), [kingof9x.power](plugins/kingof9x.power/), the Afterburn theme.
 
 - Both power-saver parts watch the same power profile, separately: one changes Hyprland, one changes kernel settings.

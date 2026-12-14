@@ -17,6 +17,24 @@ package file. Goes with the [hack-the-planet](../../themes/hack-the-planet/) the
 
 ## Install
 
+These files are the GPD Pocket 4's own (copied from its `/etc` and `/usr/local` by the 2026-12-12 audit). They work
+on any Omarchy 4.6 machine, the Pixelbook Go included:
+
+```bash
+sudo tools/nynex-boot-logo/install.sh            # install and rebuild the boot image
+sudo tools/nynex-boot-logo/install.sh --check    # what is installed
+sudo tools/nynex-boot-logo/install.sh --remove   # undo
+```
+
+`./restore --apply --boot-logo` runs the same script at the end. It rebuilds the boot image with
+`limine-mkinitcpio` on a Limine machine (the Pixelbook), `omarchy-boot-rebuild` on systemd-boot (the GPD). It adds
+only its own mkinitcpio drop-in, so the Pixelbook's `zz-no-kms.conf` splash fix stays. If `omarchy-splash` is not in
+`HOOKS`, the hook does nothing and only the login and reboot screens change; `--check` says so.
+
+Not used for this: `themes/hack-the-planet/login-screen/` (Plymouth and SDDM files for Omarchy before 4.6).
+
+By hand, the same steps:
+
 ```bash
 sudo install -Dm644 -t /usr/local/share/nynex-splash logo.png Logo.qml shutdown.png
 sudo install -Dm644 nynex-splash /etc/initcpio/install/nynex-splash

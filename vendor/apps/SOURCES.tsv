@@ -1,0 +1,2 @@
+id	url	commit	copied	license	note
+ghostty-cursor-fx	https://github.com/SilverWulf212/ghostty-cursor-fx	252df6c6344fe68ab8715d3e4a57f73ad91ed7ed	2026-12-14	MIT	by Avarce (LICENSE: AONIR); mirror kept by the Afterburn author (the original went offline). Same commit Afterburn extras/install.sh pins (CFX_PIN)

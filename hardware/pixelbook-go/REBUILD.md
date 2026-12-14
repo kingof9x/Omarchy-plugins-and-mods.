@@ -247,7 +247,7 @@ Added 2026-12-12. After the steps above, these bring over the GPD Pocket 4's set
 
 1. **Tools** (`tools/`): `lock-screen-toggle`, `run-appimage` (incl. the `xdg-mime` defaults), the
    `hdmi-capture` theme-set hook, `power-saver/power-saver-look.py` (started from `autostart.lua` with
-   `os.getenv("HOME")`). **Not** installed: `power-profile-tweaks` (thermal work in progress).
+   `os.getenv("HOME")`). **Not** installed: `power-profile-tweaks` (GPD only, now in `hardware/gpd-pocket-4/gpd-power-profile-tweaks/`).
 2. **Touch gestures:** [`tools/touch-gestures/`](../../tools/touch-gestures/) (root service; the hardware-neutral
    port of gpd-pinch-zoom). Check: `journalctl -u touch-gestures -n 3` shows `ACPI0C50:00 0483:1058`, `grabbed=True`.
 3. **Screensaver in theme colours** ([`tools/screensaver-theme-colors/`](../../tools/screensaver-theme-colors/)):
