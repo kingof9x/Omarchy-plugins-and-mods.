@@ -90,9 +90,8 @@ flowchart LR
 - **Shared file:** `~/.local/state/kingof9x.touch-tools/touch-transform` (one number, 0-3).
   - Written by the touch dock's rotate buttons (`helpers/rotate.sh`).
   - Read by `input.lua` when Hyprland loads, so the touchscreen stays turned with the screen.
-  - Read by `pinch-zoom.py` at the start of every touch, to map finger positions. **Bug (2026-12-12):**
-    `pinch-zoom.py` still reads the old `kingof9x.tomb-stone` path, so it always uses rotation 3. See
-    [gpd-pinch-zoom](hardware/gpd-pocket-4/gpd-pinch-zoom/README.md#works-with).
+  - Read by `pinch-zoom.py` at the start of every touch, to map finger positions. (Its path was fixed on
+    2026-12-13 after the rename; [tools/touch-gestures](tools/touch-gestures/) still uses the old one.)
 - gpd-pinch-zoom **grabs** the touchscreen and sends other touches on through the virtual device
   `gpd-pocket-4-touchscreen`. Any Hyprland setting for the touchscreen (`input:touchdevice`) acts on that virtual
   device.
