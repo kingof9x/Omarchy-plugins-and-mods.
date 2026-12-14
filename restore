@@ -14,12 +14,18 @@ Options:
                            without it they are replaced only if they are missing or still Omarchy's default
     --keep-bar             do not touch ~/.config/omarchy/shell.json (the bar layout)
     --no-apps              do not install the apps: HDMI Capture (built from its repo) and cursor-fx
+    --boot-logo            also put the NYNEX.OS logo on the boot splash, disk-unlock prompt, login and reboot
+                           screens (tools/nynex-boot-logo/install.sh). The only step that uses sudo; it runs last
+                           and asks for your password. Undo: sudo tools/nynex-boot-logo/install.sh --remove
     --machine gpd|other    do not detect the machine; treat it as this one
 
-Safety rules (they hold for every option):
+Safety rules (they hold for every option except --boot-logo):
 - Writes only inside your home folder. Never runs sudo. Never changes /etc, /boot, /usr, the kernel options,
   the boot loader (Limine or systemd-boot), mkinitcpio, keyd, thermald or any system service.
   Root items are only listed at the end, with the README to read.
+- --boot-logo is the one exception, and only when you ask for it: it runs tools/nynex-boot-logo/install.sh with
+  sudo, which adds files under /usr/local/share and /etc and one mkinitcpio hook drop-in. It never changes a kernel
+  option, the boot loader's config or another drop-in (the Pixelbook's zz-no-kms.conf stays).
 - Never touches ~/.config/hypr/*.lua or ~/.config/omarchy/shell.toml (they hold each machine's panel, scale,
   touchpad and bar size). Merge those by hand from config/ if you want.
 - Never replaces a plugin you made on this machine that the GPD does not use (for example the Pixelbook's
@@ -128,6 +134,7 @@ class Plan:
         self.undo = []                     # shell lines, newest first at the end
         self.stamp = time.strftime("%Y%m%d-%H%M%S")
         self.backup = HOME / ".local/state/omarchy-restore" / self.stamp
+        self.boot_logo_cmd = None          # run last, after the plan is printed (it asks for a password)
         self.made_dirs = set()             # folders this run created; undo removes them again if empty
 
     def mkdirs(self, d):
@@ -590,16 +597,31 @@ def tools(plan):
                       HOME / ".config/omarchy/hooks/theme-set.d/60-hdmi-capture-icon")
 
 
+def boot_logo(plan, run):
+    """NYNEX.OS logo on the boot splash, disk-unlock prompt, login screen and reboot screen (the GPD's
+    tools/nynex-boot-logo). Root: only with --boot-logo, through sudo, after everything else."""
+    script = REPO / "tools/nynex-boot-logo/install.sh"
+    done = Path("/etc/mkinitcpio.conf.d/zz-nynex-splash.conf").exists() and \
+        Path("/usr/local/share/nynex-splash/Logo.qml").exists()
+    if done:
+        return plan.row("ok", "boot logo", "installed")
+    if not run:
+        plan.row("skip", "boot logo", "needs root: add --boot-logo (asks for your password), or run "
+                 "sudo tools/nynex-boot-logo/install.sh")
+        return
+    plan.row("add", "boot logo", "sudo tools/nynex-boot-logo/install.sh (boot splash, disk unlock, login, reboot)")
+    if plan.apply:
+        plan.boot_logo_cmd = ["sudo", str(script)]
+
+
 def manual(plan, machine):
     m = plan.manual
     m.append("Hyprland (~/.config/hypr/*.lua) and shell.toml: not touched. Merge blocks by hand: config/README.md")
     if machine == "gpd":
         m.append("GPD hardware fixes (root): hardware/gpd-pocket-4/*/README.md")
-        m.append("NYNEX boot logo (root): tools/nynex-boot-logo/README.md")
     else:
         m.append("Touch gestures for any touchscreen (root): tools/touch-gestures/README.md")
-        m.append("Do NOT install on this machine: hardware/gpd-pocket-4/ (GPD only), omarchy-boot-systemd, and "
-                 "tools/nynex-boot-logo (it changes mkinitcpio and the splash; the Pixelbook has its own splash fix)")
+        m.append("Do NOT install on this machine: hardware/gpd-pocket-4/ (GPD only) and omarchy-boot-systemd")
     m.append("winplug (root, Windows VM USB): tools/winplug/README.md; change usb_bus for this machine")
     m.append("Afterburn theme and its lock screen (cursor-fx is installed above): "
              "config/ghostty/README.md#how-cursor-fx-was-installed")
@@ -629,6 +651,7 @@ def main():
     ap.add_argument("--overwrite-config", action="store_true")
     ap.add_argument("--keep-bar", action="store_true")
     ap.add_argument("--no-apps", action="store_true")
+    ap.add_argument("--boot-logo", action="store_true")
     ap.add_argument("--machine", choices=["gpd", "other"])
     a = ap.parse_args()
     if os.geteuid() == 0:
@@ -653,6 +676,7 @@ def main():
         claude(plan, machine)
         small_config(plan, machine, a.overwrite_config)
         packages(plan, machine, a.packages)
+        boot_logo(plan, a.boot_logo)
         if a.no_apps:
             plan.row("skip", "hdmi-capture", "--no-apps")
         else:
@@ -677,6 +701,10 @@ def main():
     print("\nNot done by this script (read first, then do by hand):")
     for m in plan.manual:
         print("  - " + m)
+    if plan.boot_logo_cmd:
+        print("\nBoot logo (root): " + " ".join(plan.boot_logo_cmd))
+        if subprocess.run(plan.boot_logo_cmd).returncode != 0:
+            print("The boot logo step failed; everything else is done. Retry: sudo tools/nynex-boot-logo/install.sh")
     if a.apply:
         print("\nDone. Next: omarchy restart shell   (and: systemctl --user daemon-reload)")
         if plan.undo:
