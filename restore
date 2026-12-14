@@ -29,6 +29,7 @@ Safety rules (they hold for every option):
 import argparse
 import filecmp
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -491,11 +492,57 @@ def small_config(plan, machine, overwrite):
             plan.put_file(REPO / "config/apps" / f, HOME / ".local/share/applications" / f, "add")
         else:
             plan.row("skip", HOME / ".local/share/applications" / f, f"needs {cmd} first")
-    plan.put_file(REPO / "config/shell/omarchy-menu.jsonc", o / "extensions/omarchy-menu.jsonc", "add",
-                  note="exists here; kept (merge the rows you want from config/shell/omarchy-menu.jsonc)")
+    menu(plan, o / "extensions/omarchy-menu.jsonc")
     if machine == "gpd":
         plan.put_file(REPO / "hardware/gpd-pocket-4/gpd-pinch-zoom/gpd-touch-scroll.conf",
                       cfg / "gpd-touch-scroll.conf")
+
+
+MENU_ROW = re.compile(r'^\s*"([^"]+)"\s*:\s*\{.*\}\s*,?\s*$')
+MENU_KEY = re.compile(r'^\s*"([^"]+)"\s*:\s*\{', re.M)
+# Menu rows that run a command that must exist first (the task / undo tool is not in this repo yet).
+MENU_NEEDS = {"system.snapshot-take": "snapshot-note", "system.task-undo": "undo-task", "system.task-redo": "redo-task"}
+
+
+def menu(plan, dst):
+    """Add the GPD's own System menu rows to this machine's menu file; keep every row this machine has."""
+    src = (REPO / "config/shell/omarchy-menu.jsonc").read_text()
+    if not dst.exists():
+        return plan.put_file(REPO / "config/shell/omarchy-menu.jsonc", dst, "add")
+    text = dst.read_text()
+    have_keys = set(MENU_KEY.findall(text))
+    block, pending, missing_cmd = [], [], []
+    for line in src.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("//") and not stripped.startswith("// \"") and line.startswith("  //"):
+            pending.append(line)                      # comment above a row: carried with it
+            continue
+        m = MENU_ROW.match(line)
+        if m and m.group(1) not in have_keys:
+            need = MENU_NEEDS.get(m.group(1))
+            if need and not (HOME / ".local/bin" / need).exists():
+                missing_cmd.append(m.group(1))
+            else:
+                block += pending + [line.rstrip().rstrip(",") + ","]
+        if not stripped.startswith("//"):
+            pending = []
+        if not stripped:
+            pending = []
+    if missing_cmd:
+        plan.row("skip", dst, "rows " + ", ".join(missing_cmd) + " need the task / undo tool (~/.local/bin) first")
+    if not block:
+        return plan.row("ok", dst, "already has the GPD's menu rows")
+    end = text.rstrip().rfind("}")
+    head = text[:end].rstrip()
+    if head and not head.endswith((",", "{")):
+        head += ","
+    new = head + "\n\n  // Added by ./restore from the GPD Pocket 4 (config/shell/omarchy-menu.jsonc)\n" + \
+        "\n".join(block) + "\n" + text[end:]
+    keys = [MENU_ROW.match(b).group(1) for b in block if MENU_ROW.match(b)]
+    plan.row("update", dst, "adds the GPD's menu rows: " + ", ".join(keys) + "; keeps yours")
+    if plan.apply:
+        plan._save(dst)
+        dst.write_text(new)
 
 
 def tools(plan):
