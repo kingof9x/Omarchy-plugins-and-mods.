@@ -13,7 +13,7 @@ Options:
     --overwrite-config     also replace config files you changed (Ghostty, bash, starship, default apps);
                            without it they are replaced only if they are missing or still Omarchy's default
     --keep-bar             do not touch ~/.config/omarchy/shell.json (the bar layout)
-    --no-apps              do not download and build kingof9x's own apps (HDMI Capture)
+    --no-apps              do not install the apps: HDMI Capture (built from its repo) and cursor-fx
     --machine gpd|other    do not detect the machine; treat it as this one
 
 Safety rules (they hold for every option):
@@ -416,6 +416,36 @@ def ghostty(plan, overwrite):
     plan.put_file(REPO / "config/ghostty/ghostty.css.tpl", HOME / ".config/omarchy/themed/ghostty.css.tpl", "add")
 
 
+def cursor_fx(plan):
+    """cursor-fx (animated Ghostty cursors). Claude Critter's right-click "cursor FX" switch only shows when it is
+    installed. Installed from the pinned copy in vendor/apps/ (the commit Afterburn's extras/install.sh uses), to the
+    same folder Afterburn uses, so Afterburn sees it as its own later."""
+    src = REPO / "vendor/apps/ghostty-cursor-fx"
+    dst = HOME / ".local/share/afterburn/ghostty-cursor-fx"
+    if have("cursor-fx") or (HOME / ".local/bin/cursor-fx").exists():
+        return plan.row("ok", "cursor-fx", "installed")
+    if not have("ghostty"):
+        return plan.row("skip", "cursor-fx", "needs Ghostty first")
+    plan.row("add", HOME / ".local/bin/cursor-fx",
+             "cursor-fx from vendor/apps/ (its installer adds shaders/ and cursor-effects/ to Ghostty, keeps the GPD's)")
+    if not plan.apply:
+        return
+    g = under_home(HOME / ".config/ghostty")
+    plan._save(g)                                    # undo puts the whole Ghostty folder back as it was here
+    try:
+        if not dst.exists():
+            plan.mkdirs(dst.parent)
+            shutil.copytree(src, dst, symlinks=True)
+            plan.undo.append(f"rm -rf -- '{dst}'")
+        plan.undo.append(f"rm -f -- '{HOME}/.local/bin/cursor-fx'")
+        if not (HOME / "ghostty-savepoints").exists():      # its installer's own backups of replaced files
+            plan.undo.append(f"rm -rf -- '{HOME}/ghostty-savepoints'")
+        subprocess.run(["./install.sh"], cwd=dst, check=True, capture_output=True, text=True)
+    except (OSError, shutil.Error, subprocess.CalledProcessError) as e:
+        err = getattr(e, "stderr", "") or getattr(e, "stdout", "") or e
+        plan.row("FAILED", "cursor-fx", f"install failed ({str(err).strip()[:200]})")
+
+
 def claude(plan, machine):
     c = HOME / ".claude"
     src = json.loads((REPO / "claude-code/config/settings.json").read_text().replace(GPD_HOME, str(HOME)))
@@ -571,7 +601,8 @@ def manual(plan, machine):
         m.append("Do NOT install on this machine: hardware/gpd-pocket-4/ (GPD only), omarchy-boot-systemd, and "
                  "tools/nynex-boot-logo (it changes mkinitcpio and the splash; the Pixelbook has its own splash fix)")
     m.append("winplug (root, Windows VM USB): tools/winplug/README.md; change usb_bus for this machine")
-    m.append("Afterburn theme, cursor-fx and its lock screen: config/ghostty/README.md#how-cursor-fx-was-installed")
+    m.append("Afterburn theme and its lock screen (cursor-fx is installed above): "
+             "config/ghostty/README.md#how-cursor-fx-was-installed")
 
 
 def packages(plan, machine, run):
@@ -615,6 +646,10 @@ def main():
         else:
             bar(plan, machine, installed)
         ghostty(plan, a.overwrite_config)
+        if a.no_apps:
+            plan.row("skip", "cursor-fx", "--no-apps")
+        else:
+            cursor_fx(plan)
         claude(plan, machine)
         small_config(plan, machine, a.overwrite_config)
         packages(plan, machine, a.packages)
