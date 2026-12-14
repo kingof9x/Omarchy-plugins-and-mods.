@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate manifest.json is well-formed
+        run: node -e 'require("./manifest.json")'
+
+      # qmllint and `omarchy plugin validate` need a local Omarchy install
+      # and run through `make validate`.
+      - name: Test Model.js
+        run: make test
+
+      - name: Shellcheck the built scripts
+        run: make shell-check

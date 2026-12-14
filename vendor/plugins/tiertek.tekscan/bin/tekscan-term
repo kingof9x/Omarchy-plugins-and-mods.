@@ -1,0 +1,66 @@
+#!/bin/bash
+# tekscan-term <action> <ip> [port]
+#
+# The half of TekScan that opens a visible terminal: ping, traceroute, ssh,
+# an SMB share listing, RDP. It is launched through
+# omarchy-launch-floating-terminal-with-presentation, which shell-parses its
+# arguments, so the IP is re-validated here even though the QML side already
+# refused anything that is not a plain dotted quad. A hostname never gets
+# here at all.
+set -u
+
+action="${1:-}"
+ip="${2:-}"
+port="${3:-}"
+
+if ! [[ "$ip" =~ ^((25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])$ ]]; then
+  echo "tekscan-term: refusing target '$ip' (not an IPv4 address)" >&2
+  exit 2
+fi
+if [[ -n "$port" ]] && ! [[ "$port" =~ ^[1-9][0-9]{0,4}$ ]]; then
+  echo "tekscan-term: refusing port '$port'" >&2
+  exit 2
+fi
+
+case "$action" in
+  ping)
+    echo "ping $ip  (Ctrl+C to stop)"
+    exec ping "$ip"
+    ;;
+  traceroute)
+    if command -v traceroute >/dev/null; then exec traceroute "$ip"
+    elif command -v tracepath >/dev/null; then exec tracepath -n "$ip"
+    else echo "Neither traceroute nor tracepath is installed."; exit 1
+    fi
+    ;;
+  ssh)
+    if [[ -n "$port" ]]; then exec ssh -p "$port" "$ip"; fi
+    exec ssh "$ip"
+    ;;
+  shares)
+    if ! command -v smbclient >/dev/null; then echo "smbclient is not installed (pacman -S smbclient)."; exit 1; fi
+    echo "Anonymous share listing for $ip:"
+    smbclient -N -L "//$ip" 2>&1
+    echo
+    read -r -p "Retry with a username? (leave empty to skip): " user
+    if [[ -n "$user" && "$user" =~ ^[A-Za-z0-9._@\\-]+$ ]]; then
+      smbclient -U "$user" -L "//$ip"
+    fi
+    ;;
+  rdp)
+    for bin in xfreerdp3 xfreerdp wlfreerdp remmina; do
+      if command -v "$bin" >/dev/null; then
+        case "$bin" in
+          remmina) exec remmina -c "rdp://$ip" ;;
+          *) exec "$bin" "/v:$ip" /dynamic-resolution /cert:tofu ;;
+        esac
+      fi
+    done
+    echo "No RDP client found. Install freerdp (pacman -S freerdp) or remmina."
+    exit 1
+    ;;
+  *)
+    echo "tekscan-term: unknown action '$action'" >&2
+    exit 2
+    ;;
+esac

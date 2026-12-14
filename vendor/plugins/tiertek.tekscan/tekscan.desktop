@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=TekScan
+GenericName=Network Scanner
+Comment=Find every host on your LAN with its name, MAC, vendor and open services
+Exec=omarchy-shell tekscan toggle
+TryExec=omarchy-shell
+Icon=@ICON@
+Terminal=false
+StartupNotify=false
+Categories=Network;System;
+Keywords=network;scanner;lan;ip;hosts;mac;ping;ssh;wake;
+X-TekScan-Managed=true

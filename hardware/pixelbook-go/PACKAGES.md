@@ -105,6 +105,8 @@ Nothing is installed with Flatpak, `cargo install`, `pipx`, `uv tool` or global 
 
 Installed with `omarchy plugin add <url> --enable` (all from upstream, unchanged, unless noted):
 
+A pinned copy of each one is kept in [vendor/plugins/](../../vendor/plugins/) (install with `vendor/plugins/install`).
+
 | Plugin id | Source |
 |---|---|
 | `banan.bananet` | https://github.com/blazejkapala/omarchy-bananet |

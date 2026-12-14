@@ -14,9 +14,9 @@ of someone else's plugin under a new id · *git clone* = `omarchy plugin add <ur
 | Plugin id | Kind | Used | Source | Commit | Local changes | In this repo |
 |---|---|---|---|---|---|---|
 | `airtzro.claude-critter` | git clone | yes | <https://github.com/airtzro/claude-critter> (**deleted upstream**; GPL-3.0, by airtzro) | `05355fac8daa689b4676488fb9edfb001c864f0d` | yes | Whole patched folder: [airtzro.claude-critter/plugin/](airtzro.claude-critter/plugin/), and the patch [local.patch](airtzro.claude-critter/local.patch) |
-| `io.github.iammhador.claude-pulse` | git clone | yes | <https://github.com/iammhador/omarchy-claude-pulse.git> | `206713b1e068a9c41ac0669de7922dbfde012c6c` | yes | [local.patch](io.github.iammhador.claude-pulse/local.patch) |
-| `io.github.juancasanueva.plugin-manager` | git clone | yes | <https://github.com/juancasanueva/omarchy-plugin-manager.git> | `3123f7c55931c5aa9be8c044ffc53f74d32d96ab` | yes | [local.patch](io.github.juancasanueva.plugin-manager/local.patch) |
-| `djc.tomb-stone` | git clone | no (base of Touch Tools) | <https://github.com/coxdylan7/tomb-stone> | `e389e2fe369a1186efe4f6f82b17a7bce7c2d1a2` | no | Nothing (unchanged upstream) |
+| `io.github.iammhador.claude-pulse` | git clone | yes | <https://github.com/iammhador/omarchy-claude-pulse.git> | `206713b1e068a9c41ac0669de7922dbfde012c6c` | yes | [local.patch](io.github.iammhador.claude-pulse/local.patch), upstream copy in [vendor/plugins/](../vendor/plugins/io.github.iammhador.claude-pulse/) |
+| `io.github.juancasanueva.plugin-manager` | git clone | yes | <https://github.com/juancasanueva/omarchy-plugin-manager.git> | `3123f7c55931c5aa9be8c044ffc53f74d32d96ab` | yes | [local.patch](io.github.juancasanueva.plugin-manager/local.patch), upstream copy in [vendor/plugins/](../vendor/plugins/io.github.juancasanueva.plugin-manager/) |
+| `djc.tomb-stone` | git clone | no (base of Touch Tools) | <https://github.com/coxdylan7/tomb-stone> | `e389e2fe369a1186efe4f6f82b17a7bce7c2d1a2` | no | Pinned copy: [vendor/plugins/djc.tomb-stone/](../vendor/plugins/djc.tomb-stone/) |
 | `kingof9x.touch-tools` | fork of `djc.tomb-stone` | yes | this repo | — | — | [kingof9x.touch-tools/](kingof9x.touch-tools/), plus [fork.patch](kingof9x.touch-tools/fork.patch) against Tomb Stone `e389e2f` |
 | `afterburn.lock` | clone of `omarchy.lock` | yes | made by the Afterburn theme's `extras/install.sh` (<https://github.com/silverwulf212/omarchy-afterburn-theme>, theme commit `f6158b7`) | — | yes (VJ output on the lock screen) | [afterburn.lock/](afterburn.lock/) |
 | `superwhisper.panel` (folder `superwhisper-panel`) | package | yes | link to `/opt/superwhisper/assets/omarchy-plugin/superwhisper-panel`, from the AUR package `superwhisper-bin` | package version | no | Nothing: install `superwhisper-bin`, then link the folder (see below) |
@@ -35,8 +35,9 @@ of someone else's plugin under a new id · *git clone* = `omarchy plugin add <ur
 | `kingof9x.weather` | clone of `omarchy.weather` | yes | this repo | — | — | [kingof9x.weather/](kingof9x.weather/) |
 | `kingof9x.dock` | clone of `omarchy.dock` | no | this repo | — | — | [kingof9x.dock/](kingof9x.dock/): kept only for its touch-scrolling app grid; a cloned dock loses its pins and theme icons, so the GPD uses the built-in `omarchy.dock` |
 
-The clones and forks are full folders: copy them. The git clones need upstream plus the patch, except Claude Critter,
-whose upstream is gone.
+The clones and forks are full folders: copy them. The git clones are kept as pinned upstream copies in
+[vendor/plugins/](../vendor/plugins/): `vendor/plugins/install <id>` copies one and applies its patch, with no
+network. Claude Critter's upstream is gone; its whole patched folder is here.
 
 ## How to install each kind
 

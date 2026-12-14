@@ -155,9 +155,11 @@ hyprctl reload && hyprctl configerrors    # must print nothing
 
 ## Phase 5 — Plugins, theme, screensaver
 
-1. Install the upstream plugins: every `omarchy plugin add <url> --enable` in
+1. Install the third-party plugins from the copies in this repo (no network; the omaopacity and Screensaver Manager
+   patches are applied for you): `vendor/plugins/install --all` from the repo root, see
+   [vendor/plugins/](../../vendor/plugins/). The list and upstream URLs are in
    [PACKAGES.md → Omarchy plugins](PACKAGES.md#omarchy-plugins).
-2. Apply the two patches and install the dock clone: [plugins/README.md](plugins/README.md).
+2. Install the dock clone: [plugins/README.md](plugins/README.md).
    Also install the plugins added on 2026-12-12, which `shell.json` puts on the bar (install steps in each
    folder's README): the clones [kingof9x.power](../../plugins/kingof9x.power/),
    [kingof9x.notifications](../../plugins/kingof9x.notifications/) and [kingof9x.monitor](../../plugins/kingof9x.monitor/),

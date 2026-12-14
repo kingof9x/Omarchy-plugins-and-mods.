@@ -13,6 +13,7 @@ Options:
     --overwrite-config     also replace config files you changed (Ghostty, bash, starship, default apps);
                            without it they are replaced only if they are missing or still Omarchy's default
     --keep-bar             do not touch ~/.config/omarchy/shell.json (the bar layout)
+    --no-apps              do not download and build kingof9x's own apps (HDMI Capture)
     --machine gpd|other    do not detect the machine; treat it as this one
 
 Safety rules (they hold for every option):
@@ -49,7 +50,8 @@ OWN_PLUGINS = {
 }
 # Not restored: kingof9x.dock (the GPD's clone is broken and unused; the Pixelbook has its own working one),
 # kingof9x.claude-waiting (old, replaced by Claude Critter).
-# Git-cloned third-party plugins: (url, commit, patch in the repo or None).
+# Third-party plugins: (url, commit, patch in the repo or None). Installed from the copy in vendor/plugins/
+# (see vendor/plugins/SOURCES.tsv); the url is used only if that copy is missing.
 GIT_PLUGINS = {
     "io.github.iammhador.claude-pulse": ("https://github.com/iammhador/omarchy-claude-pulse.git",
                                          "206713b1e068a9c41ac0669de7922dbfde012c6c",
@@ -68,7 +70,8 @@ GPD_ONLY_BAR = {"omarchy.mv7plus", "omarchy.spacer"}
 # Packages never installed on other machines: GPD hardware, AMD only, and the boot stack
 # (omarchy-boot-systemd would replace Limine, which the Pixelbook needs for its i915 kernel options).
 NOT_ON_OTHER = {"omarchy-boot-systemd", "lib32-vulkan-radeon", "libfprint-ft9201", "gpd-pocket-4-pipewire",
-                "bankstown", "ryzenadj", "amdtop"}
+                "bankstown", "ryzenadj", "amdtop",
+                "fprintd"}                      # the Pixelbook Go has no fingerprint reader
 
 
 def detect_machine():
@@ -124,6 +127,15 @@ class Plan:
         self.undo = []                     # shell lines, newest first at the end
         self.stamp = time.strftime("%Y%m%d-%H%M%S")
         self.backup = HOME / ".local/state/omarchy-restore" / self.stamp
+        self.made_dirs = set()             # folders this run created; undo removes them again if empty
+
+    def mkdirs(self, d):
+        d = Path(d)
+        for p in [d, *d.parents]:
+            if p == HOME or HOME not in p.parents or p.exists():
+                break
+            self.made_dirs.add(p)
+        d.mkdir(parents=True, exist_ok=True)
 
     def row(self, action, target, note=""):
         shown = str(target).replace(str(HOME), "~")
@@ -157,7 +169,7 @@ class Plan:
         self.row("update" if dst.exists() else "add", dst, "" if mode == "add" else note)
         if self.apply:
             self._save(dst)
-            dst.parent.mkdir(parents=True, exist_ok=True)
+            self.mkdirs(dst.parent)
             if dst.is_symlink():
                 dst.unlink()
             dst.write_bytes(data)
@@ -180,6 +192,7 @@ class Plan:
             self._save(dst)
             if dst.exists() or dst.is_symlink():
                 shutil.rmtree(dst) if dst.is_dir() and not dst.is_symlink() else dst.unlink()
+            self.mkdirs(dst.parent)
             shutil.copytree(src, dst, symlinks=True, ignore=shutil.ignore_patterns(*ignore, ".git", "__pycache__"))
 
     def link(self, target, dst, note=""):
@@ -191,7 +204,7 @@ class Plan:
         self.row("add", dst, note or f"link to {target}")
         if self.apply:
             self._save(dst)
-            dst.parent.mkdir(parents=True, exist_ok=True)
+            self.mkdirs(dst.parent)
             dst.symlink_to(target)
 
     def put_json(self, dst, new, note=""):
@@ -202,14 +215,14 @@ class Plan:
         self.row("update" if dst.exists() else "add", dst, note)
         if self.apply:
             self._save(dst)
-            dst.parent.mkdir(parents=True, exist_ok=True)
+            self.mkdirs(dst.parent)
             dst.write_text(text)
 
     def git_plugin(self, pid, url, commit, patch):
         dst = under_home(PLUG / pid)
         if dst.exists():
             if not (dst / ".git").exists():
-                return self.row("skip", dst, "exists here and is not a git clone; kept")
+                return self.row("ok", dst, "already installed (not a git clone); kept")
             head = subprocess.run(["git", "-C", str(dst), "rev-parse", "HEAD"], capture_output=True,
                                   text=True).stdout.strip()
             # Changed and new files in the clone, against the files the saved patch touches.
@@ -226,26 +239,80 @@ class Plan:
             if head == commit and applied and changed == touched:
                 return self.row("ok", dst, "same commit and changes")
             return self.row("skip", dst, "installed here with its own commit or changes; kept (see plugin-mods)")
-        self.row("add", dst, f"git clone, commit {commit[:7]}" + (", apply the local patch" if patch else ""))
-        if self.apply:
-            self._save(dst)
-            subprocess.run(["git", "clone", "-q", url, str(dst)], check=True)
-            subprocess.run(["git", "-C", str(dst), "checkout", "-q", commit], check=True)
-            if patch:
-                subprocess.run(["git", "-C", str(dst), "apply", str(REPO / patch)], check=True)
+        vendored = REPO / "vendor/plugins" / pid
+        how = (f"copy of upstream {commit[:7]} from vendor/plugins/" if vendored.is_dir()
+               else f"git clone, commit {commit[:7]}") + (", apply the local patch" if patch else "")
+        if not self.apply:
+            self.row("add", dst, how)
+            return True
+        # A failed copy, clone or patch must not stop the restore halfway.
+        self.mkdirs(dst.parent)
+        try:
+            if vendored.is_dir():           # the copy kept in this repo: works offline, even if upstream is gone
+                shutil.copytree(vendored, dst, symlinks=True)
+                if patch:
+                    subprocess.run(["git", "apply", str(REPO / patch)], cwd=dst, check=True)
+            else:
+                subprocess.run(["git", "clone", "-q", url, str(dst)], check=True)
+                subprocess.run(["git", "-C", str(dst), "checkout", "-q", commit], check=True)
+                if patch:
+                    subprocess.run(["git", "-C", str(dst), "apply", str(REPO / patch)], check=True)
+        except (OSError, shutil.Error, subprocess.CalledProcessError) as e:
+            shutil.rmtree(dst, ignore_errors=True)
+            self.row("FAILED", dst, f"install or patch failed ({e}); not installed")
+            return False
+        self.undo.append(f"rm -rf -- '{dst}'")    # nothing was there before: undo removes it
+        self.row("add", dst, how)
+        return True
 
     def write_undo(self):
         if not self.apply or not self.undo:
             return
         self.backup.mkdir(parents=True, exist_ok=True)
         lines = ["#!/bin/bash", "# Undo the restore of " + self.stamp + ". Puts back every file as it was.",
-                 "set -e"] + list(reversed(self.undo)) + ['echo "Done. Run: omarchy restart shell"']
+                 "set -e"] + list(reversed(self.undo)) + [
+                 f"rmdir --ignore-fail-on-non-empty -- '{d}'" for d in sorted(self.made_dirs, key=lambda d: -len(d.parts))
+                 ] + ['echo "Done. Run: omarchy restart shell"']
         undo = self.backup / "undo.sh"
         undo.write_text("\n".join(lines) + "\n")
         undo.chmod(0o755)
 
 
 # ----------------------------------------------------------------- sections
+# kingof9x's own apps that live in their own repos. Built and installed for this user (~/.local), never with sudo.
+# HDMI Capture: switch the ref to "main" once omarchy-capture-card PR 1 is merged (main holds only a README so far).
+CAPTURE_URL, CAPTURE_REF = "https://github.com/kingof9x/omarchy-capture-card.git", "claude/readme-and-app"
+CAPTURE_DEPS = ["qt6-base", "qt6-declarative", "qt6-multimedia", "qt6-svg", "qt6-wayland", "ffmpeg", "cmake",
+                "base-devel"]
+
+
+def capture_app(plan):
+    src = HOME / ".local/src/omarchy-capture-card"
+    if have("hdmi-capture") or (HOME / ".local/bin/hdmi-capture").exists():
+        return plan.row("ok", "hdmi-capture", "installed")
+    missing = [n for n in CAPTURE_DEPS if have("pacman")
+               and subprocess.run(["pacman", "-Q", n], capture_output=True).returncode != 0]
+    if missing:
+        plan.row("skip", "hdmi-capture", "needs packages first: " + " ".join(missing) + "  (or use --packages)")
+        plan.manual.append("HDMI Capture: install " + " ".join(missing) + ", then run ./restore --apply again")
+        return
+    plan.row("add", HOME / ".local/bin/hdmi-capture",
+             f"HDMI Capture: clone {CAPTURE_REF} to {str(src).replace(str(HOME), '~')}, build, test, install")
+    if not plan.apply:
+        return
+    try:
+        if not src.exists():
+            plan.mkdirs(src.parent)
+            subprocess.run(["git", "clone", "-q", "-b", CAPTURE_REF, CAPTURE_URL, str(src)], check=True)
+            plan.undo.append(f"rm -rf -- '{src}'")
+        subprocess.run(["bin/test"], cwd=src, check=True)
+        subprocess.run(["cmake", "--install", "build", "--prefix", str(HOME / ".local")], cwd=src, check=True,
+                       capture_output=True)
+        plan.undo.append(f"xargs -r rm -f -- < '{src}/build/install_manifest.txt'")
+    except (OSError, subprocess.CalledProcessError) as e:
+        plan.row("FAILED", "hdmi-capture", f"build or install failed ({e}); see {src}/README.md")
+
+
 def plugins(plan, machine):
     installed = set()
     for pid, need in OWN_PLUGINS.items():
@@ -255,8 +322,8 @@ def plugins(plan, machine):
                  ignore=(), note="Claude Critter (upstream deleted)")
     installed.add("airtzro.claude-critter")
     for pid, (url, commit, patch) in GIT_PLUGINS.items():
-        plan.git_plugin(pid, url, commit, patch)
-        installed.add(pid)
+        if plan.git_plugin(pid, url, commit, patch) is not False:
+            installed.add(pid)
     if (HOME / ".config/omarchy/themes/afterburn").is_dir():
         plan.put_dir(REPO / "plugins/afterburn.lock", PLUG / "afterburn.lock", note="Afterburn lock with VJ mode")
         installed.add("afterburn.lock")
@@ -396,7 +463,7 @@ def claude(plan, machine):
             if plan.apply:
                 real = md.resolve() if md.is_symlink() else md
                 plan._save(under_home(real))
-                real.parent.mkdir(parents=True, exist_ok=True)
+                plan.mkdirs(real.parent)
                 with open(real, "a") as f:
                     f.write(("\n" if text and not text.endswith("\n") else "") + "\n@~/.claude/claude-code.md\n")
 
@@ -441,7 +508,7 @@ def tools(plan):
                   HOME / ".config/systemd/user/omarchy-sleep-lock.service.d/kingof9x-lock-toggle.conf")
     plan.put_file(REPO / "tools/reapply-plugin-customizations/20-reapply-plugin-customizations",
                   HOME / ".config/omarchy/hooks/post-update.d/20-reapply-plugin-customizations")
-    if have("hdmi-capture"):
+    if have("hdmi-capture") or (HOME / ".local/bin/hdmi-capture").exists():
         plan.put_file(REPO / "tools/hdmi-capture/60-hdmi-capture-icon",
                       HOME / ".config/omarchy/hooks/theme-set.d/60-hdmi-capture-icon")
 
@@ -466,6 +533,9 @@ def packages(plan, machine, run):
         names += [n.strip() for n in (REPO / "hardware/gpd-pocket-4/packages" / f).read_text().split() if n.strip()]
     if machine != "gpd":
         names = [n for n in names if n not in NOT_ON_OTHER]
+    names += [n for n in CAPTURE_DEPS if n not in names]           # to build HDMI Capture
+    if not have("pacman"):
+        return plan.row("skip", "packages", "pacman not found; install them by hand from hardware/gpd-pocket-4/packages/")
     missing = [n for n in names if subprocess.run(["pacman", "-Q", n], capture_output=True).returncode != 0]
     if not missing:
         return plan.row("ok", "packages", "all installed")
@@ -480,6 +550,7 @@ def main():
     ap.add_argument("--packages", action="store_true")
     ap.add_argument("--overwrite-config", action="store_true")
     ap.add_argument("--keep-bar", action="store_true")
+    ap.add_argument("--no-apps", action="store_true")
     ap.add_argument("--machine", choices=["gpd", "other"])
     a = ap.parse_args()
     if os.geteuid() == 0:
@@ -490,17 +561,29 @@ def main():
     print(f"Machine: {name} -> treated as {'the GPD Pocket 4' if machine == 'gpd' else 'another machine'}")
     print("Mode: " + ("APPLY (backups in " + str(plan.backup).replace(str(HOME), "~") + ")" if a.apply
                       else "plan only; nothing is changed. Add --apply to do it.") + "\n")
-    installed = plugins(plan, machine)
-    if a.keep_bar:
-        plan.row("skip", HOME / ".config/omarchy/shell.json", "--keep-bar")
-    else:
-        bar(plan, machine, installed)
-    ghostty(plan, a.overwrite_config)
-    claude(plan, machine)
-    small_config(plan, machine, a.overwrite_config)
-    tools(plan)
-    packages(plan, machine, a.packages)
-    manual(plan, machine)
+    try:
+        installed = plugins(plan, machine)
+        if a.keep_bar:
+            plan.row("skip", HOME / ".config/omarchy/shell.json", "--keep-bar")
+        else:
+            bar(plan, machine, installed)
+        ghostty(plan, a.overwrite_config)
+        claude(plan, machine)
+        small_config(plan, machine, a.overwrite_config)
+        packages(plan, machine, a.packages)
+        if a.no_apps:
+            plan.row("skip", "hdmi-capture", "--no-apps")
+        else:
+            capture_app(plan)
+        tools(plan)
+        manual(plan, machine)
+    except BaseException:
+        # Write the undo script even if a step above crashed, so a half-done restore can still be undone.
+        plan.write_undo()
+        if plan.apply and plan.undo:
+            print("\nrestore stopped with an error. Undo what it already changed: "
+                  + str(plan.backup / "undo.sh").replace(str(HOME), "~"), file=sys.stderr)
+        raise
     plan.write_undo()
 
     width = max(len(r[1]) for r in plan.rows)

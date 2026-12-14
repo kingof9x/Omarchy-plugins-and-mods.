@@ -1,0 +1,50 @@
+{"type": "start", "range": "192.168.1.0/24", "total": 254, "gateway": "192.168.1.1"}
+{"type": "update", "ip": "192.168.1.1", "alive": true, "ping": true, "rtt": 0.4, "mac": "00:08:a2:c5:c5:34", "vendor": "ADI Engineering, Inc.", "ports": [22, 53, 80, 443], "services": ["SSH", "DNS", "HTTP", "HTTPS"], "dns": "router.lan", "netbios": "", "workgroup": "", "mdns": "", "name": "router.lan", "kind": "gateway", "seen": 1758470000}
+{"type": "progress", "done": 10, "total": 254, "found": 1}
+{"type": "update", "ip": "192.168.1.2", "alive": true, "ping": true, "rtt": 1.2, "mac": "f0:9f:c2:d2:01:49", "vendor": "Ubiquiti Inc", "ports": [22], "services": ["SSH"], "dns": "switch-main.lan", "netbios": "", "workgroup": "", "mdns": "", "name": "switch-main.lan", "kind": "unifi", "seen": 1758470000}
+{"type": "progress", "done": 20, "total": 254, "found": 2}
+{"type": "update", "ip": "192.168.1.3", "alive": true, "ping": true, "rtt": 2.6, "mac": "74:83:c2:3d:29:d1", "vendor": "Ubiquiti Inc", "ports": [22, 80, 443], "services": ["SSH", "HTTP", "HTTPS"], "dns": "ap-upstairs.lan", "netbios": "", "workgroup": "", "mdns": "", "name": "ap-upstairs.lan", "kind": "unifi", "seen": 1758470000}
+{"type": "progress", "done": 30, "total": 254, "found": 3}
+{"type": "update", "ip": "192.168.1.10", "alive": true, "ping": true, "rtt": 0.2, "mac": "ac:1f:6b:e7:17:d7", "vendor": "Super Micro Computer, Inc.", "ports": [22, 8006], "services": ["SSH", "Proxmox"], "dns": "hv01.lan", "netbios": "", "workgroup": "", "mdns": "", "name": "hv01.lan", "kind": "proxmox", "seen": 1758470000}
+{"type": "progress", "done": 40, "total": 254, "found": 4}
+{"type": "update", "ip": "192.168.1.20", "alive": true, "ping": true, "rtt": 0.3, "mac": "00:11:32:0f:81:8c", "vendor": "Synology Incorporated", "ports": [22, 80, 139, 443, 445, 2049, 5000, 5001], "services": ["SSH", "HTTP", "NetBIOS", "HTTPS", "SMB", "NFS", "Synology", "Synology"], "dns": "nas.lan", "netbios": "STORAGE", "workgroup": "WORKGROUP", "mdns": "", "name": "nas.lan", "kind": "nas", "seen": 1758470000}
+{"type": "progress", "done": 50, "total": 254, "found": 5}
+{"type": "update", "ip": "192.168.1.21", "alive": true, "ping": true, "rtt": 0.2, "mac": "bc:24:11:0d:9a:3c", "vendor": "Proxmox Server Solutions GmbH", "ports": [22, 32400], "services": ["SSH", "Plex"], "dns": "media.lan", "netbios": "", "workgroup": "", "mdns": "", "name": "media.lan", "kind": "vm", "seen": 1758470000}
+{"type": "progress", "done": 60, "total": 254, "found": 6}
+{"type": "update", "ip": "192.168.1.22", "alive": true, "ping": true, "rtt": 0.3, "mac": "bc:24:11:5c:f8:93", "vendor": "Proxmox Server Solutions GmbH", "ports": [22, 1883, 8123], "services": ["SSH", "MQTT", "HomeAssist"], "dns": "homeassistant.lan", "netbios": "", "workgroup": "", "mdns": "", "name": "homeassistant.lan", "kind": "vm", "seen": 1758470000}
+{"type": "progress", "done": 70, "total": 254, "found": 7}
+{"type": "update", "ip": "192.168.1.23", "alive": true, "ping": true, "rtt": 0.2, "mac": "bc:24:11:04:98:4c", "vendor": "Proxmox Server Solutions GmbH", "ports": [22, 80, 443, 9000, 9443], "services": ["SSH", "HTTP", "HTTPS", "Portainer", "Portainer"], "dns": "apps.lan", "netbios": "", "workgroup": "", "mdns": "", "name": "apps.lan", "kind": "vm", "seen": 1758470000}
+{"type": "progress", "done": 80, "total": 254, "found": 8}
+{"type": "update", "ip": "192.168.1.30", "alive": true, "ping": true, "rtt": 3.1, "mac": "a0:d3:c1:ce:1f:42", "vendor": "Hewlett Packard", "ports": [80, 443, 515, 631, 9100], "services": ["HTTP", "HTTPS", "LPD", "IPP", "JetDirect"], "dns": "laserjet.lan", "netbios": "", "workgroup": "", "mdns": "", "name": "laserjet.lan", "kind": "printer", "seen": 1758470000}
+{"type": "progress", "done": 90, "total": 254, "found": 9}
+{"type": "update", "ip": "192.168.1.31", "alive": true, "ping": true, "rtt": 4.8, "mac": "3c:2a:f4:24:0a:d9", "vendor": "Brother Industries, LTD.", "ports": [80, 443, 9100], "services": ["HTTP", "HTTPS", "JetDirect"], "dns": "", "netbios": "", "workgroup": "", "mdns": "", "name": "", "kind": "printer", "seen": 1758470000}
+{"type": "progress", "done": 100, "total": 254, "found": 10}
+{"type": "update", "ip": "192.168.1.40", "alive": true, "ping": true, "rtt": 1.6, "mac": "00:40:8c:48:27:49", "vendor": "Axis Communications AB", "ports": [80, 554], "services": ["HTTP", "RTSP"], "dns": "", "netbios": "", "workgroup": "", "mdns": "", "name": "", "kind": "camera", "seen": 1758470000}
+{"type": "progress", "done": 110, "total": 254, "found": 11}
+{"type": "update", "ip": "192.168.1.41", "alive": true, "ping": true, "rtt": 1.9, "mac": "00:40:8c:5a:9d:1d", "vendor": "Axis Communications AB", "ports": [80, 554], "services": ["HTTP", "RTSP"], "dns": "", "netbios": "", "workgroup": "", "mdns": "", "name": "", "kind": "camera", "seen": 1758470000}
+{"type": "progress", "done": 120, "total": 254, "found": 12}
+{"type": "update", "ip": "192.168.1.50", "alive": true, "ping": true, "rtt": 0.6, "mac": "8c:16:45:74:52:88", "vendor": "LCFC(HeFei) Electronics Technology co., ltd", "ports": [135, 139, 445, 3389], "services": ["RPC", "NetBIOS", "SMB", "RDP"], "dns": "desk-01.lan", "netbios": "DESK-01", "workgroup": "WORKGROUP", "mdns": "", "name": "desk-01.lan", "kind": "windows", "seen": 1758470000}
+{"type": "progress", "done": 130, "total": 254, "found": 13}
+{"type": "update", "ip": "192.168.1.51", "alive": true, "ping": true, "rtt": 0.5, "mac": "8c:16:45:a1:ea:bb", "vendor": "LCFC(HeFei) Electronics Technology co., ltd", "ports": [139, 445, 3389], "services": ["NetBIOS", "SMB", "RDP"], "dns": "desk-02.lan", "netbios": "DESK-02", "workgroup": "WORKGROUP", "mdns": "", "name": "desk-02.lan", "kind": "windows", "seen": 1758470000}
+{"type": "progress", "done": 140, "total": 254, "found": 14}
+{"type": "update", "ip": "192.168.1.52", "alive": true, "ping": true, "rtt": 0.8, "mac": "e0:73:e7:67:4a:73", "vendor": "HP Inc.", "ports": [139, 445], "services": ["NetBIOS", "SMB"], "dns": "", "netbios": "DESK-03", "workgroup": "WORKGROUP", "mdns": "", "name": "DESK-03", "kind": "windows", "seen": 1758470000}
+{"type": "progress", "done": 150, "total": 254, "found": 15}
+{"type": "update", "ip": "192.168.1.53", "alive": true, "ping": false, "rtt": null, "mac": "d8:bb:c1:99:ef:14", "vendor": "Micro-Star INTL CO., LTD.", "ports": [139, 445, 3389], "services": ["NetBIOS", "SMB", "RDP"], "dns": "laptop-04.lan", "netbios": "LAPTOP-04", "workgroup": "WORKGROUP", "mdns": "", "name": "laptop-04.lan", "kind": "windows", "seen": 1758470000}
+{"type": "progress", "done": 160, "total": 254, "found": 16}
+{"type": "update", "ip": "192.168.1.60", "alive": true, "ping": true, "rtt": 0.4, "mac": "3c:22:fb:c1:f0:4e", "vendor": "Apple, Inc.", "ports": [22, 88, 445, 5900], "services": ["SSH", "Kerberos", "SMB", "VNC"], "dns": "imac.lan", "netbios": "", "workgroup": "", "mdns": "", "name": "imac.lan", "kind": "apple", "seen": 1758470000}
+{"type": "progress", "done": 170, "total": 254, "found": 17}
+{"type": "update", "ip": "192.168.1.61", "alive": true, "ping": true, "rtt": 28.4, "mac": "7a:19:e2:03:e5:7c", "vendor": "Private (randomized)", "ports": [62078], "services": ["iOS"], "dns": "iphone.lan", "netbios": "", "workgroup": "", "mdns": "", "name": "iphone.lan", "kind": "apple", "seen": 1758470000}
+{"type": "progress", "done": 180, "total": 254, "found": 18}
+{"type": "update", "ip": "192.168.1.70", "alive": true, "ping": true, "rtt": 0.0, "mac": "04:7c:16:90:53:72", "vendor": "Micro-Star INTL CO., LTD.", "ports": [22], "services": ["SSH"], "dns": "workstation.lan", "netbios": "", "workgroup": "", "mdns": "", "name": "workstation.lan", "kind": "self", "seen": 1758470000}
+{"type": "progress", "done": 190, "total": 254, "found": 19}
+{"type": "update", "ip": "192.168.1.80", "alive": true, "ping": true, "rtt": 0.9, "mac": "80:5e:c0:69:76:ea", "vendor": "Yealink(Xiamen) Network Technology Co.,Ltd.", "ports": [443, 5060], "services": ["HTTPS", "SIP"], "dns": "voip-desk.lan", "netbios": "", "workgroup": "", "mdns": "", "name": "voip-desk.lan", "kind": "web", "seen": 1758470000}
+{"type": "progress", "done": 200, "total": 254, "found": 20}
+{"type": "update", "ip": "192.168.1.81", "alive": true, "ping": true, "rtt": 11.8, "mac": "44:61:32:ff:25:9b", "vendor": "ecobee inc", "ports": [80], "services": ["HTTP"], "dns": "thermostat.lan", "netbios": "", "workgroup": "", "mdns": "", "name": "thermostat.lan", "kind": "iot", "seen": 1758470000}
+{"type": "progress", "done": 210, "total": 254, "found": 21}
+{"type": "update", "ip": "192.168.1.82", "alive": true, "ping": false, "rtt": null, "mac": "fc:91:5d:26:c5:6c", "vendor": "Google, Inc.", "ports": [], "services": [], "dns": "doorbell.lan", "netbios": "", "workgroup": "", "mdns": "", "name": "doorbell.lan", "kind": "iot", "seen": 1758470000}
+{"type": "progress", "done": 220, "total": 254, "found": 22}
+{"type": "update", "ip": "192.168.1.90", "alive": true, "ping": true, "rtt": 41.0, "mac": "28:07:08:46:14:d9", "vendor": "Samsung Electronics Co.,Ltd", "ports": [8080], "services": ["HTTP-alt"], "dns": "", "netbios": "", "workgroup": "", "mdns": "", "name": "", "kind": "mobile", "seen": 1758470000}
+{"type": "progress", "done": 230, "total": 254, "found": 23}
+{"type": "update", "ip": "192.168.1.91", "alive": true, "ping": true, "rtt": 36.2, "mac": "5e:b2:47:87:43:f9", "vendor": "Private (randomized)", "ports": [], "services": [], "dns": "", "netbios": "", "workgroup": "", "mdns": "", "name": "", "kind": "unknown", "seen": 1758470000}
+{"type": "progress", "done": 240, "total": 254, "found": 24}
+{"type": "done", "found": 24, "total": 254, "seconds": 7.4}

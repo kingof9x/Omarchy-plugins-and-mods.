@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "tiertek.tekscan",
+  "name": "TekScan",
+  "version": "0.1.0",
+  "author": "TierTek",
+  "license": "MIT",
+  "description": "A LAN scanner for Omarchy in the spirit of Advanced IP Scanner: every host on your network with its name, MAC, vendor and open services, and one click to SSH, browse, ping, or wake it.",
+  "homepage": "https://github.com/TierTek/omarchy-tekscan",
+  "kinds": [
+    "bar-widget",
+    "service"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml",
+    "service": "Service.qml"
+  },
+  "barWidget": {
+    "displayName": "TekScan",
+    "description": "Opens the TekScan network scanner window.",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
