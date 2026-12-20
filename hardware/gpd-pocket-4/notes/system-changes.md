@@ -963,3 +963,169 @@ boot/LUKS screen is rotated, the bar shows the custom plugins, suspend and resum
 - Fix: the path is now `~/.local/state/kingof9x.touch-tools/touch-transform` in `~/Work/gpd-pinch-zoom/pinch-zoom.py` and `/etc/gpd-pocket4/pinch-zoom.py` (/etc commit cd98cf4); service restarted.
 - Check: Touch Tools → Portrait, then swipe and tap in a Claude Code window: scroll and taps follow the finger.
 - The Pixelbook's `tools/touch-gestures/touch-gestures.py` in the repo still has the old path (it is for the Pixelbook, not changed here).
+
+## 2026-12-19 — Live from the Push 3 SSD in an offline container (2026-12-19-push3-live-test)
+- Test only: Ableton Live 11.3.4 from the Push 3 SSD (the original SSD, a `dd` copy is in the Push) runs on this computer with its normal GUI, through Xwayland.
+- Folder `~/Work/ableton linux/push3-test/`: `Containerfile` (ubuntu:20.04 + old libs + `libnsl.so.2` copied from the SSD), `run.sh`, `Options-desktop.txt` (Push options removed), logs, and `home/` (all files that Live writes; delete it to reset).
+- Podman image `localhost/push3-live-test` and network `push3-offline` (`--internal`, no internet). The SSD's `/opt/push3` and Core Library are mounted read-only; the SSD partitions were also remounted read-only with `udisksctl` (replug to make them writable).
+- Live needs `/run/udev` and `/etc/machine-id` (read-only) to make its hardware ID (root disk serial through udev); without them it stops with "could not deduce a hardware ID".
+- Start: `AUDIO=1 ./run.sh` (no timeout). Audio is plain ALSA; choose the analog output in Live, not HDMI. If PipeWire holds the card, the container needs the PipeWire ALSA plugin.
+- Undo: `undo-task 2026-12-19-push3-live-test` (removes the folder, the image and the network).
+
+## 2026-12-19 — fetch shows NYNEX.OS and a 3D floppy logo (2026-12-19-fetch-nynex)
+- `fetch` (AUR `fetch-git`, areofyl/fetch) now uses the same name as fastfetch: the OS line reads `NYNEX.OS (Omarchy <version>)`.
+- Files in `~/.config/fetch/` (ignored by the `~/.config` repo; copy in `~/.local/share/task-files/2026-12-19-fetch-nynex/`): `config` (fields, `custom_OS=...`, sextant shading, Y-axis spin), `logo.txt` (the NYNEX.OS floppy, made for 3D: ANSI colors per part, equal character weights so the label text does not smear), `make-logo.py` (makes `logo.txt` again).
+- fetch cannot run commands, so the version is static text. The post-update hook `~/.config/omarchy/hooks/post-update.d/30-fetch-nynex-version` writes the new `omarchy-version` into the config.
+- The logo uses 16 ANSI colors (fetch reads only 30–37/90–97), so it follows the terminal theme: body yellow, shutter white, label bright white, text magenta.
+- Undo: `undo-task 2026-12-19-fetch-nynex`.
+
+## 2026-12-19 — fetch floppy: more detail, readable label, fits beside the text (2026-12-19-fetch-nynex-detail)
+- `~/.config/fetch/logo.txt` is now a 64×32 floppy, made by `~/.config/fetch/make-logo.py`: insertion arrow, shutter track, head window, write-protect and HD holes, and "NYNEX" / ".OS" in 7-row letters with 2-column strokes, dark (ANSI 30) on the white label.
+- fetch puts the highest logo point at the first text row. One marker point 3 rows above and below the floppy (ANSI 30 = the background in the current theme) moves the floppy down, so the flip does not go above that row. If a theme's color 0 is not the background, the markers show as two small dots.
+- `config`: `spin=x` and `size=0.75`. A spin around Y grew about 4 rows from perspective; the X flip grows almost nothing. Measured: the logo uses rows 1–20 and the palette ends at row 21. After adding or removing fields, change `size`.
+- fetch sizes logos by source characters (no scaling to fit), so a larger source logo gives a larger, more distorted render, not more detail.
+- Copies: `~/.local/share/task-files/2026-12-19-fetch-nynex-detail/` (new), `.../2026-12-19-fetch-nynex/` (old). Undo: `undo-task 2026-12-19-fetch-nynex-detail`.
+
+## 2026-12-19 — fetch: short CPU and Display lines (2026-12-19-fetch-short-lines)
+- fetch gives the logo only the columns the text does not use (max 60). In the 91×44 fetch window, the CPU and Display lines (57 and 56 characters) left 30 columns, and the floppy label was unreadable.
+- `~/.config/fetch/config`: `cpu` → `custom_CPU=Ryzen AI 9 HX 370 (24)`, `display` → `custom_Display=1600x2560, 144 Hz` (static text). The logo now gets about 44 columns; measured at 91×44: logo rows 1–20, palette ends at row 21.
+- Undo: `undo-task 2026-12-19-fetch-short-lines`.
+
+## 2026-12-19 — fetch: back to the Y-axis spin (2026-12-19-fetch-y-spin)
+- kingof9x prefers the Y spin; the X flip (from 2026-12-19-fetch-nynex-detail) is gone: `spin=y`, `size=0.6` in `~/.config/fetch/config`.
+- The Y spin grows about 4 rows from perspective, so `make-logo.py` now puts its invisible markers 12 rows above and below the floppy (default pad 12). Measured at 91×44: logo rows 1–20, palette ends at row 21. Size 0.65 reaches row 22.
+- Undo: `undo-task 2026-12-19-fetch-y-spin` (back to the X flip at 0.75).
+
+## 2026-12-19 — fetch: readable NYNEX label (2026-12-19-fetch-nynex-label)
+- The floppy label now says NYNEX only (kingof9x's choice); the floppy size is unchanged (size 0.6, Y spin).
+- fetch gives each terminal cell one color, so the letters are drawn one pixel per screen cell: 5 rows high, N 4 cells wide, Y/E/X 3 cells. The label is a little wider (source columns 3–60) and the write-protect holes are narrower.
+- The cell mapping was measured with a calibration logo at size 0.6 in the 91×44 window: label cell i ↔ source column 7 + 2.63·i, row j ↔ source row 13 + 2.6·j (`CX, SX, CY, SY` in `make-logo.py`). Another window size or `size` can move the letters off the cells.
+- Labels cut as holes did not work: fetch fills gaps of 2 source columns.
+- Undo: `undo-task 2026-12-19-fetch-nynex-label`.
+
+## 2026-12-19 — fetch -L <name>: saved fetch logos (2026-12-19-fetch-saved-logos)
+- The NYNEX floppy (logo.txt, config, make-logo.py) is saved in `~/.config/fetch/saved/nynex/`.
+- `~/.config/fetch/fetch-saved.bash` defines a bash function `fetch`: `fetch -L nynex` copies the set into `~/.config/fetch/` and runs fetch; `fetch -L` lists the sets; `fetch --save NAME` saves the active logo and config. fetch itself has no `-L`; other options pass through to `/usr/bin/fetch`.
+- `~/.bashrc` sources it (one line at the end). Only interactive bash has the function.
+- The post-update hook `30-fetch-nynex-version` now also updates the version in `saved/*/config` (~/.config commit).
+- Undo: `undo-task 2026-12-19-fetch-saved-logos`.
+
+## 2026-12-19 — fetch: ASCII NYNEX set (2026-12-19-fetch-nynex-ascii)
+- New set `~/.config/fetch/saved/nynex-ascii/`: same logo and size as `nynex`, with `shading_mode=ascii` and `light=front` (the label is solid `@`; the NYNEX letters, in terminal color 0, show as cut-outs). Measured at 91×44: rows 1–20.
+- It is the active set now. Switch with `fetch -L nynex` (blocks) or `fetch -L nynex-ascii`.
+- Undo: `undo-task 2026-12-19-fetch-nynex-ascii` (removes the set and puts the block version back as active).
+
+## 2026-12-19 — Screensaver shows the NYNEX floppy (2026-12-19-screensaver-nynex)
+- `~/.config/omarchy/branding/screensaver.txt` is now a copy of `branding/about.txt` (the NYNEX.OS floppy that fastfetch shows). It replaced the Hack the Planet logo (5e57e77). ~/.config commit.
+- Preview: `omarchy-launch-screensaver force`. Undo: `undo-task 2026-12-19-screensaver-nynex`, or `omarchy branding screensaver reset` for the Omarchy logo.
+
+## 2026-12-19 — Screensaver keeps the theme's purple (2026-12-19-screensaver-theme-purple)
+- Local screensaver build (`~/Work/omarchy-screensaver`, branch `theme-colors`, commit bf3f5a5), reinstalled to `~/.cargo/bin` with `cargo install --path . --locked`.
+- `src/theme.rs`: a colourful effect colour far from the accent's hue now goes to the palette's vivid colours of its own hue, when there are any. In Hack the Planet, ttfx's purple and blue defaults now become the theme purple `#b44bff` (from the border gradient) instead of orange/red. Orange-only themes are unchanged.
+- `thunderstorm` joins `blackhole` in `IGNORES_THEME`: its rain is a fixed `aaaaff` (blue streaks).
+- Undo: `undo-task 2026-12-19-screensaver-theme-purple` (puts the old binary back; the repo commit stays).
+
+## 2026-12-19 — Screensaver: mostly orange, hints of purple, less white (2026-12-19-screensaver-orange-mix)
+- Local screensaver build, commit on `theme-colors` (see `git log` in `~/Work/omarchy-screensaver`), reinstalled to `~/.cargo/bin`.
+- Only light, clear purples (within 25°, OKLab L ≥ 0.5) keep the theme purple; ttfx's dark `8A008A` and blues go to the accent. Pure white (L ≥ 0.95, grey) goes to the accent's lightest tint (`ffb070` in Hack the Planet, `ffc48a` in Afterburn Cyber Orange).
+- Mix over all effect defaults in Hack the Planet: ~80% orange family, 5% purple, 6% lavender, 4% white (before: 52/19/6/19).
+- Undo: `undo-task 2026-12-19-screensaver-orange-mix` (old binary back).
+
+## 2026-12-19 — Screensaver: about 12% purple, little white on screen (2026-12-19-screensaver-purple-12)
+- Local screensaver build, commit on `theme-colors` in `~/Work/omarchy-screensaver`, reinstalled to `~/.cargo/bin`.
+- Default-grey and hard-coded white characters get the accent's light tint (`vt::raster_with`). Colourful effect colours never become the theme's whites. Purples within 35° (also ttfx's dark `8A008A`, so beams has purple) go to the theme purple, never to an accent-family pink-red.
+- Measured on screen over all effects in Hack the Planet: 75% orange family, 13% purple, 1% white (before: 76/9/8).
+- Undo: `undo-task 2026-12-19-screensaver-purple-12` (previous binary back).
+
+## 2026-12-19 — Screensaver: about 18% purple, 1% white on screen (2026-12-19-screensaver-purple-18)
+- Local screensaver build, commit on `theme-colors` in `~/Work/omarchy-screensaver`, reinstalled to `~/.cargo/bin`.
+- Darker purples and purples within 50° keep the theme purple; blues and darker cyans go to the purple too (`SECOND_HUE_MARGIN`). The light cyan `00D1FF` stays light orange (with it, purple is ~32%).
+- Measured on screen over all effects in Hack the Planet: 70% orange family, 17% purple, 1% white (before: 75/13/1).
+- Undo: `undo-task 2026-12-19-screensaver-purple-18` (previous binary back).
+
+## 2026-12-19 — Screensaver: 5 s hold on the finished logo, effects at 75% speed (2026-12-19-screensaver-hold-speed)
+- Local screensaver build, commit on `theme-colors` in `~/Work/omarchy-screensaver`, reinstalled to `~/.cargo/bin`.
+- `ENGINE_RATE` 90 steps ttfx (was 120, the same as the redraw rate); `HOLD_TICKS` keeps the last picture 5 s before the next effect. Stock 1.3.1 has no hold.
+- Undo: `undo-task 2026-12-19-screensaver-hold-speed` (previous binary back).
+
+## 2026-12-19 — Change History: ignore Python cache; per-file actions (2026-12-19-change-history-notice-actions)
+- `~/.config/.gitignore` skips `__pycache__/` and `*.pyc`. A cache file (`kingof9x.git-history/__pycache__/publish-repo.cpython-314.pyc`, made 2026-12-12 16:58, probably by the GPD audit session in `~/Work/omarchy-plugins-and-mods`) stuck in the notice as "left by Claude". The folder was deleted.
+- `kingof9x.git-history`: each uncommitted file has Save this file (its own commit), Dismiss / Show again, Ask Claude (Claude Code in a terminal with a prompt about the file) and Search the web (file and folder name only).
+- `change-ledger.py dismiss|undismiss <repo> <path>`: dismissed files are in `~/.local/state/kingof9x.git-history/dismissed.json` and come back when they change.
+- Undo: `undo-task 2026-12-19-change-history-notice-actions`.
+
+## 2026-12-19 — Screensaver: effects at 105 steps/s, 3 s hold (2026-12-19-screensaver-hold-3s)
+- Local screensaver build, commit on `theme-colors` in `~/Work/omarchy-screensaver`, reinstalled to `~/.cargo/bin`.
+- `ENGINE_RATE` 105 (was 90; stock 120), `HOLD_SECONDS` 3 (was 5).
+- Undo: `undo-task 2026-12-19-screensaver-hold-3s` (previous binary back).
+
+## 2026-12-19 — animfetch: NYNEX.OS line and floppy logo (2026-12-19-animfetch-nynex)
+- New `~/.config/animfetch/config.toml` (git-ignored in `~/.config`, like `fetch` and `fastfetch`): `[overrides.os]` runs `omarchy-version`, so the row reads `NYNEX.OS (Omarchy <version>)` with no update hook. `animation = "nynex"`, `style = "raw"`, width 46, height 23.
+- `~/.config/animfetch/anim/nynex/00.txt`: the floppy from `~/.config/omarchy/branding/about.txt`, one still frame in the fastfetch orange (`38;2;255;122;26`).
+- After an update: check `animfetch --once`. If `omarchy/branding/about.txt` changes, make the frame again.
+- Undo: `undo-task 2026-12-19-animfetch-nynex` (deletes `~/.config/animfetch`).
+
+## 2026-12-19 — Screensaver: effects at 112 steps/s (2026-12-19-screensaver-speed-112)
+- Local screensaver build, commit on `theme-colors`, reinstalled to `~/.cargo/bin`. `ENGINE_RATE` 112 (was 105; stock 120). Hold stays 3 s.
+- Undo: `undo-task 2026-12-19-screensaver-speed-112` (previous binary back).
+
+## 2026-12-19 — animfetch: the screensaver animation (2026-12-19-animfetch-screensaver-anim)
+- `~/.config/animfetch/anim/nynex-screensaver`: 9201 frames (45 MB), all 35 screensaver effects in the theme colours, each with a 3 s hold, about 5.5 minutes. `config.toml` plays it at 28 fps (112 steps/s, every 4th step). The still floppy (`anim/nynex`) stays as an option.
+- Made by `examples/animfetch_frames.rs` in `~/Work/omarchy-screensaver` (commit on `theme-colors`). The colours are saved in the frames: run it again after a theme change or a new screensaver build (command in `config.toml`).
+- Cost: about 220 MB memory and 11 % of one core for each animfetch, 0.45 s start.
+- Undo: `undo-task 2026-12-19-animfetch-screensaver-anim` (deletes the frames, puts the still-logo config back).
+
+## 2026-12-19 — Ghostty: comment says who changes the cursor-effect line (2026-12-19-ghostty-cursor-comment)
+- `~/.config/ghostty/config`: the comment names the power switch and the theme hook (`theme-set.d/50-afterburn-extras`) as what changes the line; the Claude note is about the comment only.
+- Undo: `undo-task 2026-12-19-ghostty-cursor-comment`.
+
+## 2026-12-19 — animfetch: unpin around full-screen programs (2026-12-19-animfetch-fullscreen-wrapper)
+- `~/.config/animfetch/fullscreen.bash` (sourced from the end of `~/.bashrc`): when the terminal has an in-place `animfetch --pin` (pid file `$XDG_RUNTIME_DIR/animfetch-dev-pts-N.pid`), `top htop btop bpytop nvtop btm glances lazygit nvim vim tmux` run with the pin removed and pin again after. Change the list with `ANIMFETCH_FULLSCREEN`. Skipped in kitty split mode.
+- Scrollback under an in-place pin is still lost (a terminal limit); kitty split mode keeps it.
+- Undo: `undo-task 2026-12-19-animfetch-fullscreen-wrapper` (puts `~/.bashrc` back, deletes the file).
+
+## 2026-12-19 — kitty: animfetch split mode (2026-12-19-kitty-animfetch-split)
+- In kitty, `animfetch --pin` draws the animation in its own split above the shell: the scrollback stays and full-screen programs fit below. It needs nothing new: Omarchy's `/etc/xdg/kitty/kitty.conf` already sets `allow_remote_control socket-only`, `listen_on` and `confirm_os_window_close 0`, and `splits` is an enabled layout.
+- `~/.config/kitty/kitty.conf`: `window_border_width 0` so the two splits look like one window (all kitty splits).
+- If an Omarchy update removes remote control from kitty's defaults, the split mode stops and animfetch pins in place.
+- Undo: `undo-task 2026-12-19-kitty-animfetch-split`.
+
+## 2026-12-19 — amdtop follows the Omarchy theme (2026-12-19-amdtop-theme)
+- Hook `~/.config/omarchy/hooks/theme-set.d/70-amdtop-theme` writes `~/.config/amdtop/themes/omarchy.toml` from the current theme's `btop.theme` on every theme change. `~/.config/amdtop/state.json` selects the theme `omarchy` (was `twilight`).
+- A running amdtop keeps the old colours until it starts again. If an amdtop update changes its theme schema (now `schema = 1`), amdtop rejects the file: check the hook.
+- Undo: `undo-task 2026-12-19-amdtop-theme`.
+
+## 2026-12-19 — kitty: Ghostty settings ported (2026-12-19-kitty-port-ghostty)
+- `~/.config/kitty/kitty.conf`: Ctrl+Enter as CSI-u, Super+Ctrl+Shift+Alt+arrows resize splits (5 cells), `wheel_scroll_multiplier 1` and `touch_scroll_multiplier 50` (Ghostty `precision:50,discrete:1`), kitty's own title bar (`hide_window_decorations no`, theme background), `include ~/.local/state/kitty-cursor-trail.conf`.
+- Already the same in Omarchy's kitty defaults: font, padding, block cursor, copy/paste keys, Shift+Enter, Alt+Shift+Enter. `afterburn-fail.bash` and gpd-pinch-zoom work in kitty as they are.
+- Not portable: Ghostty cursor shaders (kitty has none; its built-in `cursor_trail` stands in), the GTK CSS title bar, `async-backend`, `resize-overlay`.
+- `~/.config/kitty/cursor-trail-power` (from `hypr/autostart.lua`): trail on with mains power, off on battery; checks `/sys/class/power_supply` every 5 s, writes the state file, sends SIGUSR1 to kitty.
+- Undo: `undo-task 2026-12-19-kitty-port-ghostty`.
+
+## 2026-12-19 — animfetch: frames follow the theme (2026-12-19-animfetch-theme-sync)
+- `~/.config/omarchy/hooks/theme-set.d/80-animfetch-frames`: after a theme change, builds and runs `animfetch_frames` (`~/Work/omarchy-screensaver`) in the background, then swaps the new `anim/nynex-screensaver` in. Log: `~/.local/state/animfetch-frames.log`. New pins get the new colours; running pins keep the old ones.
+- Undo: `undo-task 2026-12-19-animfetch-theme-sync`.
+
+## 2026-12-19 — animfetch wrapper: really remove the pin (2026-12-19-animfetch-wrapper-fix)
+- `~/.config/animfetch/fullscreen.bash` ran `animfetch --unpin >/dev/null`: with stdout not a terminal, animfetch prints a fetch and keeps the pin, so the wrapper did nothing. Now only stderr is hidden. Tested in a real Ghostty window: pinned before, no pin during the program, pinned again after.
+- Undo: `undo-task 2026-12-19-animfetch-wrapper-fix` (puts the old file back).
+
+## 2026-12-19 — kitty: window title in a top tab bar (2026-12-19-kitty-title-tab-bar)
+- `hide_window_decorations no` (from 2026-12-19-kitty-port-ghostty) showed no title bar: on Hyprland kitty draws none. Replaced with the tab bar as title bar: `tab_bar_edge top`, `tab_bar_min_tabs 1`, `active_tab_font_style bold`, `tab_bar_margin_height 4 4`. Checked with a screenshot.
+- Undo: `undo-task 2026-12-19-kitty-title-tab-bar`.
+
+## 2026-12-19 — amdtop theme uses the theme's main colours (2026-12-19-amdtop-theme-colours)
+- `70-amdtop-theme` now takes `accent` and the `hyprland_active_border` colours from `colors.toml` (gradients: border 2 → accent → border 3; temperature ends in `red`). `btop.theme` is only the fallback, because its green put colours on screen that the theme's look does not have.
+- An open amdtop writes its own theme to `~/.config/amdtop/state.json` when it closes. If amdtop shows `twilight` again, close every amdtop and set `"theme": "omarchy"`.
+- Undo: `undo-task 2026-12-19-amdtop-theme-colours`.
+
+## 2026-12-19 — open amdtop follows theme changes (2026-12-19-amdtop-live-theme)
+- `~/.bashrc`: function `amdtop()` runs amdtop with the marker `AMDTOP_THEME_RESTART=1` and starts it again when the theme hook stopped it (exit 143 plus the flag `$XDG_RUNTIME_DIR/amdtop-theme-restart`). It also resets the terminal after amdtop is stopped by a signal.
+- `70-amdtop-theme` stops (SIGTERM) only amdtop processes with that marker, after it writes the new theme. amdtop has no live reload (tested 0.2.6); if a later version gets one, remove the function and the restart part.
+- Undo: `undo-task 2026-12-19-amdtop-live-theme`.
+
+## 2026-12-19 — Change History logs Claude Code switches; Stop hook uses its rules (2026-12-19-change-history-switches-submodules)
+- `change-ledger.py` commits a top-level switch that Claude Code writes in `~/.claude/settings.json` as "Claude Code setting: ..." (undo it from the Claude tab). If a busy Claude session wrote it, Claude commits it with its task.
+- It also lists a plugin submodule whose edits its `plugin-mods` patch does not hold, as `omarchy/plugins/<id>`. Save writes the patch and commits that file.
+- `~/.claude/hooks/uncommitted-changes.sh` now asks `change-ledger.py pending`, so the Stop hook and the widget use the same rules. The old git check is the fallback.
+- Undo: `undo-task 2026-12-19-change-history-switches-submodules`.

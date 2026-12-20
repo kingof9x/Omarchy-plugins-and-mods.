@@ -10,7 +10,10 @@ script works it out from timing, with Claude Code hooks:
                             StopFailure, SessionEnd). Reads the hook JSON on stdin.
   change-ledger.py status   For the bar widget: JSON with every uncommitted file sorted
                             into claude / system / mine / left, plus the unread badge count.
+  change-ledger.py pending  For the Stop hook: repos with files Claude must commit (same rules).
   change-ledger.py seen     The widget was opened: the badge starts from zero again.
+  change-ledger.py dismiss|undismiss <repo key> <path>
+                            Hide one uncommitted file from the notice, or show it again.
 
 How files are sorted:
 - When a prompt starts, the session is marked busy and a snapshot is taken: the
@@ -26,6 +29,14 @@ How files are sorted:
 - When Claude stops and leaves changed files uncommitted, they are "left".
 - Everything else is "mine": your own edits. Since 2026-12-12 they no longer turn the
   icon red (only errors do); the widget shows a small dot for them.
+- 2026-12-19, asked by kingof9x: a file kingof9x dismissed in the widget is "dismissed" until
+  it changes again (size or change time). It blocks nothing and adds to no count.
+- 2026-12-19, asked by kingof9x: such a settings switch is no longer left uncommitted. The
+  ledger commits it alone ("Claude Code setting: ..."), so it is logged and can be undone,
+  unless a busy Claude session wrote it (then Claude commits it with its task).
+- 2026-12-19, asked by kingof9x: edits inside a third-party plugin (a git submodule) are
+  logged as a patch file by plugin-mods. A plugin whose patch is missing or old shows as
+  omarchy/plugins/<id>; "Save" writes its patch and commits that.
 - A busy mark whose Claude process is gone does not count (a crash can't hide your edits).
 
 Limits: an edit you make while Claude works counts as Claude's.
@@ -50,6 +61,7 @@ REPOS = [
 ]
 STATE = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") / "claude-change-ledger"
 SEEN = HOME / ".local/state/kingof9x.git-history/seen"
+DISMISSED = HOME / ".local/state/kingof9x.git-history/dismissed.json"
 TASKS = HOME / ".agents/tasks"
 SID_RE = re.compile(r"^[A-Za-z0-9_-]{1,100}$")
 
@@ -77,6 +89,41 @@ def dirty_files(repo):
             out[path] = f"{st.st_size}:{st.st_mtime_ns}"
         except OSError:
             out[path] = "gone"
+    if repo == HOME / ".config":
+        out.update(unsaved_patches())
+    return out
+
+
+# 2026-12-19, Claude Code session, asked by kingof9x: git status above skips edits inside
+# third-party plugins (git submodules), because ~/.config can store only their commit id.
+# Their edits are logged as patch files in omarchy/plugin-patches/ (plugin-mods). A plugin
+# whose patch does not match its files has an edit that nothing logged: show it as dirty.
+PLUGIN_MODS = HOME / ".config/omarchy/plugin-patches/plugin-mods"
+
+
+def unsaved_patches():
+    """{omarchy/plugins/<id>: fingerprint} for each patch plugin with edits its patch does not hold."""
+    try:
+        r = subprocess.run([sys.executable, "-I", str(PLUGIN_MODS), "status", "--json"],
+                           capture_output=True, text=True, timeout=20)
+        mods = json.loads(r.stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return {}
+    out = {}
+    for m in mods if isinstance(mods, list) else []:
+        pid = str(m.get("id", ""))
+        if m.get("kind") != "patch" or not m.get("modified") or m.get("current") \
+                or not re.match(r"^[A-Za-z0-9._-]{1,100}$", pid):
+            continue
+        base = HOME / ".config/omarchy/plugins" / pid
+        fp = []
+        for f in m.get("files") or []:
+            try:
+                st = os.lstat(base / str(f))
+                fp.append(f"{st.st_size}:{st.st_mtime_ns}")
+            except OSError:
+                fp.append("gone")
+        out[f"omarchy/plugins/{pid}"] = "patch:" + ",".join(sorted(fp))
     return out
 
 
@@ -114,6 +161,43 @@ def is_system(key, repo, path):
 
 def snapshot():
     return {key: dirty_files(repo) for key, repo in REPOS}
+
+
+# 2026-12-19, Claude Code session, asked by kingof9x: a switch Claude Code writes in
+# ~/.claude/settings.json (theme, push notifications) was left uncommitted as "system", so
+# nothing logged it and the Stop hook blocked on it. Now it gets its own commit, so it shows
+# in the history and can be undone. Not while a busy Claude session changed the file: then
+# it is Claude's work, and Claude commits it with its task.
+def claude_owned(key, path):
+    """True if a busy Claude session changed this file since its prompt started."""
+    for f in STATE.glob("*.json") if STATE.is_dir() else []:
+        rec = load(f) or {}
+        if rec.get("busy") and alive(int(rec.get("pid") or 0)):
+            before = rec.get("snapshot", {}).get(key, {}).get(path)
+            if before != dirty_files(dict(REPOS)[key]).get(path):
+                return True
+    return False
+
+
+def log_switches():
+    repo = dict(REPOS)["claude"]
+    if not app_settings_only(repo) or claude_owned("claude", "settings.json"):
+        return
+    d = subprocess.run(["git", "-C", str(repo), "diff", "-U0", "--", "settings.json"],
+                       capture_output=True, text=True).stdout
+    old, new = {}, {}
+    for m in re.finditer(r'^([-+])  "([A-Za-z0-9_]+)": (.*?),?$', d, re.M):
+        (new if m.group(1) == "+" else old)[m.group(2)] = m.group(3)
+    # Only the keys whose value changed (a line can change just by a new trailing comma).
+    names = sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k))
+    if not names:
+        return
+    subject = "Claude Code setting: " + ", ".join(
+        f"{k} = {new[k]}" if k in new else f"{k} removed" for k in names)[:150]
+    body = ("Claude Code wrote this switch itself (for example from /config). "
+            "Logged by Change History so it can be undone. Not part of any Claude task.")
+    subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", subject, "-m", body,
+                    "--", "settings.json"], capture_output=True)
 
 
 # ---------------------------------------------------------------- sessions
@@ -222,6 +306,7 @@ def unseen_tasks():
 
 
 def status():
+    log_switches()
     now = snapshot()
     busy, left = [], {}
     claude = {}
@@ -242,11 +327,17 @@ def status():
                     and time.time() - rec.get("stopped", time.time()) > 86400:
                 f.unlink(missing_ok=True)       # tidy: a stopped session with nothing left, a day old
 
+    gone = load(DISMISSED) or {}
+    kept = {}
     repos = {}
     for key, repo in REPOS:
-        groups = {"claude": [], "system": [], "left": [], "mine": []}
+        groups = {"claude": [], "system": [], "left": [], "mine": [], "dismissed": []}
         for p in sorted(now.get(key, {})):
-            if p in claude.get(key, ()):
+            fp = now[key][p]
+            if gone.get(key, {}).get(p) == fp:
+                kept.setdefault(key, {})[p] = fp
+                groups["dismissed"].append(p)
+            elif p in claude.get(key, ()):
                 groups["claude"].append(p)
             elif is_system(key, repo, p):
                 groups["system"].append(p)
@@ -255,12 +346,55 @@ def status():
             else:
                 groups["mine"].append(p)
         repos[key] = groups
+    if kept != gone:                    # tidy: a dismissed file that changed or was saved shows again
+        write_dismissed(kept)
     print(json.dumps({"busy": busy, "repos": repos, "unseen": unseen_tasks()}))
+
+
+def pending():
+    """For the Stop hook: one line per repo with uncommitted files Claude must deal with,
+    `<dir>\t<count>`. Same rules as the widget: system files and dismissed files do not
+    count, except a settings switch that a busy Claude session wrote (its own work)."""
+    log_switches()
+    gone = load(DISMISSED) or {}
+    for key, repo in REPOS:
+        n = 0
+        for p, fp in dirty_files(repo).items():
+            if gone.get(key, {}).get(p) == fp:
+                continue
+            if is_system(key, repo, p) and not (key == "claude" and claude_owned(key, p)):
+                continue
+            n += 1
+        if n:
+            print(f"{repo}\t{n}")
 
 
 def seen():
     SEEN.parent.mkdir(parents=True, exist_ok=True)
     SEEN.write_text(f"{time.time():.0f}\n")
+
+
+def write_dismissed(data):
+    DISMISSED.parent.mkdir(parents=True, exist_ok=True)
+    tmp = DISMISSED.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data))
+    tmp.replace(DISMISSED)
+
+
+def dismiss(key, path, on):
+    """2026-12-19, asked by kingof9x: hide one file from the notice until it changes again."""
+    repos = dict(REPOS)
+    if key not in repos:
+        sys.exit("unknown repo")
+    data = load(DISMISSED) or {}
+    if on:
+        fp = dirty_files(repos[key]).get(path)
+        if fp is None:
+            sys.exit("that file has no uncommitted change")
+        data.setdefault(key, {})[path] = fp
+    else:
+        data.get(key, {}).pop(path, None)
+    write_dismissed(data)
 
 
 if __name__ == "__main__":
@@ -272,7 +406,11 @@ if __name__ == "__main__":
             print(f"change-ledger: {e}", file=sys.stderr)
     elif cmd == "status":
         status()
+    elif cmd == "pending":
+        pending()
     elif cmd == "seen":
         seen()
+    elif cmd in ("dismiss", "undismiss") and len(sys.argv) == 4:
+        dismiss(sys.argv[2], sys.argv[3], cmd == "dismiss")
     else:
-        sys.exit("usage: change-ledger.py hook|status|seen")
+        sys.exit("usage: change-ledger.py hook|status|pending|seen|dismiss|undismiss")

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Push 3 Live: terminal interface concepts</title>
+<style>
+  :root { --bg:#14110f; --panel:#1d1916; --line:#3a322c; --fg:#e8e2dc; --dim:#8d847c;
+          --acc:#ff8a3d; --ok:#7fd07a; --warn:#f0c04a; --bad:#ff6b6b; }
+  body { margin:0; padding:24px 16px 48px; background:var(--bg); color:var(--fg);
+         font-family: ui-sans-serif, system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 500; margin: 0 0 4px; }
+  p.sub { color: var(--dim); margin: 0 0 24px; font-size: 14px; }
+  h2 { font-size: 15px; font-weight: 500; color: var(--dim); margin: 28px 0 8px; }
+  pre { font-family: "JetBrains Mono", "OpenDyslexicM Nerd Font Mono", ui-monospace, monospace;
+        font-size: 12.5px; line-height: 1.45; background: var(--panel);
+        border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
+        overflow-x: auto; margin: 0; }
+  .a { color: var(--acc); } .g { color: var(--ok); } .w { color: var(--warn); }
+  .r { color: var(--bad); } .m { color: var(--dim); }
+</style>
+</head>
+<body>
+<main>
+<h1>Ableton Live on the Push 3: terminal interface concepts</h1>
+<p class="sub">Mock-ups only. All three use the data that Live shares with the Push (push_live_model: Song, Track, ClipSlot, Device, Bank).</p>
+
+<h2>A — Session grid (like the Push pads)</h2>
+<pre><span class="a">live-tui</span>  Twilight of Eclipse   <span class="g">▶ PLAY</span>  122.00 BPM  4/4   bar 17.2.1   <span class="m">CPU 23%  xrun 0</span>
+┌────────────┬────────────┬────────────┬────────────┬────────────┬────────────┐
+│ 1 Drums    │ 2 Bass     │ 3 Keys     │ 4 Pad      │ 5 Lead     │ 6 FX       │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│<span class="g">▶ Beat A  </span>  │<span class="g">▶ Sub Line</span>  │ ■ Chords 1 │ ■ Swell    │ ·          │ ·          │
+│ ■ Beat B   │ ■ Octaves  │<span class="w">◆ Chords 2</span>  │ ■ Drone    │ ■ Hook     │ ■ Riser    │
+│ ■ Fill     │ ·          │ ■ Arp      │ ·          │<span class="a">[■ Hook 2 ]</span> │ ·          │
+│ ·          │ ·          │ ·          │ ·          │ ·          │ ■ Impact   │
+├────────────┼────────────┼────────────┼────────────┼────────────┼────────────┤
+│ ▮▮▮▮▮▮▯▯ -6│ ▮▮▮▮▮▯▯▯ -9│ ▮▮▮▯▯▯▯▯-14│ ▮▮▯▯▯▯▯▯-18│ ▯▯▯▯▯▯▯▯ -∞│ ▯▯▯▯▯▯▯▯ -∞│
+│  M  S  ●   │  M  S  ●   │  M  S  ●   │  M  S  ●   │  M  <span class="w">S</span>  <span class="r">●</span>   │  M  S  ●   │
+└────────────┴────────────┴────────────┴────────────┴────────────┴────────────┘
+<span class="m">▶ playing  ◆ queued  ■ stopped  · empty   [ ] cursor</span>
+<span class="m">hjkl move · enter launch · space stop · s scene · r arm · tab devices · : command</span></pre>
+
+<h2>B — Device and mixer (8 encoders, like the Push display)</h2>
+<pre><span class="a">3 Keys</span> › Instrument Rack › <span class="a">Wavetable</span>              bank <span class="a">1</span>/4  Oscillators
+┌─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┬─────────┐
+│ Osc1 Pos│ Osc1 Gn │ Osc2 Pos│ Osc2 Gn │ Filt Frq│ Filt Res│ Env Atk │ Env Rel │
+│ ████▌   │ ██████  │ ██      │ ███▌    │ <span class="a">█████▌</span>  │ ██      │ ▌       │ ████    │
+│  0.56   │ -3.0 dB │  0.24   │ -8.5 dB │ <span class="a">2.41 kHz</span>│  0.21   │  4 ms   │ 480 ms  │
+└─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┴─────────┘
+  <span class="m">keys 1–8 select encoder · ← → bank · ↑ ↓ value · shift fine</span>
+
+ TRACK      VOL                 PAN    SENDS A/B   OUT
+ 1 Drums    ██████████▌   -2.1  ·C·    ▮▮▯  ▯▯▯    Master
+ 2 Bass     █████████     -4.0  ·C·    ▯▯▯  ▯▯▯    Master
+<span class="a">›3 Keys     ███████▌      -6.5  L12    ▮▮▮  ▮▯▯    Master</span>
+ 4 Pad      ██████        -9.0  R20    ▮▮▮  ▮▮▮    Master
+ M Master   ███████████   -0.8         <span class="g">limiter ok</span>   hw:0 out 1/2</pre>
+
+<h2>C — Command shell (scriptable, with a live event stream)</h2>
+<pre><span class="m">push3:~$</span> <span class="a">live</span>
+Live 11.3.4 · connected 127.0.0.1 (push api) · 44.1 kHz / 128 smp · 8.7 ms
+<span class="a">live›</span> tempo 122
+<span class="g">  ok</span>  tempo 120.00 → 122.00
+<span class="a">live›</span> launch 3 2
+<span class="w">  queued</span>  Keys / Chords 2  (next bar)
+<span class="a">live›</span> watch
+<span class="m">  17.1.1</span>  clip   Keys/Chords 2      <span class="g">playing</span>
+<span class="m">  17.1.1</span>  clip   Keys/Chords 1      stopped
+<span class="m">  17.2.3</span>  param  Wavetable/Filt Frq  1.98 kHz → 2.41 kHz
+<span class="m">  17.3.1</span>  midi   Push pad 36        note on  vel 104
+<span class="m">  ^C</span>
+<span class="a">live›</span> ls tracks
+  1 Drums  midi   4 clips   Drum Rack
+  2 Bass   midi   2 clips   Operator
+  3 Keys   midi   3 clips   Wavetable
+<span class="a">live›</span> save <span class="m">~/Sets/twilight-v2.als</span>
+<span class="r">  error</span>  saving is off in demo mode
+<span class="a">live›</span> <span class="m">▍</span></pre>
+</main>
+</body>
+</html>

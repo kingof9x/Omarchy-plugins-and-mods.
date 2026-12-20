@@ -51,12 +51,17 @@ mouse-scroll-multiplier = precision:50,discrete:1
 async-backend = epoll
 
 # The next two lines change automatically. This is expected. Do not ask the user about it.
-# The theme power function runs `cursor-fx toggle` when the power source changes:
-#   - On battery, it turns the cursor effect off. The line below becomes "# cursor-fx-last = <effect>".
-#   - On mains power, it turns the effect back on. The line becomes "config-file = cursor-effects/<effect>.conf".
-# (Comment added 2026-12-10 by a Claude Code session, requested by kingof9x.)
+# Two things change them (Claude does not):
+#   - The theme power function runs `cursor-fx toggle` when the power source changes:
+#     - On battery, it turns the cursor effect off. The line below becomes "# cursor-fx-last = <effect>".
+#     - On mains power, it turns the effect back on. The line becomes "config-file = cursor-effects/<effect>.conf".
+#   - The theme hook (~/.config/omarchy/hooks/theme-set.d/50-afterburn-extras) sets the effect
+#     that matches the new theme, for example hack-the-planet for Afterburn Hack The Planet.
+# Change History shows these changes as "system".
+# (This comment only: written 2026-12-10 by a Claude Code session, requested by kingof9x.
+#  2026-12-19, asked by kingof9x: added the theme hook, because "added by Claude" read as if Claude changed the line.)
 # Cursor effect preset from cursor-effects/ (switch with `cursor-fx <name>`, list with `cursor-fx`).
-# cursor-fx-last = hack-the-planet (`cursor-fx toggle` turns it back on)
+config-file = cursor-effects/hack-the-planet.conf
 
 # kingof9x: title bar with the window title (Claude Code's session name) large and bold, and a
 # thicker floating progress bar, both in the theme's colours. The CSS is rendered on every theme

@@ -1,0 +1,263 @@
+From 8091092b394f969c575f51f3e0facfbe9f16e1b9 Mon Sep 17 00:00:00 2001
+From: kingof9x <5854946+kingof9x@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 17:35:16 -0800
+Subject: [PATCH 05/10] Theme colours: about 12% purple and little white, as
+ drawn on screen
+
+kingof9x saw no purple in beams and much more white than measured. The
+earlier count used only effect defaults; on screen, uncoloured (default
+grey) and hard-coded white characters, and pale effect colours mapped to
+the theme's whites, made about 8% white.
+
+- vt::raster_with: with theme colours on, default-grey and pure-white
+  characters get the accent's light tint.
+- Colourful effect colours no longer become the theme's whites; white
+  and light greys (OKLab L >= 0.85) go to the light tint.
+- Purples within 35 degrees keep the theme purple, also ttfx's dark
+  8A008A (beams), but never an accent-family colour such as the
+  pink-red ff6b82.
+
+On screen over all effects in Hack the Planet: 75% orange family, 13%
+purple, 1% white, 4% dark, 8% blends.
+
+Task: 2026-12-19-screensaver-purple-12
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/engine.rs | 10 +++++++-
+ src/theme.rs  | 63 +++++++++++++++++++++++++++++++++++++--------------
+ src/vt.rs     | 32 +++++++++++++++++++++++---
+ 3 files changed, 84 insertions(+), 21 deletions(-)
+
+diff --git a/src/engine.rs b/src/engine.rs
+index c8e694c..83f6755 100644
+--- a/src/engine.rs
++++ b/src/engine.rs
+@@ -31,6 +31,8 @@ pub struct Animation {
+     pending_frame: Option<String>,
+     cols: i32,
+     rows: i32,
++    /// With theme colours on: the light accent tint for default-grey and white characters.
++    white_to: Option<[u8; 3]>,
+ }
+ 
+ impl Animation {
+@@ -38,6 +40,11 @@ impl Animation {
+         let cols = cols.max(1);
+         let rows = rows.max(1);
+         let running = build_effect(&input, &options, cols, rows)?;
++        let white_to = if options.theme_colors.unwrap_or(true) {
++            theme::load_palette().and_then(|palette| theme::light_tint(&palette))
++        } else {
++            None
++        };
+         Ok(Self {
+             input,
+             options,
+@@ -46,6 +53,7 @@ impl Animation {
+             pending_frame: None,
+             cols,
+             rows,
++            white_to,
+         })
+     }
+ 
+@@ -81,7 +89,7 @@ impl Animation {
+         let Some(frame) = self.pending_frame.take() else {
+             return Ok(false);
+         };
+-        vt::raster(frame.as_bytes(), &mut self.cells, self.cols, self.rows)
++        vt::raster_with(frame.as_bytes(), &mut self.cells, self.cols, self.rows, self.white_to)
+             .map_err(anyhow::Error::msg)
+     }
+ 
+diff --git a/src/theme.rs b/src/theme.rs
+index 42da77f..05ec756 100644
+--- a/src/theme.rs
++++ b/src/theme.rs
+@@ -210,15 +210,15 @@ const VIVID_CHROMA: f32 = 0.12;
+ /// A colourful effect colour keeps its hue when the palette has a vivid colour within this many
+ /// degrees of it (OKLCh). Narrow, so only clear purples (not blues) become a purple theme's
+ /// purple: kingof9x wants mostly orange with hints of purple (2026-12-19).
+-const OWN_HUE_RANGE: f32 = 25.0;
++const OWN_HUE_RANGE: f32 = 35.0;
+ /// From this OKLab lightness a grey effect colour counts as white. ttfx ends many gradients in
+ /// pure white; with an accent, white becomes the accent's lightest vivid colour instead (an orange
+ /// theme's light orange), so effects are not mostly white (kingof9x, 2026-12-19).
+-const WHITE_FROM: f32 = 0.95;
++const WHITE_FROM: f32 = 0.85;
+ /// Only effect colours at least this light (OKLab) keep a second hue such as purple. ttfx starts
+ /// many gradients with a dark purple (8A008A); that one stays with the accent, so a purple
+ /// appears as a hint, not in every effect (kingof9x, 2026-12-19).
+-const OWN_HUE_MIN_LIGHTNESS: f32 = 0.5;
++const OWN_HUE_MIN_LIGHTNESS: f32 = 0.4;
+ 
+ /// The palette colour closest to `rgb`: lightness and chroma as in OKLab, hue weighted down, and
+ /// colourful targets pulled toward the accent's hue.
+@@ -229,10 +229,12 @@ const OWN_HUE_MIN_LIGHTNESS: f32 = 0.5;
+ /// colourful effect colour far from the accent's hue goes to the palette's vivid colours of its
+ /// own hue when there are any (purple to the theme's purple). Without such a colour, as in an
+ /// orange-only theme, the accent pull works as before.
+-/// Later the same day kingof9x wanted mostly orange with hints of purple and less white: only
+-/// light, clear purples keep the purple (OWN_HUE_RANGE, OWN_HUE_MIN_LIGHTNESS), and white goes
+-/// to the accent's light tint (light_accent). Measured over all effect defaults in Hack the
+-/// Planet: about 80% orange family, 5% purple, 6% lavender, 4% white.
++/// Later the same day kingof9x wanted mostly orange with about 12% purple and less white, as
++/// seen on screen: purples within OWN_HUE_RANGE (not the accent's own pink-reds) keep the
++/// purple, white and light greys go to the accent's light tint (light_accent), and colourful
++/// effect colours do not become the theme's whites. With `vt::raster_with` for uncoloured and
++/// hard-coded white characters, measured on screen over all effects in Hack the Planet: about
++/// 75% orange family, 13% purple, 1% white, 4% dark, 8% blends.
+ pub fn nearest(rgb: Rgb, palette: &Palette) -> Rgb {
+     let [tl, tc, th] = oklch(rgb);
+     if let Some(light) = light_accent(tl, tc, palette) {
+@@ -252,7 +254,10 @@ pub fn nearest(rgb: Rgb, palette: &Palette) -> Rgb {
+             .copied()
+             .filter(|candidate| {
+                 let [_, c, h] = oklch(*candidate);
+-                c >= VIVID_CHROMA && hue_distance(th.to_degrees(), h.to_degrees()) <= OWN_HUE_RANGE
++                c >= VIVID_CHROMA
++                    && hue_distance(th.to_degrees(), h.to_degrees()) <= OWN_HUE_RANGE
++                    // Not a colour of the accent's own family (a pink-red next to an orange).
++                    && hue_distance(h.to_degrees(), ah.to_degrees()) > ACCENT_HUE_RANGE
+             })
+             .collect()
+         }
+@@ -268,7 +273,24 @@ pub fn nearest(rgb: Rgb, palette: &Palette) -> Rgb {
+             .map_or(0.0, |ah| (2.0 * c * ((h - ah) / 2.0).sin()).powi(2));
+         (tl - l).powi(2) + (tc - c).powi(2) + HUE_WEIGHT * dh.powi(2) + ACCENT_PULL * pull
+     };
+-    let candidates = if own_hue.is_empty() { &palette.colours } else { &own_hue };
++    // A colourful effect colour does not become one of the theme's whites (pale greys, creams,
++    // the lavender foreground): pale effect colours had made the screensaver mostly white.
++    let not_white: Vec<Rgb> = palette
++        .colours
++        .iter()
++        .copied()
++        .filter(|candidate| {
++            let [l, c, _] = oklch(*candidate);
++            tc < NEUTRAL_CHROMA || palette.accent.is_none() || !(l > 0.78 && c < 0.06)
++        })
++        .collect();
++    let candidates = if !own_hue.is_empty() {
++        &own_hue
++    } else if not_white.is_empty() {
++        &palette.colours
++    } else {
++        &not_white
++    };
+     candidates
+         .iter()
+         .copied()
+@@ -276,6 +298,12 @@ pub fn nearest(rgb: Rgb, palette: &Palette) -> Rgb {
+         .unwrap_or(rgb)
+ }
+ 
++/// The accent's light tint that white becomes (see `light_accent`), for colours drawn outside the
++/// effect options: the default grey and hard-coded white (`vt::raster_with`).
++pub fn light_tint(palette: &Palette) -> Option<Rgb> {
++    light_accent(1.0, 0.0, palette)
++}
++
+ /// For a white effect colour: the palette's vivid colour of the accent's hue nearest to white,
+ /// or None (not white, no accent, or no such colour).
+ fn light_accent(tl: f32, tc: f32, palette: &Palette) -> Option<Rgb> {
+@@ -424,9 +452,9 @@ hyprland_active_border = "rgba(f59145ee) rgba(ff5a1fee) rgba(ffc48aee) 45deg"
+                 "{default:?} -> {}", to_hex(got)
+             );
+         }
+-        // Near-black stays dark, a mid grey stays neutral, white becomes the light orange.
++        // Near-black stays dark, a light grey and white become the light orange.
+         assert_eq!(nearest([0x10, 0x00, 0x10], &palette), [0x0c, 0x0d, 0x0b]);
+-        assert_eq!(nearest([0xe0, 0xe0, 0xe0], &palette), [0xe8, 0xe4, 0xdc]);
++        assert_eq!(nearest([0xe0, 0xe0, 0xe0], &palette), [0xff, 0xc4, 0x8a]);
+         assert_eq!(nearest([0xff, 0xff, 0xff], &palette), [0xff, 0xc4, 0x8a]);
+     }
+ 
+@@ -442,14 +470,15 @@ hyprland_active_border = "rgba(ff7a1aee) rgba(b44bffee) rgba(ffb070ee) 45deg"
+     #[test]
+     fn a_second_vivid_hue_in_the_look_keeps_its_effect_colours() {
+         let palette = theme_palette(PURPLE_LOOK);
+-        // Light, clear purples go to the theme's purple.
+-        for default in [[0x8b, 0x5c, 0xf6], [0xd3, 0x3a, 0xff]] {
++        // ttfx's purples go to the theme's purple (beams starts with 8A008A).
++        for default in [[0x8a, 0x00, 0x8a], [0x8b, 0x5c, 0xf6], [0xd3, 0x3a, 0xff]] {
+             assert_eq!(nearest(default, &palette), [0xb4, 0x4b, 0xff], "{}", to_hex(default));
+         }
+-        // ttfx's dark purple that starts most gradients, and blue, stay with the accent: purple is
+-        // a hint, not in every effect.
+-        for default in [[0x8a, 0x00, 0x8a], [0x00, 0x00, 0xff]] {
+-            assert_ne!(nearest(default, &palette), [0xb4, 0x4b, 0xff], "{}", to_hex(default));
++        // Blue stays with the accent, and pale colours do not become the theme's whites.
++        assert_ne!(nearest([0x00, 0x00, 0xff], &palette), [0xb4, 0x4b, 0xff]);
++        for default in [[0x9a, 0xc8, 0xf5], [0xe7, 0xb2, 0xb2], [0xc1, 0xf0, 0xe3]] {
++            let got = nearest(default, &palette);
++            assert!(![[0xf3, 0xe6, 0xdc], [0xcb, 0xb8, 0xd8]].contains(&got), "{} -> {}", to_hex(default), to_hex(got));
+         }
+         // White becomes the light orange.
+         assert_eq!(nearest([0xff, 0xff, 0xff], &palette), [0xff, 0xb0, 0x70]);
+diff --git a/src/vt.rs b/src/vt.rs
+index 1cbcff1..d30a373 100644
+--- a/src/vt.rs
++++ b/src/vt.rs
+@@ -21,16 +21,30 @@ impl Default for Cell {
+ }
+ 
+ pub fn raster(vt: &[u8], out: &mut [Cell], cols: i32, rows: i32) -> Result<bool, &'static str> {
++    raster_with(vt, out, cols, rows, None)
++}
++
++/// As `raster`, and with `white_to` set, a character drawn in the default grey or in pure white
++/// gets that colour instead. 2026-12-19, asked by kingof9x: with theme colours on, effects that
++/// leave characters uncoloured, or hard-code white (typing heads, sparks), made the screensaver
++/// mostly white; this turns them into the theme's light accent tint.
++pub fn raster_with(
++    vt: &[u8],
++    out: &mut [Cell],
++    cols: i32,
++    rows: i32,
++    white_to: Option<[u8; 3]>,
++) -> Result<bool, &'static str> {
+     let cols = cols.max(1);
+     let rows = rows.max(1);
+     let need = (cols as usize).saturating_mul(rows as usize);
+     if out.len() < need {
+         return Err("cell buffer too small");
+     }
+-    Ok(parse_width1(vt, &mut out[..need], cols, rows))
++    Ok(parse_width1(vt, &mut out[..need], cols, rows, white_to))
+ }
+ 
+-fn parse_width1(data: &[u8], out: &mut [Cell], cols: i32, rows: i32) -> bool {
++fn parse_width1(data: &[u8], out: &mut [Cell], cols: i32, rows: i32, white_to: Option<[u8; 3]>) -> bool {
+     let (mut x, mut y) = (0i32, 0i32);
+     let (mut fg, mut bg) = ([220u8; 3], [0u8; 3]);
+     let mut changed = false;
+@@ -142,6 +156,10 @@ fn parse_width1(data: &[u8], out: &mut [Cell], cols: i32, rows: i32) -> bool {
+         };
+         if y >= 0 && y < rows && x >= 0 && x < cols {
+             let index = y as usize * cols as usize + x as usize;
++            let fg = match white_to {
++                Some(tint) if fg == [220; 3] || fg == [255; 3] => tint,
++                _ => fg,
++            };
+             let cell = Cell { ch, fg, bg };
+             changed |= out[index] != cell;
+             out[index] = cell;
+@@ -187,7 +205,15 @@ fn utf8_at(data: &[u8], index: usize) -> (u32, usize) {
+ 
+ #[cfg(test)]
+ mod tests {
+-    use super::{Cell, raster};
++    use super::{Cell, raster, raster_with};
++
++    #[test]
++    fn white_to_recolours_default_grey_and_white_only() {
++        let tint = [0xff, 0xb0, 0x70];
++        let mut cells = vec![Cell::default(); 3];
++        raster_with(b"A\x1b[38;2;255;255;255mB\x1b[38;2;1;2;3mC", &mut cells, 3, 1, Some(tint)).unwrap();
++        assert_eq!([cells[0].fg, cells[1].fg, cells[2].fg], [tint, tint, [1, 2, 3]]);
++    }
+ 
+     #[test]
+     fn reports_only_visible_grid_changes() {

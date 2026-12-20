@@ -1,0 +1,34 @@
+2026-12-19T19:57:27.306699: info: #######################################
+2026-12-19T19:57:27.306814: info: Started: Live 11.3.4
+2026-12-19T19:57:27.306821: info: #######################################
+2026-12-19T19:57:27.306826: info: Init: Setup environment
+2026-12-19T19:57:27.952405: info: Init: Version: 'Live 11.3.4' 1114884
+2026-12-19T19:57:27.952448: info: Init: BuildRevisions: e428c95b4d1cd90c834b8d13fe9b7aa6633228a7
+2026-12-19T19:57:27.952453: info: Init: Commit ID: 'e428c95b4d1cd90c834b8d13fe9b7aa6633228a7'
+2026-12-19T19:57:27.960014: info: Init: OS: 'Linux be845a292322 7.3.6-17-omarchy #1 SMP PREEMPT_DYNAMIC Wed, 09 Dec 2026 04:34:39 +0000 x86_64 x86_64 x86_64 GNU/Linux'
+2026-12-19T19:57:27.960063: info: Init: BuildType: 'Release'
+2026-12-19T19:57:27.960083: info: Init: Pid: 2
+2026-12-19T19:57:27.960253: info: Init: CPU Brand String: ' AMD Ryzen AI 9 HX 370 w/ Radeon 890M'
+2026-12-19T19:57:27.960258: info: Init: CPU Count: 24
+2026-12-19T19:57:27.960269: info: Init: Physical RAM: 50086703104 B
+2026-12-19T19:57:27.960272: info: Init: Address Space: 18446744073709551615 B
+2026-12-19T19:57:27.960275: info: Init: 64-bit Edition
+2026-12-19T19:57:28.631340: info: Init: Checksum 1: 71e6c62a4654c48fa696818215c12ee0
+2026-12-19T19:57:29.147423: info: Init: Checksum 2: 7038061307800e2ba6654c60d8bf63b5
+2026-12-19T19:57:29.607321: info: Init: Checksum 3: 7038061307800e2ba6654c60d8bf63b5
+2026-12-19T19:57:29.630152: info: Licensing: [Variant=Beta]
+2026-12-19T19:57:29.631089: info: Metadata: Initialize XMP system
+2026-12-19T19:57:29.631560: info: Net: Setting up connection framework
+2026-12-19T19:57:29.631882: info: Exception: Live could not deduce a hardware ID. It will now exit. Please contact support.
+2026-12-19T19:57:29.632119: info: 
+Exception === Begin stack trace ===
+Exception: /opt/push3/Live(+0x15ab5ba) [0x55903983f5ba]
+Exception: /opt/push3/Live(+0x164e8ef) [0x5590398e28ef]
+Exception: /opt/push3/Live(+0x25ef8b9) [0x55903a8838b9]
+Exception: /opt/push3/Live(+0x25e4a09) [0x55903a878a09]
+Exception: /opt/push3/Live(+0x25cf78f) [0x55903a86378f]
+Exception: /opt/push3/Live(+0xf97e9b) [0x55903922be9b]
+Exception: /opt/push3/Live(+0x1af64ff) [0x559039d8a4ff]
+Exception: /lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0xf3) [0x7f1a9279d083]
+Exception: /opt/push3/Live(+0xf3874a) [0x5590391cc74a]
+Exception === End stack trace ===

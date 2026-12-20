@@ -1,0 +1,144 @@
+From 46be04939912892e34068a88b3692d0a290a9083 Mon Sep 17 00:00:00 2001
+From: kingof9x <5854946+kingof9x@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 17:22:51 -0800
+Subject: [PATCH 04/10] Theme colours: mostly accent, hints of a second hue,
+ less white
+
+kingof9x found the purple fix too heavy on purple and white. Only light,
+clear purples (within 25 degrees, OKLab lightness 0.5 or more) now keep
+the theme's purple; ttfx's dark 8A008A and blues stay with the accent.
+Pure white goes to the accent's lightest tint (Hack the Planet: ffb070).
+Over all effect defaults in Hack the Planet: about 80% orange family,
+5% purple, 6% lavender, 4% white (was 52/19/6/19).
+
+Task: 2026-12-19-screensaver-orange-mix
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/theme.rs | 70 ++++++++++++++++++++++++++++++++++++++++++++++------
+ 1 file changed, 62 insertions(+), 8 deletions(-)
+
+diff --git a/src/theme.rs b/src/theme.rs
+index cfffe66..42da77f 100644
+--- a/src/theme.rs
++++ b/src/theme.rs
+@@ -208,8 +208,17 @@ const ACCENT_PULL: f32 = 0.5;
+ /// From this OKLCh chroma a palette colour is vivid enough to stand for a hue of its own.
+ const VIVID_CHROMA: f32 = 0.12;
+ /// A colourful effect colour keeps its hue when the palette has a vivid colour within this many
+-/// degrees of it (OKLCh).
+-const OWN_HUE_RANGE: f32 = 45.0;
++/// degrees of it (OKLCh). Narrow, so only clear purples (not blues) become a purple theme's
++/// purple: kingof9x wants mostly orange with hints of purple (2026-12-19).
++const OWN_HUE_RANGE: f32 = 25.0;
++/// From this OKLab lightness a grey effect colour counts as white. ttfx ends many gradients in
++/// pure white; with an accent, white becomes the accent's lightest vivid colour instead (an orange
++/// theme's light orange), so effects are not mostly white (kingof9x, 2026-12-19).
++const WHITE_FROM: f32 = 0.95;
++/// Only effect colours at least this light (OKLab) keep a second hue such as purple. ttfx starts
++/// many gradients with a dark purple (8A008A); that one stays with the accent, so a purple
++/// appears as a hint, not in every effect (kingof9x, 2026-12-19).
++const OWN_HUE_MIN_LIGHTNESS: f32 = 0.5;
+ 
+ /// The palette colour closest to `rgb`: lightness and chroma as in OKLab, hue weighted down, and
+ /// colourful targets pulled toward the accent's hue.
+@@ -220,12 +229,24 @@ const OWN_HUE_RANGE: f32 = 45.0;
+ /// colourful effect colour far from the accent's hue goes to the palette's vivid colours of its
+ /// own hue when there are any (purple to the theme's purple). Without such a colour, as in an
+ /// orange-only theme, the accent pull works as before.
++/// Later the same day kingof9x wanted mostly orange with hints of purple and less white: only
++/// light, clear purples keep the purple (OWN_HUE_RANGE, OWN_HUE_MIN_LIGHTNESS), and white goes
++/// to the accent's light tint (light_accent). Measured over all effect defaults in Hack the
++/// Planet: about 80% orange family, 5% purple, 6% lavender, 4% white.
+ pub fn nearest(rgb: Rgb, palette: &Palette) -> Rgb {
+     let [tl, tc, th] = oklch(rgb);
++    if let Some(light) = light_accent(tl, tc, palette) {
++        return light;
++    }
++    let raw_l = tl;
+     let tl = lifted(tl, tc);
+     let accent_hue = palette.accent.filter(|_| tc >= NEUTRAL_CHROMA).map(|accent| oklch(accent)[2]);
+     let own_hue: Vec<Rgb> = match accent_hue {
+-        Some(ah) if hue_distance(th.to_degrees(), ah.to_degrees()) > ACCENT_HUE_RANGE => palette
++        Some(ah)
++            if raw_l >= OWN_HUE_MIN_LIGHTNESS
++                && hue_distance(th.to_degrees(), ah.to_degrees()) > ACCENT_HUE_RANGE =>
++        {
++            palette
+             .colours
+             .iter()
+             .copied()
+@@ -233,7 +254,8 @@ pub fn nearest(rgb: Rgb, palette: &Palette) -> Rgb {
+                 let [_, c, h] = oklch(*candidate);
+                 c >= VIVID_CHROMA && hue_distance(th.to_degrees(), h.to_degrees()) <= OWN_HUE_RANGE
+             })
+-            .collect(),
++            .collect()
++        }
+         _ => Vec::new(),
+     };
+     let pull_on = own_hue.is_empty();
+@@ -254,6 +276,30 @@ pub fn nearest(rgb: Rgb, palette: &Palette) -> Rgb {
+         .unwrap_or(rgb)
+ }
+ 
++/// For a white effect colour: the palette's vivid colour of the accent's hue nearest to white,
++/// or None (not white, no accent, or no such colour).
++fn light_accent(tl: f32, tc: f32, palette: &Palette) -> Option<Rgb> {
++    if tl < WHITE_FROM || tc >= NEUTRAL_CHROMA {
++        return None;
++    }
++    let ah = oklch(palette.accent?)[2];
++    let score = |rgb: &Rgb| {
++        let [l, c, h] = oklch(*rgb);
++        // A strong pull: the light orange, not a light yellow.
++        (1.0 - l).powi(2) + 8.0 * ACCENT_PULL * (2.0 * c * ((h - ah) / 2.0).sin()).powi(2)
++    };
++    palette
++        .colours
++        .iter()
++        .copied()
++        .filter(|rgb| {
++            let [_, c, h] = oklch(*rgb);
++            // Pale tints count here: a light orange is less colourful than a vivid one.
++            c >= 2.0 * NEUTRAL_CHROMA && hue_distance(h.to_degrees(), ah.to_degrees()) <= ACCENT_HUE_RANGE
++        })
++        .min_by(|a, b| score(a).total_cmp(&score(b)))
++}
++
+ /// A colour option: its long name says colour and all its defaults are hex colours.
+ /// (`--color-swap-chance` is a ratio, so its default does not parse as one.)
+ fn is_colour_option(long: &str, defaults: &[String]) -> bool {
+@@ -378,9 +424,10 @@ hyprland_active_border = "rgba(f59145ee) rgba(ff5a1fee) rgba(ffc48aee) 45deg"
+                 "{default:?} -> {}", to_hex(got)
+             );
+         }
+-        // Near-black stays dark, grey stays neutral.
++        // Near-black stays dark, a mid grey stays neutral, white becomes the light orange.
+         assert_eq!(nearest([0x10, 0x00, 0x10], &palette), [0x0c, 0x0d, 0x0b]);
+-        assert_eq!(nearest([0xff, 0xff, 0xff], &palette), [0xe8, 0xe4, 0xdc]);
++        assert_eq!(nearest([0xe0, 0xe0, 0xe0], &palette), [0xe8, 0xe4, 0xdc]);
++        assert_eq!(nearest([0xff, 0xff, 0xff], &palette), [0xff, 0xc4, 0x8a]);
+     }
+ 
+     const PURPLE_LOOK: &str = r##"
+@@ -395,10 +442,17 @@ hyprland_active_border = "rgba(ff7a1aee) rgba(b44bffee) rgba(ffb070ee) 45deg"
+     #[test]
+     fn a_second_vivid_hue_in_the_look_keeps_its_effect_colours() {
+         let palette = theme_palette(PURPLE_LOOK);
+-        // ttfx's purples and blue go to the theme's purple, not to the orange accent.
+-        for default in [[0x8a, 0x00, 0x8a], [0x8b, 0x5c, 0xf6], [0x00, 0x00, 0xff]] {
++        // Light, clear purples go to the theme's purple.
++        for default in [[0x8b, 0x5c, 0xf6], [0xd3, 0x3a, 0xff]] {
+             assert_eq!(nearest(default, &palette), [0xb4, 0x4b, 0xff], "{}", to_hex(default));
+         }
++        // ttfx's dark purple that starts most gradients, and blue, stay with the accent: purple is
++        // a hint, not in every effect.
++        for default in [[0x8a, 0x00, 0x8a], [0x00, 0x00, 0xff]] {
++            assert_ne!(nearest(default, &palette), [0xb4, 0x4b, 0xff], "{}", to_hex(default));
++        }
++        // White becomes the light orange.
++        assert_eq!(nearest([0xff, 0xff, 0xff], &palette), [0xff, 0xb0, 0x70]);
+         // Orange still goes to orange.
+         assert_eq!(nearest([0xfe, 0x65, 0x0d], &palette), [0xff, 0x7a, 0x1a]);
+     }

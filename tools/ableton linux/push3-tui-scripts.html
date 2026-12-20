@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Push 3 Live TUI: clips as live scripts</title>
+<style>
+  :root { --bg:#0d0b0a; --pan:#141110; --fg:#e8e2dc; --dim:#7d746c; --line:#2e2824; --acc:#ff8a3d;
+          --ok:#7fd07a; --warn:#f0c04a; --bad:#ff6b6b; --cy:#59d6e8; --vi:#b48cff; --pk:#f08fc0; }
+  body { margin:0; padding:20px 10px 40px; background:#1b1816; color:var(--fg); font-family: ui-sans-serif, system-ui, sans-serif; }
+  .win { max-width: 1180px; margin: 0 auto 26px; border-radius: 12px; overflow: hidden; border: 1px solid #3a322c; background: var(--bg); }
+  .bar { height: 30px; background: #191512; display: flex; align-items: center; padding: 0 12px; gap: 8px; font-size: 12px; color: var(--dim); }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: #3a322c; }
+  .term { padding: 10px 14px 12px; font-family: "JetBrains Mono", "OpenDyslexicM Nerd Font Mono", ui-monospace, monospace; font-size: 12.5px; line-height: 1.42; }
+  .row { white-space: pre; }
+  .cols { display: grid; grid-template-columns: 200px minmax(0,1fr) 330px; gap: 12px; margin-top: 8px; }
+  .box { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: var(--pan); overflow: hidden; }
+  .ttl { color: var(--dim); white-space: pre; margin-bottom: 4px; }
+  pre.code { margin: 0; white-space: pre; overflow: hidden; font: inherit; counter-reset: ln; }
+  .narrow pre.code { font-size: 11.5px; } .narrow pre.code span.l::before { width: 1.2em; margin-right: .6em; }
+  pre.code span.l { display: block; }
+  pre.code span.l::before { counter-increment: ln; content: counter(ln); display: inline-block; width: 2.2em; margin-right: 1em; text-align: right; color: #4a423c; }
+  pre.code span.l.cur { background: #221c18; }
+  .k{color:var(--acc)} .d{color:var(--cy)} .s{color:var(--ok)} .n{color:var(--vi)} .c{color:#6d655e;font-style:italic}
+  .p{color:var(--fg)} .o{color:var(--pk)} .m{color:var(--dim)} .w{color:var(--warn)} .e{text-decoration: underline wavy var(--bad); text-underline-offset: 3px;}
+  .hit{color:var(--acc)} .acc{color:#fff;background:#7a3a14} .ch{color:var(--warn)}
+  .tree div { white-space: pre; }
+  .sel { background: #2a221d; color: #fff; }
+  .clip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-top: 4px; }
+  .cl { padding: 2px 4px; border-radius: 3px; font-size: 11px; white-space: pre; overflow: hidden; }
+  .img { outline: 1px dashed rgba(255,138,61,.5); outline-offset: 2px; position: relative; }
+  .img::after { content: "image"; position: absolute; top: -9px; right: 6px; font-size: 9.5px; background: var(--bg); color: rgba(255,138,61,.8); padding: 0 4px; font-family: sans-serif; }
+  .knobs { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 12px; }
+  .kn { text-align: center; } .kn .t { white-space: pre; font-size: 11.5px; }
+  svg { display: block; width: 100%; height: auto; }
+  .status { display: flex; justify-content: space-between; margin-top: 10px; border-top: 1px solid var(--line); padding-top: 6px; white-space: pre; }
+  .ex { max-width: 1180px; margin: 0 auto 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .ex .win { margin: 0; }
+  .note { max-width: 1180px; margin: 0 auto 18px; color: #b3a99f; font-size: 14px; line-height: 1.6; }
+  .note b { color: var(--acc); font-weight: 500; }
+  h2 { max-width: 1180px; margin: 28px auto 10px; font-size: 16px; font-weight: 500; color: #d8cfc6; }
+</style>
+</head>
+<body>
+
+<h2>Main screen: the clip script replaces the pad grid</h2>
+<div class="win">
+  <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span style="margin-left:8px">live-tui — 3 Keys / Chords 2.clip — Ghostty</span></div>
+  <div class="term">
+    <div class="row"><span class="k">◉ live-tui</span>  Twilight of Eclipse   <span class="s">▶ 17.2.1</span>   122.00 BPM   4/4   <span class="m">♩</span> <span class="k">●</span><span class="m">○○○</span>   <span class="m">CPU</span> <span class="s">▁▂▂▃▂▁</span> 23%   <span class="m">key</span> C minor   <span class="m">44.1k / 128 / 8.7 ms</span></div>
+
+    <div class="cols">
+      <!-- left: session + chain tree -->
+      <div>
+        <div class="box">
+          <div class="ttl">SESSION        <span class="m">tab</span></div>
+          <div class="clip">
+            <div class="cl" style="background:#c2410ccc;color:#fff">▶Beat A</div>
+            <div class="cl" style="background:#0e7490cc;color:#fff">▶Sub</div>
+            <div class="cl" style="background:#7c3aed26;color:#cfc6bd"> Chrd 1</div>
+            <div class="cl" style="background:#c2410c26;color:#cfc6bd"> Beat B</div>
+            <div class="cl" style="background:#0e749026;color:#cfc6bd"> Oct</div>
+            <div class="cl" style="background:#7c3aed;color:#fff;box-shadow:0 0 0 1px #fff inset">◆Chrd 2</div>
+            <div class="cl" style="background:#c2410c26;color:#cfc6bd"> Fill</div>
+            <div class="cl" style="background:#1c1816;color:#5a524b"> ·</div>
+            <div class="cl" style="background:#7c3aed26;color:#cfc6bd"> Arp</div>
+          </div>
+        </div>
+        <div class="box tree" style="margin-top:10px">
+          <div class="ttl">CHAIN  3 Keys</div>
+          <div><span class="m">▾</span> <span class="o">midi fx</span></div>
+          <div>   <span class="d">arpeggiator</span></div>
+          <div>   <span class="d">scale</span></div>
+          <div><span class="m">▾</span> <span class="o">rack</span> Keys Rack</div>
+          <div>   <span class="m">▾</span> chain <span class="s">Soft</span> <span class="m">v0–90</span></div>
+          <div class="sel">      <span class="d">simpler</span> <span class="m">Rhodes</span></div>
+          <div>   <span class="m">▸</span> chain <span class="s">Hard</span> <span class="m">v91–127</span></div>
+          <div><span class="m">▾</span> <span class="o">audio fx</span></div>
+          <div>   <span class="m">▸</span> <span class="o">rack</span> Space</div>
+          <div>   <span class="d">glue compressor</span></div>
+          <div style="margin-top:6px" class="m">enter open · a add device</div>
+          <div class="m">r wrap in rack · x delete</div>
+        </div>
+      </div>
+
+      <!-- center: script editor -->
+      <div class="box">
+        <div class="ttl">Chords 2.clip  <span class="s">● live</span>  <span class="m">applied 14 ms ago · 4 bars · loop 1.1–5.1</span></div>
+<pre class="code"><span class="l"><span class="c"># clip: notes and clip settings. The chain lives in "3 Keys.chain".</span></span><span class="l"><span class="k">clip</span> <span class="s">"Chords 2"</span>  <span class="p">length</span> <span class="n">4</span> bars  <span class="p">loop</span> <span class="k">on</span>  <span class="p">swing</span> <span class="n">12%</span>  <span class="p">grid</span> <span class="n">1/8</span></span><span class="l"></span><span class="l"><span class="k">notes</span> {</span><span class="l">  <span class="c"># bar.beat  pitches          length  velocity  chance</span></span><span class="l">  <span class="n">1.1</span>       <span class="ch">[C3 Eb3 G3 Bb3]</span>   <span class="n">1/2</span>     <span class="n">96</span></span><span class="l">  <span class="n">1.3</span>       <span class="ch">[Ab2 C3 Eb3 G3]</span>   <span class="n">1/2</span>     <span class="n">88</span></span><span class="l cur">  <span class="n">2.1</span>       <span class="ch">[F2 Ab2 C3 Eb3]</span>   <span class="n">3/4</span>     <span class="n">90..110</span>  <span class="n">80%</span></span><span class="l">  <span class="n">2.4</span>       <span class="ch">G2</span>                <span class="n">1/8</span>     <span class="n">70</span>       <span class="n">50%</span></span><span class="l">}</span><span class="l"></span><span class="l"><span class="c"># a pattern line is short for many notes (mini-notation)</span></span><span class="l"><span class="k">pattern</span> <span class="n">3.1</span> <span class="n">1/16</span> <span class="s">"c4 ~ eb4 g4 &lt;bb4 c5&gt; ~ [g4 eb4]*2 ~"</span>  <span class="p">vel</span> <span class="n">80</span></span><span class="l"></span><span class="l"><span class="k">modulate</span> {</span><span class="l">  <span class="d">simpler</span>.<span class="p">filter.freq</span>  <span class="o">ramp</span> <span class="n">1.2k</span> → <span class="n">4.8k</span>  <span class="p">over</span> <span class="n">4</span> bars</span><span class="l">  <span class="d">simpler</span>.<span class="p">pan</span>          <span class="o">lfo</span> sine <span class="n">1/2</span>  <span class="p">depth</span> <span class="n">20%</span></span><span class="l">}</span><span class="l"></span><span class="l"><span class="k">notes</span> + {   <span class="c"># unsaved edit, not applied yet</span></span><span class="l">  <span class="n">4.1</span>       <span class="ch">[C3 Eb3 <span class="e">H3</span>]</span>      <span class="n">1</span></span><span class="l">}</span></pre>
+        <div class="row" style="margin-top:6px"><span style="color:var(--bad)">✗ 22:18</span>  <span class="m">"H3" is not a note name. Did you mean</span> <span class="ch">B3</span><span class="m">?</span></div>
+      </div>
+
+      <!-- right: device panel -->
+      <div class="box narrow">
+        <div class="ttl"><span class="d">simpler</span>  Rhodes  <span class="m">chain Soft</span></div>
+        <div class="img" style="margin:8px 0 10px"><svg id="smp" viewBox="0 0 280 90"></svg></div>
+<pre class="code" style="counter-reset: ln 0"><span class="l"><span class="d">simpler</span> {</span><span class="l">  <span class="p">sample</span> <span class="s">"Rhodes C3.wav"</span></span><span class="l">  <span class="p">mode</span>   <span class="k">classic</span>  <span class="p">loop</span> <span class="k">on</span></span><span class="l">  <span class="p">region</span> <span class="n">4%</span> .. <span class="n">88%</span>  <span class="p">fade</span> <span class="n">6%</span></span><span class="l cur">  <span class="p">filter</span> <span class="k">lp12</span> <span class="n">2.41k</span> <span class="p">res</span> <span class="n">0.21</span></span><span class="l">  <span class="p">amp</span>    <span class="p">a</span> <span class="n">4ms</span> <span class="p">d</span> <span class="n">1.2s</span> <span class="p">s</span> <span class="n">0.6</span> <span class="p">r</span> <span class="n">480ms</span></span><span class="l">  <span class="p">voices</span> <span class="n">6</span>  <span class="p">glide</span> <span class="k">off</span></span><span class="l">}</span></pre>
+        <div class="row m" style="margin-top:8px">knobs follow the cursor line ↓</div>
+      </div>
+    </div>
+
+    <div class="knobs img" id="knobs"></div>
+
+    <div class="status"><span><span class="k">-- NORMAL --</span>  <span class="m">i insert · u undo · space play clip · ctrl-enter apply now · gd go to device</span></span><span class="m">filter line → knobs 1–4</span></div>
+    <div class="row"><span class="k">:</span><span class="m">new clip simpler   (opens the Simpler template)</span></div>
+  </div>
+</div>
+
+<div class="note"><b>How it plays:</b> every keystroke is parsed. When the script is valid, only the changes go to Live (notes added or removed, parameter values), so the clip keeps playing. A line with an error is skipped and marked with a red wavy line; the rest still plays. The 8 knobs show the values of the line under the cursor: turn a knob and the number in the script changes; type a number and the knob turns.</div>
+
+<h2>Device chains, racks and sequencers</h2>
+<div class="ex">
+  <div class="win"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span style="margin-left:8px">3 Keys.chain</span></div><div class="term">
+<pre class="code"><span class="l"><span class="k">track</span> <span class="s">"3 Keys"</span>  <span class="p">midi</span>  <span class="p">color</span> violet</span><span class="l"></span><span class="l"><span class="o">midi_fx</span> {</span><span class="l">  <span class="d">arpeggiator</span> { <span class="p">style</span> <span class="k">up-down</span>  <span class="p">rate</span> <span class="n">1/16</span>  <span class="p">gate</span> <span class="n">60%</span>  <span class="p">steps</span> <span class="n">2</span> <span class="p">dist</span> <span class="n">+12</span> }</span><span class="l">  <span class="d">scale</span>       { <span class="p">root</span> <span class="k">C</span>  <span class="p">type</span> <span class="k">minor</span> }</span><span class="l">}</span><span class="l"></span><span class="l"><span class="o">instrument</span> <span class="o">rack</span> <span class="s">"Keys Rack"</span> {</span><span class="l">  <span class="k">macros</span> {</span><span class="l">    <span class="n">1</span> <span class="s">"Tone"</span>   → <span class="d">*.simpler</span>.<span class="p">filter.freq</span>   <span class="n">400 .. 8k</span></span><span class="l">    <span class="n">2</span> <span class="s">"Attack"</span> → <span class="d">*.simpler</span>.<span class="p">amp.a</span>         <span class="n">0 .. 200ms</span></span><span class="l">    <span class="n">3</span> <span class="s">"Space"</span>  → <span class="d">^Space</span>.<span class="p">chain(wet).volume</span></span><span class="l">  }</span><span class="l">  <span class="k">chain</span> <span class="s">"Soft"</span>  <span class="p">key</span> <span class="n">C2..B4</span>  <span class="p">vel</span> <span class="n">0..90</span>   { <span class="d">simpler</span> <span class="m">"Rhodes C3.wav" …</span> }</span><span class="l">  <span class="k">chain</span> <span class="s">"Hard"</span>  <span class="p">key</span> <span class="n">C2..B4</span>  <span class="p">vel</span> <span class="n">91..127</span> { <span class="d">simpler</span> <span class="m">"Rhodes Hard.wav" …</span> }</span><span class="l">}</span><span class="l"></span><span class="l"><span class="o">audio_fx</span> {</span><span class="l">  <span class="o">rack</span> <span class="s">"Space"</span> {</span><span class="l">    <span class="k">chain</span> <span class="s">"dry"</span> { }</span><span class="l">    <span class="k">chain</span> <span class="s">"wet"</span> <span class="p">volume</span> <span class="n">-6dB</span> {</span><span class="l">      <span class="d">echo</span>   { <span class="p">time</span> <span class="n">3/16</span>  <span class="p">feedback</span> <span class="n">40%</span>  <span class="p">filter</span> <span class="n">300 .. 6k</span> }</span><span class="l">      <span class="d">reverb</span> { <span class="p">size</span> <span class="n">80%</span>  <span class="p">decay</span> <span class="n">3.2s</span>  <span class="p">dry_wet</span> <span class="n">100%</span> }</span><span class="l">    }</span><span class="l">  }</span><span class="l">  <span class="d">glue_compressor</span> { <span class="p">threshold</span> <span class="n">-12dB</span>  <span class="p">ratio</span> <span class="n">2</span>  <span class="p">makeup</span> <span class="n">+2dB</span> }</span><span class="l">}</span></pre>
+  </div></div>
+
+  <div class="win"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span style="margin-left:8px">1 Drums / Beat A.clip</span></div><div class="term">
+<pre class="code"><span class="l"><span class="k">clip</span> <span class="s">"Beat A"</span>  <span class="p">length</span> <span class="n">1</span> bar  <span class="p">grid</span> <span class="n">1/16</span>  <span class="p">swing</span> <span class="n">16%</span></span><span class="l"></span><span class="l"><span class="c"># step grid: x hit  X accent  ? 50% chance  - tie  . rest</span></span><span class="l"><span class="k">steps</span> {</span><span class="l">  <span class="ch">kick </span> | <span class="hit">x</span> . . . <span class="acc">X</span> . . . <span class="hit">x</span> . <span class="w">?</span> . <span class="acc">X</span> . . <span class="hit">x</span> |</span><span class="l">  <span class="ch">snare</span> | . . . . <span class="hit">x</span> . . . . . . . <span class="hit">x</span> . . <span class="w">?</span> |  <span class="p">vel</span> <span class="n">90..110</span></span><span class="l">  <span class="ch">hat  </span> | <span class="hit">x x x x x x x x x x x x x x x x</span> |  <span class="p">vel</span> <span class="o">ramp</span> <span class="n">50→90</span></span><span class="l">}</span><span class="l"></span><span class="l"><span class="c"># a sequencer device: every lane is one parameter per step</span></span><span class="l"><span class="o">sequencer</span> <span class="s">"Perc Seq"</span>  <span class="p">steps</span> <span class="n">8</span>  <span class="p">rate</span> <span class="n">1/16</span>  <span class="p">target</span> <span class="ch">perc</span> {</span><span class="l">  <span class="p">pitch</span>  | <span class="n">0  0  3  5  7  .  7  5</span> |</span><span class="l">  <span class="p">vel</span>    | <span class="n">110 60 80 60 100 . 70 60</span> |</span><span class="l">  <span class="p">gate</span>   | <span class="n">50%</span> |                <span class="c"># one value = all steps</span></span><span class="l">  <span class="p">chance</span> | <span class="n">100 100 50 100 75 . 100 25</span> |</span><span class="l">  <span class="p">dir</span>    <span class="k">ping-pong</span>   <span class="p">length</span> <span class="n">7</span>   <span class="c"># polymeter vs. the 16-step clip</span></span><span class="l">}</span><span class="l"></span><span class="l"><span class="c"># the kit: a drum rack, one pad per name</span></span><span class="l"><span class="o">drum_rack</span> {</span><span class="l">  <span class="ch">kick </span> <span class="n">C1</span>  { <span class="d">simpler</span> <span class="s">"Kick 808.wav"</span>  <span class="p">mode</span> <span class="k">one-shot</span> }</span><span class="l">  <span class="ch">snare</span> <span class="n">D1</span>  { <span class="d">simpler</span> <span class="s">"Snare.wav"</span>  ; <span class="d">saturator</span> { <span class="p">drive</span> <span class="n">6dB</span> } }</span><span class="l">  <span class="ch">hat  </span> <span class="n">F#1</span> { <span class="d">simpler</span> <span class="s">"Hat.wav"</span>  <span class="p">region</span> <span class="n">0% .. 30%</span> }</span><span class="l">  <span class="ch">perc </span> <span class="n">A1</span>  { <span class="d">simpler</span> <span class="s">"Rim.wav"</span> }</span><span class="l">}</span></pre>
+  </div></div>
+</div>
+
+<h2>Blank template for a new Simpler clip</h2>
+<div class="ex" style="grid-template-columns: 1fr 1fr">
+  <div class="win"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span style="margin-left:8px">:new clip simpler</span></div><div class="term">
+<pre class="code"><span class="l"><span class="k">clip</span> <span class="s">"New clip"</span>  <span class="p">length</span> <span class="n">1</span> bar  <span class="p">loop</span> <span class="k">on</span>  <span class="p">grid</span> <span class="n">1/16</span></span><span class="l"></span><span class="l"><span class="d">simpler</span> {</span><span class="l">  <span class="p">sample</span>  <span class="s">""</span>                 <span class="c"># tab: browse samples</span></span><span class="l">  <span class="p">mode</span>    <span class="k">classic</span>            <span class="c"># classic | one-shot | slice</span></span><span class="l">  <span class="p">region</span>  <span class="n">0%</span> .. <span class="n">100%</span>   <span class="p">fade</span> <span class="n">0%</span></span><span class="l">  <span class="p">warp</span>    <span class="k">off</span>                <span class="c"># beats | tones | texture | complex</span></span><span class="l">  <span class="p">filter</span>  <span class="k">off</span>                <span class="c"># lp12 lp24 hp bp notch … freq res</span></span><span class="l">  <span class="p">amp</span>     <span class="p">a</span> <span class="n">0ms</span> <span class="p">d</span> <span class="n">600ms</span> <span class="p">s</span> <span class="n">1</span> <span class="p">r</span> <span class="n">50ms</span></span><span class="l">  <span class="p">lfo</span>     <span class="k">off</span></span><span class="l">  <span class="p">pitch</span>   <span class="n">0st</span>  <span class="p">detune</span> <span class="n">0ct</span>  <span class="p">glide</span> <span class="k">off</span></span><span class="l">  <span class="p">voices</span>  <span class="n">1</span>                  <span class="c"># 1 = mono</span></span><span class="l">}</span><span class="l"></span><span class="l"><span class="k">notes</span> {</span><span class="l">  <span class="c"># 1.1  C3  1/4  100</span></span><span class="l">}</span></pre>
+  </div></div>
+  <div class="note" style="margin:0;padding:6px 4px">
+    <b>Where the templates come from.</b> Live lists the parameters of every device with their names, ranges and value lists. A template for each device or rack can be made from that list automatically, so new devices get a template without extra work.<br><br>
+    <b>Slice mode.</b> In <code>mode slice</code>, the note section can use slice numbers in place of note names: <code>1.1 s3 1/16</code>.<br><br>
+    <b>Open questions for the SSH session:</b> how the Push stores clips and racks in its sets, which devices the Push 3 build has, and whether the Push API already sends note and parameter changes as events. These decide whether the scripts talk to Live through a Remote Script or through the Push API.
+  </div>
+</div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+function el(p, tag, a) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; }
+(function () {
+  const s = document.getElementById("smp");
+  el(s, "rect", { x: 0, y: 0, width: 280, height: 90, fill: "#0a0908" });
+  let top = "", bot = "";
+  for (let i = 0; i <= 280; i++) {
+    const t = i / 280, env = Math.exp(-t * 2.6) * (t < 0.02 ? t / 0.02 : 1);
+    const a = env * (0.7 + 0.3 * Math.sin(i * 1.7) * Math.sin(i * 0.31)) * 38;
+    top += (i ? "L" : "M") + i + "," + (45 - a).toFixed(1); bot = "L" + i + "," + (45 + a).toFixed(1) + bot;
+  }
+  el(s, "path", { d: top + bot.replace(/^L/, "L") + "Z", fill: "#3b6f78" });
+  el(s, "rect", { x: 0, y: 0, width: 11, height: 90, fill: "rgba(0,0,0,.6)" });
+  el(s, "rect", { x: 246, y: 0, width: 34, height: 90, fill: "rgba(0,0,0,.6)" });
+  el(s, "line", { x1: 11, y1: 0, x2: 11, y2: 90, stroke: "#ff8a3d", "stroke-width": 1.5 });
+  el(s, "line", { x1: 246, y1: 0, x2: 246, y2: 90, stroke: "#ff8a3d", "stroke-width": 1.5 });
+  el(s, "line", { x1: 96, y1: 0, x2: 96, y2: 90, stroke: "#fff", "stroke-width": 1 });
+  el(s, "text", { x: 14, y: 11, fill: "#ff8a3d", "font-size": 9, "font-family": "monospace" }).textContent = "4%";
+  el(s, "text", { x: 222, y: 11, fill: "#ff8a3d", "font-size": 9, "font-family": "monospace" }).textContent = "88%";
+})();
+(function () {
+  const k = document.getElementById("knobs");
+  const A0 = Math.PI * 0.75, SP = Math.PI * 1.5;
+  const arc = (r, a0, a1) => { const p = a => [40 + r * Math.cos(a), 30 + r * Math.sin(a)]; const [x0, y0] = p(a0), [x1, y1] = p(a1); return `M${x0},${y0} A${r},${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1},${y1}`; };
+  const items = [["Filt Type", "lp12", 0.15, 1], ["Filt Freq", "2.41k", 0.68, 1], ["Filt Res", "0.21", 0.21, 1], ["Filt Env", "+0%", 0.5, 1],
+                 ["Amp A", "4ms", 0.05, 0], ["Amp D", "1.2s", 0.55, 0], ["Amp S", "0.6", 0.6, 0], ["Amp R", "480ms", 0.45, 0]];
+  items.forEach(([n, v, x, on]) => {
+    const d = document.createElement("div"); d.className = "kn";
+    const s = document.createElementNS(NS, "svg"); s.setAttribute("viewBox", "0 0 80 58"); d.appendChild(s);
+    const c = on ? "#ff8a3d" : "#6d655e";
+    el(s, "path", { d: arc(22, A0, A0 + SP), stroke: "#2e2824", "stroke-width": 4, fill: "none", "stroke-linecap": "round" });
+    el(s, "path", { d: arc(22, A0, A0 + SP * x), stroke: c, "stroke-width": 4, fill: "none", "stroke-linecap": "round" });
+    const a = A0 + SP * x;
+    el(s, "line", { x1: 40, y1: 30, x2: 40 + 14 * Math.cos(a), y2: 30 + 14 * Math.sin(a), stroke: c, "stroke-width": 3, "stroke-linecap": "round" });
+    const t = document.createElement("div"); t.className = "t"; t.style.color = on ? "#e8e2dc" : "#7d746c"; t.textContent = n + "\n" + v;
+    d.appendChild(t); k.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+From d00740fb88275d4aaeff7b5a0afde2ad47e377ad Mon Sep 17 00:00:00 2001
+From: kingof9x <5854946+kingof9x@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 18:50:31 -0800
+Subject: [PATCH 10/10] Export the animation as animfetch frames
+
+examples/animfetch_frames.rs runs the engine headless with the theme colours
+and saves every Nth step as a coloured text frame for animfetch, so animfetch
+shows the same animation as the screensaver. Animation::holding() and
+engine::effect_names() are public for it. The screensaver itself is unchanged.
+
+Task: 2026-12-19-animfetch-screensaver-anim
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ examples/animfetch_frames.rs | 97 ++++++++++++++++++++++++++++++++++++
+ src/engine.rs                |  9 +++-
+ 2 files changed, 105 insertions(+), 1 deletion(-)
+ create mode 100644 examples/animfetch_frames.rs
+
+diff --git a/examples/animfetch_frames.rs b/examples/animfetch_frames.rs
+new file mode 100644
+index 0000000..d78b35c
+--- /dev/null
++++ b/examples/animfetch_frames.rs
+@@ -0,0 +1,97 @@
++//! Write the screensaver's animation as frames for animfetch (~/.config/animfetch/anim/<name>/).
++//! 2026-12-19, asked by kingof9x: animfetch shows the floppy logo, and it should move the same
++//! way as the screensaver. animfetch can only play text frames, so this runs the same engine
++//! (with the same theme colours) headless and saves every Nth step as a text file with colours.
++//!
++//! cargo run --release --example animfetch_frames -- LOGO OUT_DIR COLS ROWS STEP [EFFECT...]
++//! With no EFFECT, every effect the screensaver picks at random (the same order each time).
++//! Frames play at ENGINE_RATE / STEP frames per second; set animfetch's fps to that.
++
++use std::{env, fmt::Write as _, fs, path::PathBuf};
++
++use anyhow::{Context, Result, bail};
++use omarchy_launch_screensaver::{
++    engine::{self, Animation, ENGINE_RATE, HOLD_SECONDS},
++    options::Options,
++    theme,
++    vt::Cell,
++};
++
++/// The most steps one effect may take (5 minutes) before it is cut off.
++const MAX_STEPS: usize = ENGINE_RATE as usize * 300;
++
++fn main() -> Result<()> {
++    let args: Vec<String> = env::args().skip(1).collect();
++    if args.len() < 5 {
++        bail!("usage: animfetch_frames LOGO OUT_DIR COLS ROWS STEP [EFFECT...]");
++    }
++    let logo = fs::read_to_string(&args[0]).with_context(|| format!("reading {}", args[0]))?;
++    let out = PathBuf::from(&args[1]);
++    let cols: i32 = args[2].parse()?;
++    let rows: i32 = args[3].parse()?;
++    let step: usize = args[4].parse()?;
++    let mut effects: Vec<String> = args[5..].to_vec();
++    if effects.is_empty() {
++        effects = engine::effect_names();
++        effects.retain(|name| !theme::IGNORES_THEME.contains(&name.as_str()));
++    }
++    fs::create_dir_all(&out)?;
++    for entry in fs::read_dir(&out)? {
++        let path = entry?.path();
++        if path.extension().is_some_and(|ext| ext == "txt") {
++            fs::remove_file(path)?;
++        }
++    }
++
++    let hold_frames = (ENGINE_RATE * HOLD_SECONDS) as usize / step;
++    let mut index = 0usize;
++    let mut write = |cells: &[Cell]| -> Result<()> {
++        fs::write(out.join(format!("{index:05}.txt")), frame_text(cells, cols as usize))?;
++        index += 1;
++        Ok(())
++    };
++    for name in &effects {
++        let options = Options {
++            effect: Some(name.clone()),
++            seed: Some(1),
++            ..Options::default()
++        };
++        let mut animation = Animation::new(logo.clone(), options, cols, rows)?;
++        let mut steps = 0usize;
++        while steps < MAX_STEPS {
++            animation.advance()?;
++            if animation.holding() {
++                break;
++            }
++            if steps % step == 0 {
++                write(animation.cells())?;
++            }
++            steps += 1;
++        }
++        for _ in 0..hold_frames {
++            write(animation.cells())?;
++        }
++        eprintln!("{name}: {} steps", steps);
++    }
++    eprintln!("{index} frames in {}", out.display());
++    Ok(())
++}
++
++/// One frame as text: each character with its own 24-bit foreground colour, no background.
++fn frame_text(cells: &[Cell], cols: usize) -> String {
++    let mut text = String::new();
++    for row in cells.chunks(cols) {
++        let mut last: Option<[u8; 3]> = None;
++        for cell in row {
++            let ch = if cell.ch.is_control() { ' ' } else { cell.ch };
++            if ch != ' ' && last != Some(cell.fg) {
++                let [r, g, b] = cell.fg;
++                let _ = write!(text, "\x1b[38;2;{r};{g};{b}m");
++                last = Some(cell.fg);
++            }
++            text.push(ch);
++        }
++        text.push_str("\x1b[0m\n");
++    }
++    text
++}
+diff --git a/src/engine.rs b/src/engine.rs
+index b443332..e704dd3 100644
+--- a/src/engine.rs
++++ b/src/engine.rs
+@@ -136,6 +136,12 @@ impl Animation {
+         self.rows
+     }
+ 
++    /// True while the finished picture is held, before the next effect. 2026-12-19, asked by
++    /// kingof9x: the animfetch_frames example stops each effect here.
++    pub fn holding(&self) -> bool {
++        self.hold_left > 0
++    }
++
+     pub fn effect_name(&self) -> &str {
+         &self.running.name
+     }
+@@ -164,7 +170,8 @@ fn build_effect(input: &str, options: &Options, cols: i32, rows: i32) -> Result<
+     Ok(RunningEffect { ctx, effect, name })
+ }
+ 
+-fn effect_names() -> Vec<String> {
++/// Every ttfx effect name. Public for the animfetch_frames example (2026-12-19, kingof9x).
++pub fn effect_names() -> Vec<String> {
+     Cli::command()
+         .get_subcommands()
+         .map(|command| command.get_name().to_owned())

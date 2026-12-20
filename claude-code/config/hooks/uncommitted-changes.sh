@@ -28,20 +28,33 @@ cursor_fx_only() {
 }
 
 dirty=()
-for r in "${repos[@]}"; do
-  [ -d "$r/.git" ] || continue
-  # Also skip ~/.config/omarchy/shell.json: the Omarchy shell rewrites it when
-  # you change a setting from the bar, so it is often dirty without Claude.
-  # Claude must still commit its own shell.json changes (rule 1 in CLAUDE.md).
-  # (Added 2026-12-10 by a Claude Code session, requested by kingof9x.)
-  n=$(git -C "$r" -c safe.directory="$r" status --porcelain 2>/dev/null |
-    if [ "$r" = "$HOME/.config" ]; then
-      grep -v ' omarchy/shell\.json$' |
-        if cursor_fx_only "$r"; then grep -v ' ghostty/config$'; else cat; fi
-    else cat; fi |
-    wc -l)
-  [ "$n" -gt 0 ] && dirty+=("$r ($n file(s))")
-done
+# 2026-12-19, Claude Code session, asked by kingof9x: the hook and the Change History widget
+# used different rules, so the hook blocked on changes the widget did not show (a Claude Code
+# settings switch, edits inside a plugin submodule that its patch file already logs). Now the
+# hook asks change-ledger.py, so both use the same rules. The ledger also commits a settings
+# switch Claude Code wrote by itself, so that change is logged and can be undone.
+# The plain git check below stays as a fallback if the ledger is gone or fails.
+ledger="$HOME/.config/omarchy/plugins/kingof9x.git-history/change-ledger.py"
+if [ -f "$ledger" ] && out=$(python3 -I "$ledger" pending 2>/dev/null); then
+  while IFS=$'\t' read -r r n; do
+    [ -n "$r" ] && dirty+=("$r ($n file(s))")
+  done <<<"$out"
+else
+  for r in "${repos[@]}"; do
+    [ -d "$r/.git" ] || continue
+    # Also skip ~/.config/omarchy/shell.json: the Omarchy shell rewrites it when
+    # you change a setting from the bar, so it is often dirty without Claude.
+    # Claude must still commit its own shell.json changes (rule 1 in CLAUDE.md).
+    # (Added 2026-12-10 by a Claude Code session, requested by kingof9x.)
+    n=$(git -C "$r" -c safe.directory="$r" status --porcelain 2>/dev/null |
+      if [ "$r" = "$HOME/.config" ]; then
+        grep -v ' omarchy/shell\.json$' |
+          if cursor_fx_only "$r"; then grep -v ' ghostty/config$'; else cat; fi
+      else cat; fi |
+      wc -l)
+    [ "$n" -gt 0 ] && dirty+=("$r ($n file(s))")
+  done
+fi
 [ ${#dirty[@]} -eq 0 ] && exit 0
 
 list=$(printf '%s, ' "${dirty[@]}"); list=${list%, }

@@ -1,0 +1,1760 @@
+2026-12-19T20:00:17.384108: info: #######################################
+2026-12-19T20:00:17.384245: info: Started: Live 11.3.4
+2026-12-19T20:00:17.384256: info: #######################################
+2026-12-19T20:00:17.384263: info: Init: Setup environment
+2026-12-19T20:00:18.009748: info: Init: Version: 'Live 11.3.4' 1114884
+2026-12-19T20:00:18.009786: info: Init: BuildRevisions: e428c95b4d1cd90c834b8d13fe9b7aa6633228a7
+2026-12-19T20:00:18.009790: info: Init: Commit ID: 'e428c95b4d1cd90c834b8d13fe9b7aa6633228a7'
+2026-12-19T20:00:18.016153: info: Init: OS: 'Linux c46316a51100 7.3.6-17-omarchy #1 SMP PREEMPT_DYNAMIC Wed, 09 Dec 2026 04:34:39 +0000 x86_64 x86_64 x86_64 GNU/Linux'
+2026-12-19T20:00:18.016201: info: Init: BuildType: 'Release'
+2026-12-19T20:00:18.016218: info: Init: Pid: 1
+2026-12-19T20:00:18.016368: info: Init: CPU Brand String: ' AMD Ryzen AI 9 HX 370 w/ Radeon 890M'
+2026-12-19T20:00:18.016397: info: Init: CPU Count: 24
+2026-12-19T20:00:18.016406: info: Init: Physical RAM: 50086703104 B
+2026-12-19T20:00:18.016410: info: Init: Address Space: 18446744073709551615 B
+2026-12-19T20:00:18.016412: info: Init: 64-bit Edition
+2026-12-19T20:00:18.692080: info: Init: Checksum 1: 71e6c62a4654c48fa696818215c12ee0
+2026-12-19T20:00:19.268197: info: Init: Checksum 2: 7038061307800e2ba6654c60d8bf63b5
+2026-12-19T20:00:19.711275: info: Init: Checksum 3: 7038061307800e2ba6654c60d8bf63b5
+2026-12-19T20:00:19.721217: info: Licensing: [Variant=Beta]
+2026-12-19T20:00:19.725190: info: Metadata: Initialize XMP system
+2026-12-19T20:00:19.728320: info: Net: Setting up connection framework
+2026-12-19T20:00:19.731227: info: Licensing: File unlock.cfg does not exist.
+2026-12-19T20:00:19.731369: info: Licensing: Licenses loaded: none
+2026-12-19T20:00:19.731526: info: Licensing: Use server: https://services.ableton.com
+2026-12-19T20:00:19.747306: info: Init: Screen at +0+0: 2560x1600, scale 4
+2026-12-19T20:00:19.844638: info: Init LanguageManager
+2026-12-19T20:00:19.913862: info: Live App: Init usage data writer
+2026-12-19T20:00:20.061309: info: Live App: Begin Init
+2026-12-19T20:00:20.061462: info: Live App: Start as first instance: yes
+2026-12-19T20:00:20.062601: info: Database: Loading database from "/home/ableton/.local/share/Ableton/Live Database/Live-files-53.db"
+2026-12-19T20:00:20.062968: info: Database: Open database '/home/ableton/.local/share/Ableton/Live Database/Live-files-53.db' (key: SQL[2], sqlite 3.30.1)
+2026-12-19T20:00:20.113733: info: Database: Open database '/opt/push3/products/live/Live/AppLive/Resources/Database/filerefmap.db' (key: SQL[3], sqlite 3.30.1)
+2026-12-19T20:00:20.114430: info: Default App: Begin InitApplication
+2026-12-19T20:00:20.240114: info: MemoryUsage: V: 706 KB, R: 76 KB, P: 0 Bytes
+2026-12-19T20:00:20.244522: info: Default App: Detected a prior crash
+2026-12-19T20:00:20.244779: info: Exception: The file “/home/ableton/.config/Ableton/Live 11.3.4/CrashRecoveryInfo.cfg” cannot be copied.
+2026-12-19T20:00:20.245093: info: 
+Exception === Begin stack trace ===
+Exception: /opt/push3/Live(+0x15ab5ba) [0x55a2facfd5ba]
+Exception: /opt/push3/Live(+0x164e8ef) [0x55a2fada08ef]
+Exception: /opt/push3/Live(+0x1695f72) [0x55a2fade7f72]
+Exception: /opt/push3/Live(+0x19e5266) [0x55a2fb137266]
+Exception: /opt/push3/Live(+0x1c3a153) [0x55a2fb38c153]
+Exception: /opt/push3/Live(+0x1c398c5) [0x55a2fb38b8c5]
+Exception: /opt/push3/Live(+0x28cb4bc) [0x55a2fc01d4bc]
+Exception: /opt/push3/Live(+0xf81180) [0x55a2fa6d3180]
+Exception: /opt/push3/Live(+0xf7f366) [0x55a2fa6d1366]
+Exception: /opt/push3/Live(+0x1af6c62) [0x55a2fb248c62]
+Exception: /lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0xf3) [0x7f7b606a2083]
+Exception: /opt/push3/Live(+0xf3874a) [0x55a2fa68a74a]
+Exception === End stack trace ===
+2026-12-19T20:00:20.245161: error: History: Saving history and base document to /home/ableton/.config/Ableton/Live 11.3.4/Crash failed: The file “/home/ableton/.config/Ableton/Live 11.3.4/CrashRecoveryInfo.cfg” cannot be copied.
+2026-12-19T20:00:20.245177: info: Default App: ReportBug (Reason = KPriorCrash, no EventRecording available)
+2026-12-19T20:00:20.245516: info: WebConnectStarter: Found previous usage data log: "/home/ableton/.local/share/Ableton/Live Reports/Usage/20261219T195844_2.log"
+2026-12-19T20:00:20.248710: info: BugReporter: Creating crash report pack
+2026-12-19T20:00:20.248750: info: Free space on volumes:
+2026-12-19T20:00:20.249076: info: Volume "/etc/machine-id": 1.4 TB of 2 TB
+2026-12-19T20:00:20.249096: info: Volume "/opt/push3": 6.6 GB of 10.3 GB
+2026-12-19T20:00:20.249105: info: Volume "/home/ableton": 1.4 TB of 2 TB
+2026-12-19T20:00:20.249113: info: Volume "/run/notify": 1.4 TB of 2 TB
+2026-12-19T20:00:20.249123: info: Volume "/opt/push3/Options.txt": 1.4 TB of 2 TB
+2026-12-19T20:00:20.249138: info: Volume "/home/ableton/Music/Ableton/Live 11 Core Library": 208.1 GB of 218.8 GB
+2026-12-19T20:00:20.251528: info: Exception: The file “/home/ableton/.config/Ableton/Live 11.3.4/CrashRecoveryInfo.cfg” cannot be copied.
+2026-12-19T20:00:20.251751: info: 
+Exception === Begin stack trace ===
+Exception: /opt/push3/Live(+0x15ab5ba) [0x55a2facfd5ba]
+Exception: /opt/push3/Live(+0x164e8ef) [0x55a2fada08ef]
+Exception: /opt/push3/Live(+0x1695f72) [0x55a2fade7f72]
+Exception: /opt/push3/Live(+0x19e5266) [0x55a2fb137266]
+Exception: /opt/push3/Live(+0xf408b5) [0x55a2fa6928b5]
+Exception: /opt/push3/Live(+0xf3f94a) [0x55a2fa69194a]
+Exception: /opt/push3/Live(+0xf41788) [0x55a2fa693788]
+Exception: /opt/push3/Live(+0xf416b9) [0x55a2fa6936b9]
+Exception: /opt/push3/Live(+0xf95103) [0x55a2fa6e7103]
+Exception: /opt/push3/Live(+0x1c411f4) [0x55a2fb3931f4]
+Exception: /opt/push3/Live(+0x1c3a1c7) [0x55a2fb38c1c7]
+Exception: /opt/push3/Live(+0x1c398c5) [0x55a2fb38b8c5]
+Exception: /opt/push3/Live(+0x28cb4bc) [0x55a2fc01d4bc]
+Exception: /opt/push3/Live(+0xf81180) [0x55a2fa6d3180]
+Exception: /opt/push3/Live(+0xf7f366) [0x55a2fa6d1366]
+Exception: /opt/push3/Live(+0x1af6c62) [0x55a2fb248c62]
+Exception: /lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0xf3) [0x7f7b606a2083]
+Exception: /opt/push3/Live(+0xf3874a) [0x55a2fa68a74a]
+Exception === End stack trace ===
+2026-12-19T20:00:20.251786: error: History: Saving history and base document to /home/ableton/.local/share/Ableton/Live Reports/Ableton Crash Report 2026-12-19 200020 Live 11.3.4/Preferences failed: The file “/home/ableton/.config/Ableton/Live 11.3.4/CrashRecoveryInfo.cfg” cannot be copied.
+2026-12-19T20:00:20.284329: info: Default App: Begin LoadPrefs
+2026-12-19T20:00:20.290833: info: VuMeter: Use default. MeterUpdateRate = 40
+2026-12-19T20:00:20.290927: info: Audio In Out: Constructor started
+2026-12-19T20:00:20.290988: info: Audio In Out: Constructor finished
+2026-12-19T20:00:20.292915: info: Audio In Out: OnArchitecturesAdded started
+2026-12-19T20:00:20.292967: info: Audio In Out: OnArchitecturesAdded finished
+2026-12-19T20:00:20.874841: info: ALMidiIO: Start EnumerateDevices
+2026-12-19T20:00:20.876267: info: ALMidiIO: End EnumerateDevices
+2026-12-19T20:00:20.877209: info: Audio In Out: Init started
+2026-12-19T20:00:20.877551: info: Audio In Out: Init finished
+2026-12-19T20:00:20.877560: info: LSongAgent: Begin Constructing
+2026-12-19T20:00:20.903225: info: LSongAgent: End Constructing
+2026-12-19T20:00:20.903344: info: MemoryUsage: V: 741 KB, R: 90 KB, P: 0 Bytes
+2026-12-19T20:00:20.903873: info: Audio In Out: AfterRead started
+2026-12-19T20:00:20.903882: info: Audio In Out: AfterRead finished
+2026-12-19T20:00:20.903988: info: MidiDeviceManager: Start OpenAllActivatedDevices
+2026-12-19T20:00:20.937033: info: MidiDeviceManager: End OpenAllActivatedDevices
+2026-12-19T20:00:20.937252: info: ALivePreferences: Begin AfterPreferencesLoaded
+2026-12-19T20:00:20.937302: info: ALivePreferences: Session cookie?: no
+2026-12-19T20:00:21.049448: info: Directories: Core Library Slice dir: [/home/ableton/Music/Ableton/Live 11 Core Library] 
+2026-12-19T20:00:21.051006: info: PluginManager: Scan start ------------------
+2026-12-19T20:00:21.051115: info: PluginManager: Scan end --------------------
+2026-12-19T20:00:21.051295: info: ALivePreferences: End AfterPreferencesLoaded
+2026-12-19T20:00:21.051358: info: Default App: End LoadPrefs
+2026-12-19T20:00:21.054305: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T20:00:21.074905: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T20:00:21.084942: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T20:00:21.085923: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T20:00:21.119749: info: Default App: Performing pre-document setup...
+2026-12-19T20:00:21.317688: info: LiveUi: AddControlled...
+2026-12-19T20:00:21.354499: info: LiveUi: AddControlled: done.
+2026-12-19T20:00:21.354581: info: Default App: Checking whether to restore the document...
+2026-12-19T20:00:21.354644: info: Default App: Begin OnNew
+2026-12-19T20:00:21.356873: info: Default App: TryToLoadTemplate: Default document exists. Going to load "/opt/push3/products/live/Live/AppLive/Resources/Builtin/Templates/DefaultLiveSet.als"'
+2026-12-19T20:00:21.380128: info: Default App: Begin ExchangeDocument
+2026-12-19T20:00:21.380223: info: MemoryUsage: V: 779 KB, R: 94 KB, P: 0 Bytes
+2026-12-19T20:00:21.408536: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:00:21.408578: info: Audio In Out: Start started
+2026-12-19T20:00:21.408589: info: Audio In Out: Internal Start started
+2026-12-19T20:00:21.432006: info: Audio In Out: Begin of UpdateAudioStateStatic
+2026-12-19T20:00:21.434439: info: Audio In Out: Driver Type: ALSA
+2026-12-19T20:00:21.434452: info: Audio In Out: Input Device: No Device
+2026-12-19T20:00:21.434455: info: Audio In Out: Output Device: HD-Audio Generic HDMI 0
+2026-12-19T20:00:21.434474: info: Audio In Out: Input Channels: 0
+2026-12-19T20:00:21.434477: info: Audio In Out: Output Channels: 2
+2026-12-19T20:00:21.434484: info: Audio In Out: Sample Rate: 44100
+2026-12-19T20:00:21.434488: info: Audio In Out: Output Buffer Size: 128 Samples
+2026-12-19T20:00:21.434493: info: Audio In Out: Input Latency: 2.90 ms
+2026-12-19T20:00:21.434496: info: Audio In Out: Output Latency: 5.80 ms
+2026-12-19T20:00:21.434500: info: Audio In Out: Output Latency (with buffering): 5.80 ms
+2026-12-19T20:00:21.434505: info: Audio In Out: Driver Error Compensation (ms): 0.00 ms
+2026-12-19T20:00:21.434508: info: Audio In Out: Overall Latency: 8.71 ms
+2026-12-19T20:00:21.434561: info: Audio In Out: End of UpdateAudioStateStatic
+2026-12-19T20:00:21.434803: info: Audio In Out: Internal Start finished
+2026-12-19T20:00:21.434807: info: Audio In Out: Start finished
+2026-12-19T20:00:21.435238: info: LSongAgent: End SetSongUnit
+2026-12-19T20:00:21.476214: info: Audio time allocations: AudioBuffer: Capacity/Used/Failures: 1000/0/0
+2026-12-19T20:00:21.476316: info: Audio time allocations: AudioBuffer: Capacity/Used/Failures: 1956/0/0
+2026-12-19T20:00:21.499346: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:21.500043: error: State=4
+2026-12-19T20:00:21.503125: error: State=2
+2026-12-19T20:00:21.512193: info: AMidiIO: Midi Remote Scripts: 
+  MidiRemoteScript 1 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 2 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 3 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 4 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 5 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 6 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 7 [Control Surface="None" Input="None" Output="None"]
+2026-12-19T20:00:21.512219: info: AMidiIO: Takeover Mode: None
+2026-12-19T20:00:21.512366: info: AMidiIO: Midi Devices: 
+  MidiInDevice [Name="Midi Through Port-0", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="Computer Keyboard", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiOutDevice [Name="Midi Through Port-0", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+2026-12-19T20:00:21.512459: info: Default App: End ExchangeDocument
+2026-12-19T20:00:21.512535: info: MemoryUsage: V: 807 KB, R: 104 KB, P: 0 Bytes
+2026-12-19T20:00:21.512597: info: Loading document "/opt/push3/products/live/Live/AppLive/Resources/Builtin/Templates/DefaultLiveSet.als"
+2026-12-19T20:00:21.601282: info: Loaded document was created by Ableton Live 11.2d1
+2026-12-19T20:00:21.601331: info: Default App: Begin ExchangeDocument
+2026-12-19T20:00:21.601393: info: MemoryUsage: V: 809 KB, R: 106 KB, P: 0 Bytes
+2026-12-19T20:00:21.656128: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:00:21.667523: info: LSongAgent: End SetSongUnit
+2026-12-19T20:00:21.670477: info: Audio time allocations: Large Sysex Events: Capacity/Used/Failures: 7/0/0
+2026-12-19T20:00:21.670596: info: Audio time allocations: Medium Sysex Events: Capacity/Used/Failures: 1985/0/0
+2026-12-19T20:00:21.670628: info: Audio time allocations: Small Sysex Events: Capacity/Used/Failures: 13107/0/0
+2026-12-19T20:00:21.670659: info: Audio time allocations: Max Remote Automation Events: Capacity/Used/Failures: 5041/0/0
+2026-12-19T20:00:21.670672: info: Audio time allocations: Max Device Automation Events: Capacity/Used/Failures: 3196/0/0
+2026-12-19T20:00:21.670684: info: Audio time allocations: Max Device Midi Events: Capacity/Used/Failures: 7710/0/0
+2026-12-19T20:00:21.716029: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:00:21.716551: info: LSongAgent: End SetSongUnit
+2026-12-19T20:00:21.746079: info: Audio time allocations: EventBuffering: Capacity/Used/Failures: 18724/18/0
+2026-12-19T20:00:21.746181: info: Audio time allocations: Parameter Compensate Delay: Capacity/Used/Failures: 524288/0/0
+2026-12-19T20:00:21.921627: info: AMidiIO: Midi Remote Scripts: 
+  MidiRemoteScript 1 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 2 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 3 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 4 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 5 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 6 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 7 [Control Surface="None" Input="None" Output="None"]
+2026-12-19T20:00:21.921645: info: AMidiIO: Takeover Mode: None
+2026-12-19T20:00:21.921765: info: AMidiIO: Midi Devices: 
+  MidiInDevice [Name="Midi Through Port-0", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="Computer Keyboard", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiOutDevice [Name="Midi Through Port-0", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+2026-12-19T20:00:22.083399: info: Default App: End ExchangeDocument
+2026-12-19T20:00:22.083466: info: MemoryUsage: V: 817 KB, R: 113 KB, P: 0 Bytes
+2026-12-19T20:00:22.089031: info: Default App: End InitApplication
+2026-12-19T20:00:22.089172: info: Live App: End Init
+2026-12-19T20:00:22.232751: info: Register Ableton URL Handler
+2026-12-19T20:00:22.232919: warning: Could not create linux run script /opt/push3/run_live.sh
+2026-12-19T20:00:22.232958: warning: Could not create mime types file /opt/push3/Ableton-File-Types.xml
+2026-12-19T20:00:22.233073: error: Missing external tool: "xdg-mime"
+2026-12-19T20:00:22.379049: info: Performance: Startup hook 'CloseSplashScreen': Running time: 0 ms
+2026-12-19T20:00:22.398759: info: Performance: Startup hook 'OpenSecondWindowOnStartup': Running time: 0 ms
+2026-12-19T20:00:22.418379: info: WebConnectStarter: Starting up
+2026-12-19T20:00:22.418766: info: WebConnectStarter: WC start disabled
+2026-12-19T20:00:22.418775: info: Performance: Startup hook 'StartWebConnector': Running time: 0 ms
+2026-12-19T20:00:22.429245: info: Performance: Startup hook 'WriteUsageData': Running time: 1 ms
+2026-12-19T20:00:22.448225: info: Exception: The file “/run/user/1000/com.ableton.index.37032d3.txt” could not be opened.
+2026-12-19T20:00:22.449565: info: 
+Exception === Begin stack trace ===
+Exception: /opt/push3/Live(+0x15ab5ba) [0x55a2facfd5ba]
+Exception: /opt/push3/Live(+0x164e8ef) [0x55a2fada08ef]
+Exception: /opt/push3/Live(+0x18fb62b) [0x55a2fb04d62b]
+Exception: /opt/push3/Live(+0x1686716) [0x55a2fadd8716]
+Exception: /opt/push3/Live(+0x1a0b1f5) [0x55a2fb15d1f5]
+Exception: /opt/push3/Live(+0xf3ae9d) [0x55a2fa68ce9d]
+Exception: /opt/push3/Live(+0xf7e6a4) [0x55a2fa6d06a4]
+Exception: /opt/push3/Live(+0x1be0a8e) [0x55a2fb332a8e]
+Exception: /opt/push3/Live(+0x1be08ed) [0x55a2fb3328ed]
+Exception: /opt/push3/Live(+0x1c40594) [0x55a2fb392594]
+Exception: /opt/push3/Live(+0x18e367a) [0x55a2fb03567a]
+Exception: /opt/push3/Live(+0x1b01446) [0x55a2fb253446]
+Exception: /opt/push3/lib/libQt5Core.so.5(+0x2ec9e3) [0x7f7b63aec9e3]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN6QTimer7timeoutENS_14QPrivateSignalE+0x2a) [0x7f7b63af109a]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN7QObject5eventEP6QEvent+0x1b5) [0x7f7b63ae3c25]
+Exception: /opt/push3/lib/libQt5Widgets.so.5(_ZN19QApplicationPrivate13notify_helperEP7QObjectP6QEvent+0x7f) [0x7f7b6276472f]
+Exception: /opt/push3/lib/libQt5Widgets.so.5(_ZN12QApplication6notifyEP7QObjectP6QEvent+0x188) [0x7f7b6276cf18]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN16QCoreApplication15notifyInternal2EP7QObjectP6QEvent+0x118) [0x7f7b63ab8518]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN14QTimerInfoList14activateTimersEv+0x398) [0x7f7b63b0dbb8]
+Exception: /opt/push3/lib/libQt5Core.so.5(+0x30e3ec) [0x7f7b63b0e3ec]
+Exception: /lib/x86_64-linux-gnu/libglib-2.0.so.0(g_main_context_dispatch+0x27d) [0x7f7b6372817d]
+Exception: /lib/x86_64-linux-gnu/libglib-2.0.so.0(+0x52400) [0x7f7b63728400]
+Exception: /lib/x86_64-linux-gnu/libglib-2.0.so.0(g_main_context_iteration+0x33) [0x7f7b637284a3]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN20QEventDispatcherGlib13processEventsE6QFlagsIN10QEventLoop17ProcessEventsFlagEE+0x5e) [0x7f7b63b0e70e]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN10QEventLoop4execE6QFlagsINS_17ProcessEventsFlagEE+0x11b) [0x7f7b63ab728b]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN16QCoreApplication4execEv+0x7c) [0x7f7b63abebcc]
+Exception: /opt/push3/Live(+0x1af70f2) [0x55a2fb2490f2]
+Exception: /lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0xf3) [0x7f7b606a2083]
+Exception: /opt/push3/Live(+0xf3874a) [0x55a2fa68a74a]
+Exception === End stack trace ===
+2026-12-19T20:00:22.449634: error: Indexer: Failed to start indexer: The file “/run/user/1000/com.ableton.index.37032d3.txt” could not be opened.
+2026-12-19T20:00:22.449644: info: Performance: Startup hook 'StartIndex': Running time: 2 ms
+2026-12-19T20:00:22.478094: info: Licensing: Applying startup configuration: 00, IsDemo=true
+2026-12-19T20:00:22.514446: info: Performance: Startup hook 'CheckRegistrationAppStartupHook': Running time: 47 ms
+2026-12-19T20:00:22.605191: info: Audio time allocations: Midi Delay: Capacity/Used/Failures: 21845/0/0
+2026-12-19T20:00:22.605722: info: Link: Disabled
+2026-12-19T20:00:22.605811: info: Performance: Startup hook 'FileSystemEndUpdate': Running time: 0 ms
+2026-12-19T20:00:24.234382: info: Max: Version 8.5.4
+2026-12-19T20:00:24.236177: info: Performance: Startup hook 'SetupMaxApp': Running time: 1591 ms
+2026-12-19T20:00:24.236745: info: MemoryUsage: V: 879 KB, R: 139 KB, P: 0 Bytes
+2026-12-19T20:00:24.245381: info: Live App: Check for default content
+2026-12-19T20:00:24.245563: info: Live App: Core content folder "/opt/push3/products/live/Live/AppLive/Resources/Builtin" not in database yet
+2026-12-19T20:00:24.245589: info: Live App: Core content folder "/opt/push3/shared/dsp/resources" not in database yet
+2026-12-19T20:00:24.245708: info: Live App: Core content folder "/home/ableton/Music/Ableton/Live 11 Core Library" is incomplete
+2026-12-19T20:00:24.245748: info: Live App: Core content folder "/home/ableton/Music/Ableton/Factory Packs" not in database yet
+2026-12-19T20:00:24.245752: info: Live App: Adding Factory Pack directory to directories to repair: "/home/ableton/Music/Ableton/Factory Packs"
+2026-12-19T20:00:27.166223: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:27.167330: error: State=4
+2026-12-19T20:00:27.174402: error: State=2
+2026-12-19T20:00:27.188862: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:27.189675: error: State=4
+2026-12-19T20:00:27.194048: error: State=2
+2026-12-19T20:00:27.230771: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:27.231192: error: State=4
+2026-12-19T20:00:27.234373: error: State=2
+2026-12-19T20:00:27.253206: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:27.253532: error: State=4
+2026-12-19T20:00:27.255876: error: State=2
+2026-12-19T20:00:27.327092: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:27.327580: error: State=4
+2026-12-19T20:00:27.328882: error: State=2
+2026-12-19T20:00:27.338372: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:27.338717: error: State=4
+2026-12-19T20:00:27.343668: error: State=2
+2026-12-19T20:00:27.361580: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:27.362578: error: State=4
+2026-12-19T20:00:27.365422: error: State=2
+2026-12-19T20:00:27.427623: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:27.427758: error: State=4
+2026-12-19T20:00:27.429094: error: State=2
+2026-12-19T20:00:27.456128: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:27.456910: error: State=4
+2026-12-19T20:00:27.464130: error: State=2
+2026-12-19T20:00:27.478513: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:27.478609: error: State=4
+2026-12-19T20:00:27.479942: error: State=2
+2026-12-19T20:00:27.558698: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:27.559044: error: State=4
+2026-12-19T20:00:27.563863: error: State=2
+2026-12-19T20:00:27.678192: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:27.678893: error: State=4
+2026-12-19T20:00:27.680707: error: State=2
+2026-12-19T20:00:27.716140: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:27.716695: error: State=4
+2026-12-19T20:00:27.718783: error: State=2
+2026-12-19T20:00:27.885867: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:27.885957: error: State=4
+2026-12-19T20:00:27.887092: error: State=2
+2026-12-19T20:00:28.062301: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:28.063278: error: State=4
+2026-12-19T20:00:28.067605: error: State=2
+2026-12-19T20:00:28.392554: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:28.393194: error: State=4
+2026-12-19T20:00:28.396839: error: State=2
+2026-12-19T20:00:28.463114: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:28.463621: error: State=4
+2026-12-19T20:00:28.467247: error: State=2
+2026-12-19T20:00:28.781532: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:28.782072: error: State=4
+2026-12-19T20:00:28.784397: error: State=2
+2026-12-19T20:00:28.959077: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:28.960661: error: State=4
+2026-12-19T20:00:28.966344: error: State=2
+2026-12-19T20:00:29.186204: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:29.186343: error: State=4
+2026-12-19T20:00:29.187784: error: State=2
+2026-12-19T20:00:29.280082: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:29.280208: error: State=4
+2026-12-19T20:00:29.281332: error: State=2
+2026-12-19T20:00:34.951002: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:34.951529: error: State=4
+2026-12-19T20:00:34.955099: error: State=2
+2026-12-19T20:00:37.882173: info: Performance: Startup hook 'DefaultPackInstallationAppStartupHook': Running time: 13637 ms
+2026-12-19T20:00:37.895263: info: Live App: Check for package installation
+2026-12-19T20:00:37.895463: info: Performance: Startup hook 'UserTriggeredPackInstallationAppStartupHook': Running time: 0 ms
+2026-12-19T20:00:37.914086: info: Live App: Check lesson init
+2026-12-19T20:00:37.961523: info: Performance: Startup hook 'ShowLessonAppStartupHook': Running time: 47 ms
+2026-12-19T20:00:38.007428: info: Performance: Startup hook 'InitializeContentLibrary': Running time: 0 ms
+2026-12-19T20:00:38.080719: info: Performance: Startup hook 'StartLibraryRescan': Running time: 0 ms
+2026-12-19T20:00:38.100808: info: Performance: Startup hook 'FetchDownloadablePackListFromWeb': Running time: 0 ms
+2026-12-19T20:00:39.771217: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:39.771374: error: State=4
+2026-12-19T20:00:39.773751: error: State=2
+2026-12-19T20:00:43.222907: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:43.223589: error: State=4
+2026-12-19T20:00:43.228903: error: State=2
+2026-12-19T20:00:44.726955: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:44.727224: error: State=4
+2026-12-19T20:00:44.732161: error: State=2
+2026-12-19T20:00:52.552310: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:52.552970: error: State=4
+2026-12-19T20:00:52.558207: error: State=2
+2026-12-19T20:00:52.571267: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:52.571560: error: State=4
+2026-12-19T20:00:52.575639: error: State=2
+2026-12-19T20:00:52.594220: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:52.594578: error: State=4
+2026-12-19T20:00:52.598909: error: State=2
+2026-12-19T20:00:52.632603: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:52.633538: error: State=4
+2026-12-19T20:00:52.638775: error: State=2
+2026-12-19T20:00:52.657403: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:52.657526: error: State=4
+2026-12-19T20:00:52.658984: error: State=2
+2026-12-19T20:00:52.686229: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:52.687008: error: State=4
+2026-12-19T20:00:52.695881: error: State=2
+2026-12-19T20:00:52.713852: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:52.714430: error: State=4
+2026-12-19T20:00:52.719329: error: State=2
+2026-12-19T20:00:52.794516: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:52.794991: error: State=4
+2026-12-19T20:00:52.800590: error: State=2
+2026-12-19T20:00:56.520894: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:56.521362: error: State=4
+2026-12-19T20:00:56.526928: error: State=2
+2026-12-19T20:00:56.538359: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:56.538707: error: State=4
+2026-12-19T20:00:56.541990: error: State=2
+2026-12-19T20:00:56.562307: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:56.562596: error: State=4
+2026-12-19T20:00:56.563878: error: State=2
+2026-12-19T20:00:56.617271: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:56.618143: error: State=4
+2026-12-19T20:00:56.619834: error: State=2
+2026-12-19T20:00:56.631123: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:56.631713: error: State=4
+2026-12-19T20:00:56.638051: error: State=2
+2026-12-19T20:00:56.708367: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:56.708893: error: State=4
+2026-12-19T20:00:56.711242: error: State=2
+2026-12-19T20:00:56.743430: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:56.745120: error: State=4
+2026-12-19T20:00:56.747778: error: State=2
+2026-12-19T20:00:56.766556: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:56.766702: error: State=4
+2026-12-19T20:00:56.767942: error: State=2
+2026-12-19T20:00:56.781432: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:56.782132: error: State=4
+2026-12-19T20:00:56.784543: error: State=2
+2026-12-19T20:00:56.793585: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:56.793959: error: State=4
+2026-12-19T20:00:56.801935: error: State=2
+2026-12-19T20:00:56.812030: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:56.812360: error: State=4
+2026-12-19T20:00:56.818567: error: State=2
+2026-12-19T20:00:56.838517: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:56.838631: error: State=4
+2026-12-19T20:00:56.839819: error: State=2
+2026-12-19T20:00:56.862894: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:56.862974: error: State=4
+2026-12-19T20:00:56.864073: error: State=2
+2026-12-19T20:00:56.908281: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:56.908420: error: State=4
+2026-12-19T20:00:56.909636: error: State=2
+2026-12-19T20:00:56.924759: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:56.924915: error: State=4
+2026-12-19T20:00:56.926554: error: State=2
+2026-12-19T20:00:56.935690: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:56.936138: error: State=4
+2026-12-19T20:00:56.942739: error: State=2
+2026-12-19T20:00:56.952142: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:56.952677: error: State=4
+2026-12-19T20:00:56.962934: error: State=2
+2026-12-19T20:00:56.980649: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:56.980760: error: State=4
+2026-12-19T20:00:56.983862: error: State=2
+2026-12-19T20:00:56.997581: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:56.998007: error: State=4
+2026-12-19T20:00:57.000923: error: State=2
+2026-12-19T20:00:57.011440: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:57.011717: error: State=4
+2026-12-19T20:00:57.017622: error: State=2
+2026-12-19T20:00:57.033038: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:57.033436: error: State=4
+2026-12-19T20:00:57.039407: error: State=2
+2026-12-19T20:00:57.052104: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:57.052556: error: State=4
+2026-12-19T20:00:57.057930: error: State=2
+2026-12-19T20:00:57.073863: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:57.074193: error: State=4
+2026-12-19T20:00:57.078226: error: State=2
+2026-12-19T20:00:57.091378: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:57.091985: error: State=4
+2026-12-19T20:00:57.098060: error: State=2
+2026-12-19T20:00:57.114489: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:57.114605: error: State=4
+2026-12-19T20:00:57.116279: error: State=2
+2026-12-19T20:00:57.125376: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:57.125659: error: State=4
+2026-12-19T20:00:57.133740: error: State=2
+2026-12-19T20:00:57.149034: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:57.149351: error: State=4
+2026-12-19T20:00:57.154079: error: State=2
+2026-12-19T20:00:57.173978: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:57.174245: error: State=4
+2026-12-19T20:00:57.178587: error: State=2
+2026-12-19T20:00:57.189198: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:57.190255: error: State=4
+2026-12-19T20:00:54.200720: error: State=2
+2026-12-19T20:00:54.253740: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.254128: error: State=4
+2026-12-19T20:00:54.257913: error: State=2
+2026-12-19T20:00:54.268023: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.268725: error: State=4
+2026-12-19T20:00:54.274187: error: State=2
+2026-12-19T20:00:54.285120: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.285522: error: State=4
+2026-12-19T20:00:54.290947: error: State=2
+2026-12-19T20:00:54.304363: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.304754: error: State=4
+2026-12-19T20:00:54.312270: error: State=2
+2026-12-19T20:00:54.317761: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.318314: error: State=4
+2026-12-19T20:00:54.327129: error: State=2
+2026-12-19T20:00:54.349172: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.349526: error: State=4
+2026-12-19T20:00:54.351516: error: State=2
+2026-12-19T20:00:54.369116: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.369216: error: State=4
+2026-12-19T20:00:54.370872: error: State=2
+2026-12-19T20:00:54.382366: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.382676: error: State=4
+2026-12-19T20:00:54.386914: error: State=2
+2026-12-19T20:00:54.402568: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.403217: error: State=4
+2026-12-19T20:00:54.404992: error: State=2
+2026-12-19T20:00:54.418299: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.418752: error: State=4
+2026-12-19T20:00:54.421493: error: State=2
+2026-12-19T20:00:54.433537: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.434594: error: State=4
+2026-12-19T20:00:54.440748: error: State=2
+2026-12-19T20:00:54.452336: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.453714: error: State=4
+2026-12-19T20:00:54.460624: error: State=2
+2026-12-19T20:00:54.475900: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.476010: error: State=4
+2026-12-19T20:00:54.485763: error: State=2
+2026-12-19T20:00:54.493119: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.493254: error: State=4
+2026-12-19T20:00:54.494492: error: State=2
+2026-12-19T20:00:54.510045: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.510202: error: State=4
+2026-12-19T20:00:54.513226: error: State=2
+2026-12-19T20:00:54.527537: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.528742: error: State=4
+2026-12-19T20:00:54.530365: error: State=2
+2026-12-19T20:00:54.541117: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.541712: error: State=4
+2026-12-19T20:00:54.546419: error: State=2
+2026-12-19T20:00:54.555874: error: State=4
+2026-12-19T20:00:54.561351: error: State=2
+2026-12-19T20:00:54.605794: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.606748: error: State=4
+2026-12-19T20:00:54.614191: error: State=2
+2026-12-19T20:00:54.627962: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.629223: error: State=4
+2026-12-19T20:00:54.633109: error: State=2
+2026-12-19T20:00:54.646029: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.647298: error: State=4
+2026-12-19T20:00:54.649754: error: State=2
+2026-12-19T20:00:54.687937: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.688776: error: State=4
+2026-12-19T20:00:54.692497: error: State=2
+2026-12-19T20:00:54.710506: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.711643: error: State=4
+2026-12-19T20:00:54.719424: error: State=2
+2026-12-19T20:00:54.737503: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.737652: error: State=4
+2026-12-19T20:00:54.738962: error: State=2
+2026-12-19T20:00:54.752396: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.753163: error: State=4
+2026-12-19T20:00:54.756764: error: State=2
+2026-12-19T20:00:54.853587: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.854529: error: State=4
+2026-12-19T20:00:54.857876: error: State=2
+2026-12-19T20:00:54.939151: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:54.939225: error: State=4
+2026-12-19T20:00:54.940096: error: State=2
+2026-12-19T20:00:55.045546: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:55.045997: error: State=4
+2026-12-19T20:00:55.048488: error: State=2
+2026-12-19T20:00:55.067343: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:55.067677: error: State=4
+2026-12-19T20:00:55.070811: error: State=2
+2026-12-19T20:00:55.211187: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:55.211332: error: State=4
+2026-12-19T20:00:55.212175: error: State=2
+2026-12-19T20:00:55.792246: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:55.793362: error: State=4
+2026-12-19T20:00:55.795788: error: State=2
+2026-12-19T20:00:55.807597: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:55.808567: error: State=4
+2026-12-19T20:00:55.812801: error: State=2
+2026-12-19T20:00:55.853159: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:00:55.854262: error: State=4
+2026-12-19T20:00:55.859439: error: State=2
+2026-12-19T20:01:01.563403: error: snd_pcm_wait error
+2026-12-19T20:01:01.564809: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:01.565141: error: State=4
+2026-12-19T20:01:01.568365: error: State=2
+2026-12-19T20:01:01.779225: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:01.780049: error: State=4
+2026-12-19T20:01:01.784973: error: State=2
+2026-12-19T20:01:02.537877: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:02.538612: error: State=4
+2026-12-19T20:01:02.540744: error: State=2
+2026-12-19T20:01:03.197655: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:03.198566: error: State=4
+2026-12-19T20:01:03.202904: error: State=2
+2026-12-19T20:01:04.379586: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.379671: error: State=4
+2026-12-19T20:01:04.380783: error: State=2
+2026-12-19T20:01:04.409595: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.410216: error: State=4
+2026-12-19T20:01:04.416754: error: State=2
+2026-12-19T20:01:04.428669: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.428825: error: State=4
+2026-12-19T20:01:04.435759: error: State=2
+2026-12-19T20:01:04.448023: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.448483: error: State=4
+2026-12-19T20:01:04.452281: error: State=2
+2026-12-19T20:01:04.479496: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.479761: error: State=4
+2026-12-19T20:01:04.484840: error: State=2
+2026-12-19T20:01:04.498855: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.499155: error: State=4
+2026-12-19T20:01:04.502942: error: State=2
+2026-12-19T20:01:04.520119: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.520358: error: State=4
+2026-12-19T20:01:04.522673: error: State=2
+2026-12-19T20:01:04.536311: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.536666: error: State=4
+2026-12-19T20:01:04.539257: error: State=2
+2026-12-19T20:01:04.558097: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.558191: error: State=4
+2026-12-19T20:01:04.559646: error: State=2
+2026-12-19T20:01:04.569001: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.569321: error: State=4
+2026-12-19T20:01:04.574183: error: State=2
+2026-12-19T20:01:04.592908: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.593043: error: State=4
+2026-12-19T20:01:04.594470: error: State=2
+2026-12-19T20:01:04.622524: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.622806: error: State=4
+2026-12-19T20:01:04.627277: error: State=2
+2026-12-19T20:01:04.646133: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.646350: error: State=4
+2026-12-19T20:01:04.648391: error: State=2
+2026-12-19T20:01:04.702167: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.702491: error: State=4
+2026-12-19T20:01:04.707467: error: State=2
+2026-12-19T20:01:04.725534: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.725659: error: State=4
+2026-12-19T20:01:04.726737: error: State=2
+2026-12-19T20:01:04.790341: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.790602: error: State=4
+2026-12-19T20:01:04.795254: error: State=2
+2026-12-19T20:01:04.815730: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.816129: error: State=4
+2026-12-19T20:01:04.817907: error: State=2
+2026-12-19T20:01:04.835629: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.836031: error: State=4
+2026-12-19T20:01:04.837421: error: State=2
+2026-12-19T20:01:04.855116: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.855233: error: State=4
+2026-12-19T20:01:04.856375: error: State=2
+2026-12-19T20:01:04.865813: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.866720: error: State=4
+2026-12-19T20:01:04.874013: error: State=2
+2026-12-19T20:01:04.883688: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.884516: error: State=4
+2026-12-19T20:01:04.890162: error: State=2
+2026-12-19T20:01:04.957359: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:04.957583: error: State=4
+2026-12-19T20:01:04.961922: error: State=2
+2026-12-19T20:01:07.127847: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:07.128338: error: State=4
+2026-12-19T20:01:07.132497: error: State=2
+2026-12-19T20:01:09.031400: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:09.031929: error: State=4
+2026-12-19T20:01:09.036158: error: State=2
+2026-12-19T20:01:15.298588: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:15.299045: error: State=4
+2026-12-19T20:01:15.302978: error: State=2
+2026-12-19T20:01:15.586423: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:15.587307: error: State=4
+2026-12-19T20:01:15.593167: error: State=2
+2026-12-19T20:01:15.655445: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:15.656643: error: State=4
+2026-12-19T20:01:15.662171: error: State=2
+2026-12-19T20:01:16.311432: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:16.312019: error: State=4
+2026-12-19T20:01:16.315336: error: State=2
+2026-12-19T20:01:18.231545: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:18.231823: error: State=4
+2026-12-19T20:01:18.234005: error: State=2
+2026-12-19T20:01:20.002369: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:20.003172: error: State=4
+2026-12-19T20:01:20.010000: error: State=2
+2026-12-19T20:01:20.028572: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:20.028998: error: State=4
+2026-12-19T20:01:20.030839: error: State=2
+2026-12-19T20:01:20.040924: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:20.041783: error: State=4
+2026-12-19T20:01:20.047450: error: State=2
+2026-12-19T20:01:33.374317: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:33.374947: error: State=4
+2026-12-19T20:01:33.379936: error: State=2
+2026-12-19T20:01:36.783215: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:36.783587: error: State=4
+2026-12-19T20:01:36.787844: error: State=2
+2026-12-19T20:01:52.261400: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:52.262842: error: State=4
+2026-12-19T20:01:52.264376: error: State=2
+2026-12-19T20:01:53.057540: error: snd_pcm_wait error
+2026-12-19T20:01:53.058603: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:53.058907: error: State=4
+2026-12-19T20:01:53.060862: error: State=2
+2026-12-19T20:01:58.461866: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:58.463041: error: State=4
+2026-12-19T20:01:58.464984: error: State=2
+2026-12-19T20:01:58.827174: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:58.827754: error: State=4
+2026-12-19T20:01:58.831247: error: State=2
+2026-12-19T20:01:59.036031: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:01:59.036176: error: State=4
+2026-12-19T20:01:59.037718: error: State=2
+2026-12-19T20:02:02.157164: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:02.157399: error: State=4
+2026-12-19T20:02:02.158819: error: State=2
+2026-12-19T20:02:05.263619: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:05.264391: error: State=4
+2026-12-19T20:02:05.267124: error: State=2
+2026-12-19T20:02:15.508822: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:15.509242: error: State=4
+2026-12-19T20:02:15.511388: error: State=2
+2026-12-19T20:02:17.863576: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:17.863823: error: State=4
+2026-12-19T20:02:17.866800: error: State=2
+2026-12-19T20:02:20.211440: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:20.212501: error: State=4
+2026-12-19T20:02:20.214310: error: State=2
+2026-12-19T20:02:20.327925: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:20.328594: error: State=4
+2026-12-19T20:02:20.331667: error: State=2
+2026-12-19T20:02:20.353629: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:20.353986: error: State=4
+2026-12-19T20:02:20.355575: error: State=2
+2026-12-19T20:02:20.374442: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:20.375542: error: State=4
+2026-12-19T20:02:20.378683: error: State=2
+2026-12-19T20:02:21.023520: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:21.023965: error: State=4
+2026-12-19T20:02:21.028336: error: State=2
+2026-12-19T20:02:29.755020: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:29.755400: error: State=4
+2026-12-19T20:02:29.759786: error: State=2
+2026-12-19T20:02:29.795347: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:29.796042: error: State=4
+2026-12-19T20:02:29.798988: error: State=2
+2026-12-19T20:02:29.843275: error: State=4
+2026-12-19T20:02:29.849533: error: State=2
+2026-12-19T20:02:29.940615: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:29.941551: error: State=4
+2026-12-19T20:02:29.947203: error: State=2
+2026-12-19T20:02:30.818839: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:30.819584: error: State=4
+2026-12-19T20:02:30.821545: error: State=2
+2026-12-19T20:02:31.701361: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:31.701631: error: State=4
+2026-12-19T20:02:31.705619: error: State=2
+2026-12-19T20:02:36.785731: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:36.786488: error: State=4
+2026-12-19T20:02:36.791722: error: State=2
+2026-12-19T20:02:36.798894: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:36.799722: error: State=4
+2026-12-19T20:02:36.805862: error: State=2
+2026-12-19T20:02:36.851640: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:36.852618: error: State=4
+2026-12-19T20:02:36.853607: error: State=2
+2026-12-19T20:02:37.446509: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:37.447640: error: State=4
+2026-12-19T20:02:37.451281: error: State=2
+2026-12-19T20:02:43.748892: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:43.749585: error: State=4
+2026-12-19T20:02:43.754466: error: State=2
+2026-12-19T20:02:44.120926: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:44.121815: error: State=4
+2026-12-19T20:02:44.123361: error: State=2
+2026-12-19T20:02:50.698160: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:50.699003: error: State=4
+2026-12-19T20:02:50.703703: error: State=2
+2026-12-19T20:02:52.176506: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:52.177482: error: State=4
+2026-12-19T20:02:52.182853: error: State=2
+2026-12-19T20:02:52.436858: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:52.437564: error: State=4
+2026-12-19T20:02:52.442823: error: State=2
+2026-12-19T20:02:52.496516: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:52.497026: error: State=4
+2026-12-19T20:02:52.501249: error: State=2
+2026-12-19T20:02:52.589521: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:52.590176: error: State=4
+2026-12-19T20:02:52.594041: error: State=2
+2026-12-19T20:02:54.071037: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:54.072409: error: State=4
+2026-12-19T20:02:54.082013: error: State=2
+2026-12-19T20:02:54.373323: info: Default App: Begin SavePrefs
+2026-12-19T20:02:54.377280: info: Default App: End SavePrefs
+2026-12-19T20:02:54.446817: info: Default App: Begin ExchangeDocument
+2026-12-19T20:02:54.446907: info: MemoryUsage: V: 906 KB, R: 148 KB, P: 0 Bytes
+2026-12-19T20:02:54.514093: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:02:54.518425: info: LSongAgent: End SetSongUnit
+2026-12-19T20:02:54.528789: info: Audio time allocations: Large Sysex Events: Capacity/Used/Failures: 7/0/0
+2026-12-19T20:02:54.529464: info: Audio time allocations: Medium Sysex Events: Capacity/Used/Failures: 1985/0/0
+2026-12-19T20:02:54.529610: info: Audio time allocations: Small Sysex Events: Capacity/Used/Failures: 13107/0/0
+2026-12-19T20:02:54.529745: info: Audio time allocations: Max Remote Automation Events: Capacity/Used/Failures: 5041/0/0
+2026-12-19T20:02:54.529879: info: Audio time allocations: Max Device Automation Events: Capacity/Used/Failures: 3196/0/0
+2026-12-19T20:02:54.530013: info: Audio time allocations: Max Device Midi Events: Capacity/Used/Failures: 7710/0/0
+2026-12-19T20:02:54.540509: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:02:54.540812: error: State=4
+2026-12-19T20:02:54.542851: error: State=2
+2026-12-19T20:02:54.579594: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:02:54.579843: info: LSongAgent: End SetSongUnit
+2026-12-19T20:02:54.603519: info: Audio time allocations: EventBuffering: Capacity/Used/Failures: 18724/76/0
+2026-12-19T20:02:54.603645: info: Audio time allocations: Parameter Compensate Delay: Capacity/Used/Failures: 524288/0/0
+2026-12-19T20:02:54.654850: info: AMidiIO: Midi Remote Scripts: 
+  MidiRemoteScript 1 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 2 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 3 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 4 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 5 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 6 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 7 [Control Surface="None" Input="None" Output="None"]
+2026-12-19T20:02:54.654865: info: AMidiIO: Takeover Mode: None
+2026-12-19T20:02:54.654969: info: AMidiIO: Midi Devices: 
+  MidiInDevice [Name="Midi Through Port-0", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="Computer Keyboard", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiOutDevice [Name="Midi Through Port-0", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+2026-12-19T20:02:54.655978: info: Default App: End ExchangeDocument
+2026-12-19T20:02:54.656035: info: MemoryUsage: V: 906 KB, R: 149 KB, P: 0 Bytes
+2026-12-19T20:02:54.685251: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:02:54.698932: info: LSongAgent: End SetSongUnit
+2026-12-19T20:02:54.700931: info: Audio time allocations: Large Sysex Events: Capacity/Used/Failures: 7/0/0
+2026-12-19T20:02:54.701168: info: Audio time allocations: Medium Sysex Events: Capacity/Used/Failures: 1985/0/0
+2026-12-19T20:02:54.701184: info: Audio time allocations: Small Sysex Events: Capacity/Used/Failures: 13107/0/0
+2026-12-19T20:02:54.701196: info: Audio time allocations: Max Remote Automation Events: Capacity/Used/Failures: 5041/0/0
+2026-12-19T20:02:54.701205: info: Audio time allocations: Max Device Automation Events: Capacity/Used/Failures: 3196/0/0
+2026-12-19T20:02:54.701216: info: Audio time allocations: Max Device Midi Events: Capacity/Used/Failures: 7710/0/0
+2026-12-19T20:02:54.719474: info: Audio time allocations: Midi Delay: Capacity/Used/Failures: 21845/0/0
+2026-12-19T20:02:54.776663: info: LSongAgent: Begin Destructing
+2026-12-19T20:02:54.777114: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:02:54.777120: info: LSongAgent: End SetSongUnit
+2026-12-19T20:02:54.777251: info: Audio time allocations: EventBuffering: Capacity/Used/Failures: 18724/34/0
+2026-12-19T20:02:54.777699: info: Audio time allocations: Parameter Compensate Delay: Capacity/Used/Failures: 524288/0/0
+2026-12-19T20:02:54.778350: info: Audio time allocations: Midi Delay: Capacity/Used/Failures: 21845/0/0
+2026-12-19T20:02:54.778398: info: Audio In Out: Stop started
+2026-12-19T20:02:54.783481: info: Audio In Out: Begin of UpdateAudioStateStatic
+2026-12-19T20:02:54.783588: info: Audio In Out: Driver Type: ALSA
+2026-12-19T20:02:54.783593: info: Audio In Out: Input Device: No Device
+2026-12-19T20:02:54.783596: info: Audio In Out: Output Device: HD-Audio Generic HDMI 0
+2026-12-19T20:02:54.783619: info: Audio In Out: Driver Error Compensation (ms): 0.00 ms
+2026-12-19T20:02:54.783624: info: Audio In Out: Overall Latency: 8.71 ms
+2026-12-19T20:02:54.783654: info: Audio In Out: End of UpdateAudioStateStatic
+2026-12-19T20:02:54.783789: info: Audio In Out: Stop finished
+2026-12-19T20:02:54.784055: info: Audio In Out: Exit started
+2026-12-19T20:02:54.784102: info: Audio In Out: Exit finished
+2026-12-19T20:02:54.784118: info: LSongAgent: End Destructing
+2026-12-19T20:02:54.784482: info: MidiDeviceManager: Start CloseAllActivatedDevices
+2026-12-19T20:02:54.792417: info: MidiDeviceManager: End CloseAllActivatedDevices
+2026-12-19T20:02:54.807016: info: Audio time allocations: Midi Delay: Capacity/Used/Failures: 21845/0/0
+2026-12-19T20:02:54.807178: info: Audio time allocations: Parameter Compensate Delay: Capacity/Used/Failures: 524288/0/0
+2026-12-19T20:02:54.807391: info: Audio time allocations: EventBuffering: Capacity/Used/Failures: 18724/6/0
+2026-12-19T20:02:54.812593: info: Live App: GlobalExit(): Start
+2026-12-19T20:02:54.867193: info: Audio time allocations: AudioBuffer: Capacity/Used/Failures: 1956/0/0
+2026-12-19T20:02:54.867455: info: Audio time allocations: AudioBuffer: Capacity/Used/Failures: 3744/0/0
+2026-12-19T20:02:54.868520: info: WebConnectStarter: Stop
+2026-12-19T20:02:54.980531: info: Live App: GlobalExit(): End
+2026-12-19T20:04:03.405282: info: #######################################
+2026-12-19T20:04:03.405423: info: Started: Live 11.3.4
+2026-12-19T20:04:03.405429: info: #######################################
+2026-12-19T20:04:03.405443: info: Init: Setup environment
+2026-12-19T20:04:03.872040: info: Init: Version: 'Live 11.3.4' 1114884
+2026-12-19T20:04:03.872082: info: Init: BuildRevisions: e428c95b4d1cd90c834b8d13fe9b7aa6633228a7
+2026-12-19T20:04:03.872085: info: Init: Commit ID: 'e428c95b4d1cd90c834b8d13fe9b7aa6633228a7'
+2026-12-19T20:04:03.880101: info: Init: OS: 'Linux 3bbe58911a9e 7.3.6-17-omarchy #1 SMP PREEMPT_DYNAMIC Wed, 09 Dec 2026 04:34:39 +0000 x86_64 x86_64 x86_64 GNU/Linux'
+2026-12-19T20:04:03.880165: info: Init: BuildType: 'Release'
+2026-12-19T20:04:03.880188: info: Init: Pid: 1
+2026-12-19T20:04:03.880571: info: Init: CPU Brand String: ' AMD Ryzen AI 9 HX 370 w/ Radeon 890M'
+2026-12-19T20:04:03.880587: info: Init: CPU Count: 24
+2026-12-19T20:04:03.880610: info: Init: Physical RAM: 50086703104 B
+2026-12-19T20:04:03.880626: info: Init: Address Space: 18446744073709551615 B
+2026-12-19T20:04:03.880639: info: Init: 64-bit Edition
+2026-12-19T20:04:04.583676: info: Init: Checksum 1: 71e6c62a4654c48fa696818215c12ee0
+2026-12-19T20:04:05.082008: info: Init: Checksum 2: 7038061307800e2ba6654c60d8bf63b5
+2026-12-19T20:04:05.618195: info: Init: Checksum 3: 7038061307800e2ba6654c60d8bf63b5
+2026-12-19T20:04:05.641351: info: Licensing: [Variant=Beta]
+2026-12-19T20:04:05.641767: info: Metadata: Initialize XMP system
+2026-12-19T20:04:05.642150: info: Net: Setting up connection framework
+2026-12-19T20:04:05.642731: info: Licensing: Licenses loaded: none
+2026-12-19T20:04:05.642750: info: Licensing: Use server: https://services.ableton.com
+2026-12-19T20:04:05.654542: info: Init: Screen at +0+0: 2560x1600, scale 4
+2026-12-19T20:04:05.750928: info: Init LanguageManager
+2026-12-19T20:04:05.819674: info: Live App: Init usage data writer
+2026-12-19T20:04:06.054343: info: Live App: Begin Init
+2026-12-19T20:04:06.054455: info: Live App: Start as first instance: yes
+2026-12-19T20:04:06.055060: info: Database: Loading database from "/home/ableton/.local/share/Ableton/Live Database/Live-files-53.db"
+2026-12-19T20:04:06.055147: info: Database: Open database '/home/ableton/.local/share/Ableton/Live Database/Live-files-53.db' (key: SQL[2], sqlite 3.30.1)
+2026-12-19T20:04:06.133358: info: Database: Open database '/opt/push3/products/live/Live/AppLive/Resources/Database/filerefmap.db' (key: SQL[3], sqlite 3.30.1)
+2026-12-19T20:04:06.140271: info: Default App: Begin InitApplication
+2026-12-19T20:04:06.932734: info: MemoryUsage: V: 706 KB, R: 76 KB, P: 0 Bytes
+2026-12-19T20:04:06.972434: info: Default App: Begin LoadPrefs
+2026-12-19T20:04:06.981866: info: VuMeter: Use default. MeterUpdateRate = 40
+2026-12-19T20:04:06.982392: info: Audio In Out: Constructor started
+2026-12-19T20:04:06.982687: info: Audio In Out: Constructor finished
+2026-12-19T20:04:06.995490: info: Audio In Out: OnArchitecturesAdded started
+2026-12-19T20:04:06.995564: info: Audio In Out: OnArchitecturesAdded finished
+2026-12-19T20:04:07.682753: info: ALMidiIO: Start EnumerateDevices
+2026-12-19T20:04:07.685571: info: ALMidiIO: End EnumerateDevices
+2026-12-19T20:04:07.686712: info: Audio In Out: Init started
+2026-12-19T20:04:07.687242: info: Audio In Out: Init finished
+2026-12-19T20:04:07.687300: info: LSongAgent: Begin Constructing
+2026-12-19T20:04:07.711527: info: LSongAgent: End Constructing
+2026-12-19T20:04:07.711622: info: MemoryUsage: V: 741 KB, R: 90 KB, P: 0 Bytes
+2026-12-19T20:04:07.712148: info: Audio In Out: AfterRead started
+2026-12-19T20:04:07.712176: info: Audio In Out: AfterRead finished
+2026-12-19T20:04:07.712277: info: MidiDeviceManager: Start OpenAllActivatedDevices
+2026-12-19T20:04:07.739373: info: MidiDeviceManager: End OpenAllActivatedDevices
+2026-12-19T20:04:07.739640: info: ALivePreferences: Begin AfterPreferencesLoaded
+2026-12-19T20:04:07.739686: info: ALivePreferences: Session cookie?: no
+2026-12-19T20:04:07.825124: info: Directories: Core Library Slice dir: [/home/ableton/Music/Ableton/Live 11 Core Library] 
+2026-12-19T20:04:07.825268: info: PluginManager: Scan start ------------------
+2026-12-19T20:04:07.825278: info: PluginManager: Scan end --------------------
+2026-12-19T20:04:07.825345: info: ALivePreferences: End AfterPreferencesLoaded
+2026-12-19T20:04:07.825390: info: Default App: End LoadPrefs
+2026-12-19T20:04:07.840809: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T20:04:07.842705: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T20:04:07.843599: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T20:04:07.844222: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T20:04:07.877557: info: Default App: Performing pre-document setup...
+2026-12-19T20:04:07.993813: info: LiveUi: AddControlled...
+2026-12-19T20:04:08.015293: info: LiveUi: AddControlled: done.
+2026-12-19T20:04:08.015380: info: Default App: Checking whether to restore the document...
+2026-12-19T20:04:08.015451: info: Default App: Begin OnNew
+2026-12-19T20:04:08.018021: info: Default App: TryToLoadTemplate: Default document exists. Going to load "/opt/push3/products/live/Live/AppLive/Resources/Builtin/Templates/DefaultLiveSet.als"'
+2026-12-19T20:04:08.040782: info: Default App: Begin ExchangeDocument
+2026-12-19T20:04:08.040869: info: MemoryUsage: V: 779 KB, R: 94 KB, P: 0 Bytes
+2026-12-19T20:04:08.053882: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:04:08.053913: info: Audio In Out: Start started
+2026-12-19T20:04:08.053922: info: Audio In Out: Internal Start started
+2026-12-19T20:04:08.083259: info: Audio In Out: Begin of UpdateAudioStateStatic
+2026-12-19T20:04:08.085686: info: Audio In Out: Driver Type: ALSA
+2026-12-19T20:04:08.085698: info: Audio In Out: Input Device: No Device
+2026-12-19T20:04:08.085702: info: Audio In Out: Output Device: HD-Audio Generic HDMI 0
+2026-12-19T20:04:08.085718: info: Audio In Out: Input Channels: 0
+2026-12-19T20:04:08.085721: info: Audio In Out: Output Channels: 2
+2026-12-19T20:04:08.085728: info: Audio In Out: Sample Rate: 44100
+2026-12-19T20:04:08.085733: info: Audio In Out: Output Buffer Size: 128 Samples
+2026-12-19T20:04:08.085737: info: Audio In Out: Input Latency: 2.90 ms
+2026-12-19T20:04:08.085740: info: Audio In Out: Output Latency: 5.80 ms
+2026-12-19T20:04:08.085743: info: Audio In Out: Output Latency (with buffering): 5.80 ms
+2026-12-19T20:04:08.085749: info: Audio In Out: Driver Error Compensation (ms): 0.00 ms
+2026-12-19T20:04:08.085752: info: Audio In Out: Overall Latency: 8.71 ms
+2026-12-19T20:04:08.085807: info: Audio In Out: End of UpdateAudioStateStatic
+2026-12-19T20:04:08.086040: info: Audio In Out: Internal Start finished
+2026-12-19T20:04:08.086045: info: Audio In Out: Start finished
+2026-12-19T20:04:08.086360: info: LSongAgent: End SetSongUnit
+2026-12-19T20:04:08.112047: info: Audio time allocations: AudioBuffer: Capacity/Used/Failures: 1000/0/0
+2026-12-19T20:04:08.112147: info: Audio time allocations: AudioBuffer: Capacity/Used/Failures: 1956/0/0
+2026-12-19T20:04:08.132343: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:04:08.132896: error: State=4
+2026-12-19T20:04:08.135388: error: State=2
+2026-12-19T20:04:08.143218: info: AMidiIO: Midi Remote Scripts: 
+  MidiRemoteScript 1 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 2 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 3 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 4 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 5 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 6 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 7 [Control Surface="None" Input="None" Output="None"]
+2026-12-19T20:04:08.143232: info: AMidiIO: Takeover Mode: None
+2026-12-19T20:04:08.143357: info: AMidiIO: Midi Devices: 
+  MidiInDevice [Name="Midi Through Port-0", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="Computer Keyboard", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiOutDevice [Name="Midi Through Port-0", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+2026-12-19T20:04:08.143415: info: Default App: End ExchangeDocument
+2026-12-19T20:04:08.143462: info: MemoryUsage: V: 807 KB, R: 104 KB, P: 0 Bytes
+2026-12-19T20:04:08.143497: info: Loading document "/opt/push3/products/live/Live/AppLive/Resources/Builtin/Templates/DefaultLiveSet.als"
+2026-12-19T20:04:08.241158: info: Loaded document was created by Ableton Live 11.2d1
+2026-12-19T20:04:08.241187: info: Default App: Begin ExchangeDocument
+2026-12-19T20:04:08.241233: info: MemoryUsage: V: 809 KB, R: 106 KB, P: 0 Bytes
+2026-12-19T20:04:08.271675: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:04:08.285362: info: LSongAgent: End SetSongUnit
+2026-12-19T20:04:08.288261: info: Audio time allocations: Large Sysex Events: Capacity/Used/Failures: 7/0/0
+2026-12-19T20:04:08.288351: info: Audio time allocations: Medium Sysex Events: Capacity/Used/Failures: 1985/0/0
+2026-12-19T20:04:08.288378: info: Audio time allocations: Small Sysex Events: Capacity/Used/Failures: 13107/0/0
+2026-12-19T20:04:08.288401: info: Audio time allocations: Max Remote Automation Events: Capacity/Used/Failures: 5041/0/0
+2026-12-19T20:04:08.288412: info: Audio time allocations: Max Device Automation Events: Capacity/Used/Failures: 3196/0/0
+2026-12-19T20:04:08.288421: info: Audio time allocations: Max Device Midi Events: Capacity/Used/Failures: 7710/0/0
+2026-12-19T20:04:08.316882: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:04:08.317342: info: LSongAgent: End SetSongUnit
+2026-12-19T20:04:08.349310: info: Audio time allocations: EventBuffering: Capacity/Used/Failures: 18724/18/0
+2026-12-19T20:04:08.349400: info: Audio time allocations: Parameter Compensate Delay: Capacity/Used/Failures: 524288/0/0
+2026-12-19T20:04:08.495272: info: AMidiIO: Midi Remote Scripts: 
+  MidiRemoteScript 1 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 2 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 3 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 4 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 5 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 6 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 7 [Control Surface="None" Input="None" Output="None"]
+2026-12-19T20:04:08.495416: info: AMidiIO: Takeover Mode: None
+2026-12-19T20:04:08.497036: info: AMidiIO: Midi Devices: 
+  MidiInDevice [Name="Midi Through Port-0", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="Computer Keyboard", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiOutDevice [Name="Midi Through Port-0", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+2026-12-19T20:04:08.649687: info: Default App: End ExchangeDocument
+2026-12-19T20:04:08.649773: info: MemoryUsage: V: 817 KB, R: 113 KB, P: 0 Bytes
+2026-12-19T20:04:08.654891: info: Default App: End InitApplication
+2026-12-19T20:04:08.655014: info: Live App: End Init
+2026-12-19T20:04:08.780323: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:04:08.780470: error: State=4
+2026-12-19T20:04:08.781649: error: State=2
+2026-12-19T20:04:08.822409: info: Register Ableton URL Handler
+2026-12-19T20:04:08.822548: warning: Could not create linux run script /opt/push3/run_live.sh
+2026-12-19T20:04:08.822574: warning: Could not create mime types file /opt/push3/Ableton-File-Types.xml
+2026-12-19T20:04:08.822660: error: Missing external tool: "xdg-mime"
+2026-12-19T20:04:08.905180: info: Performance: Startup hook 'CloseSplashScreen': Running time: 1 ms
+2026-12-19T20:04:08.917113: info: Performance: Startup hook 'OpenSecondWindowOnStartup': Running time: 0 ms
+2026-12-19T20:04:08.937995: info: WebConnectStarter: Starting up
+2026-12-19T20:04:08.938731: info: WebConnectStarter: WC start disabled
+2026-12-19T20:04:08.938753: info: Performance: Startup hook 'StartWebConnector': Running time: 1 ms
+2026-12-19T20:04:08.946889: info: Performance: Startup hook 'WriteUsageData': Running time: 0 ms
+2026-12-19T20:04:08.968651: info: Exception: The file “/run/user/1000/com.ableton.index.3e735c3.txt” could not be opened.
+2026-12-19T20:04:08.970141: info: 
+Exception === Begin stack trace ===
+Exception: /opt/push3/Live(+0x15ab5ba) [0x55f5678785ba]
+Exception: /opt/push3/Live(+0x164e8ef) [0x55f56791b8ef]
+Exception: /opt/push3/Live(+0x18fb62b) [0x55f567bc862b]
+Exception: /opt/push3/Live(+0x1686716) [0x55f567953716]
+Exception: /opt/push3/Live(+0x1a0b1f5) [0x55f567cd81f5]
+Exception: /opt/push3/Live(+0xf3ae9d) [0x55f567207e9d]
+Exception: /opt/push3/Live(+0xf7e6a4) [0x55f56724b6a4]
+Exception: /opt/push3/Live(+0x1be0a8e) [0x55f567eada8e]
+Exception: /opt/push3/Live(+0x1be08ed) [0x55f567ead8ed]
+Exception: /opt/push3/Live(+0x1c40594) [0x55f567f0d594]
+Exception: /opt/push3/Live(+0x18e367a) [0x55f567bb067a]
+Exception: /opt/push3/Live(+0x1b01446) [0x55f567dce446]
+Exception: /opt/push3/lib/libQt5Core.so.5(+0x2ec9e3) [0x7f3505cec9e3]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN6QTimer7timeoutENS_14QPrivateSignalE+0x2a) [0x7f3505cf109a]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN7QObject5eventEP6QEvent+0x1b5) [0x7f3505ce3c25]
+Exception: /opt/push3/lib/libQt5Widgets.so.5(_ZN19QApplicationPrivate13notify_helperEP7QObjectP6QEvent+0x7f) [0x7f350476472f]
+Exception: /opt/push3/lib/libQt5Widgets.so.5(_ZN12QApplication6notifyEP7QObjectP6QEvent+0x188) [0x7f350476cf18]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN16QCoreApplication15notifyInternal2EP7QObjectP6QEvent+0x118) [0x7f3505cb8518]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN14QTimerInfoList14activateTimersEv+0x398) [0x7f3505d0dbb8]
+Exception: /opt/push3/lib/libQt5Core.so.5(+0x30e3ec) [0x7f3505d0e3ec]
+Exception: /lib/x86_64-linux-gnu/libglib-2.0.so.0(g_main_context_dispatch+0x27d) [0x7f3504f4617d]
+Exception: /lib/x86_64-linux-gnu/libglib-2.0.so.0(+0x52400) [0x7f3504f46400]
+Exception: /lib/x86_64-linux-gnu/libglib-2.0.so.0(g_main_context_iteration+0x33) [0x7f3504f464a3]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN20QEventDispatcherGlib13processEventsE6QFlagsIN10QEventLoop17ProcessEventsFlagEE+0x5e) [0x7f3505d0e70e]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN10QEventLoop4execE6QFlagsINS_17ProcessEventsFlagEE+0x11b) [0x7f3505cb728b]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN16QCoreApplication4execEv+0x7c) [0x7f3505cbebcc]
+Exception: /opt/push3/Live(+0x1af70f2) [0x55f567dc40f2]
+Exception: /lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0xf3) [0x7f350279d083]
+Exception: /opt/push3/Live(+0xf3874a) [0x55f56720574a]
+Exception === End stack trace ===
+2026-12-19T20:04:08.970207: error: Indexer: Failed to start indexer: The file “/run/user/1000/com.ableton.index.3e735c3.txt” could not be opened.
+2026-12-19T20:04:08.970217: info: Performance: Startup hook 'StartIndex': Running time: 3 ms
+2026-12-19T20:04:08.998222: info: Licensing: Applying startup configuration: 00, IsDemo=true
+2026-12-19T20:04:09.059361: info: Performance: Startup hook 'CheckRegistrationAppStartupHook': Running time: 73 ms
+2026-12-19T20:04:09.131213: info: Audio time allocations: Midi Delay: Capacity/Used/Failures: 21845/0/0
+2026-12-19T20:04:09.135447: info: Performance: Startup hook 'FileSystemEndUpdate': Running time: 0 ms
+2026-12-19T20:04:10.372196: info: Max: Version 8.5.4
+2026-12-19T20:04:10.372654: info: Performance: Startup hook 'SetupMaxApp': Running time: 1130 ms
+2026-12-19T20:04:10.372902: info: MemoryUsage: V: 880 KB, R: 140 KB, P: 0 Bytes
+2026-12-19T20:04:10.378673: info: Live App: Check for default content
+2026-12-19T20:04:10.414547: info: Live App: Core content folder "/home/ableton/Music/Ableton/Factory Packs" is incomplete
+2026-12-19T20:04:10.414603: info: Live App: Adding Factory Pack directory to directories to repair: "/home/ableton/Music/Ableton/Factory Packs"
+2026-12-19T20:04:10.487948: info: Link: Disabled
+2026-12-19T20:04:10.516353: info: Performance: Startup hook 'DefaultPackInstallationAppStartupHook': Running time: 138 ms
+2026-12-19T20:04:10.538527: info: Live App: Check for package installation
+2026-12-19T20:04:10.538583: info: Performance: Startup hook 'UserTriggeredPackInstallationAppStartupHook': Running time: 0 ms
+2026-12-19T20:04:10.540212: info: Live App: Check lesson init
+2026-12-19T20:04:10.540234: info: Performance: Startup hook 'ShowLessonAppStartupHook': Running time: 0 ms
+2026-12-19T20:04:10.560288: info: Performance: Startup hook 'InitializeContentLibrary': Running time: 0 ms
+2026-12-19T20:04:10.641329: info: Performance: Startup hook 'StartLibraryRescan': Running time: 0 ms
+2026-12-19T20:04:10.645626: info: Performance: Startup hook 'FetchDownloadablePackListFromWeb': Running time: 0 ms
+2026-12-19T20:04:11.167998: error: State=4
+2026-12-19T20:04:11.171596: error: State=2
+2026-12-19T20:04:18.099377: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:04:18.100155: error: State=4
+2026-12-19T20:04:18.103486: error: State=2
+2026-12-19T20:04:24.012741: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:04:24.013311: error: State=4
+2026-12-19T20:04:24.016691: error: State=2
+2026-12-19T20:04:37.272036: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:04:37.272190: error: State=4
+2026-12-19T20:04:37.273026: error: State=2
+2026-12-19T20:04:37.961628: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:04:37.962555: error: State=4
+2026-12-19T20:04:37.967374: error: State=2
+2026-12-19T20:04:39.939311: error: State=4
+2026-12-19T20:04:39.940346: error: State=2
+2026-12-19T20:04:44.384540: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:04:44.385367: error: State=4
+2026-12-19T20:04:44.389283: error: State=2
+2026-12-19T20:04:52.354519: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:04:52.354869: error: State=4
+2026-12-19T20:04:52.359152: error: State=2
+2026-12-19T20:04:52.575443: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:04:52.575896: error: State=4
+2026-12-19T20:04:52.578439: error: State=2
+2026-12-19T20:04:53.719100: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:04:53.719215: error: State=4
+2026-12-19T20:04:53.720260: error: State=2
+2026-12-19T20:05:05.432422: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:05:05.433876: error: State=4
+2026-12-19T20:05:05.438698: error: State=2
+2026-12-19T20:05:16.191468: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:05:16.191870: error: State=4
+2026-12-19T20:05:16.193836: error: State=2
+2026-12-19T20:05:17.725400: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:05:17.726732: error: State=4
+2026-12-19T20:05:17.729297: error: State=2
+2026-12-19T20:05:32.651400: error: snd_pcm_wait error
+2026-12-19T20:05:32.653699: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:05:32.653947: error: State=4
+2026-12-19T20:05:32.655102: error: State=2
+2026-12-19T20:05:36.808354: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:05:36.808839: error: State=4
+2026-12-19T20:05:36.812994: error: State=2
+2026-12-19T20:05:38.145365: error: snd_pcm_wait error
+2026-12-19T20:05:38.146517: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:05:38.146723: error: State=4
+2026-12-19T20:05:38.149059: error: State=2
+2026-12-19T20:05:45.010566: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:05:45.010749: error: State=4
+2026-12-19T20:05:45.011910: error: State=2
+2026-12-19T20:05:45.134666: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:05:45.135413: error: State=4
+2026-12-19T20:05:45.139885: error: State=2
+2026-12-19T20:05:45.514689: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:05:45.514791: error: State=4
+2026-12-19T20:05:45.516520: error: State=2
+2026-12-19T20:05:46.607280: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:05:46.608571: error: State=4
+2026-12-19T20:05:46.609868: error: State=2
+2026-12-19T20:05:53.889129: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:05:53.889270: error: State=4
+2026-12-19T20:05:53.890706: error: State=2
+2026-12-19T20:06:10.146863: error: snd_pcm_avail_update error -32 in CopyDataToAlsa
+2026-12-19T20:06:10.147181: error: State=4
+2026-12-19T20:06:10.149898: error: State=2
+2026-12-19T20:06:50.496051: info: Default App: Begin SavePrefs
+2026-12-19T20:06:50.498172: info: Default App: End SavePrefs
+2026-12-19T20:06:50.852227: info: Default App: Begin ExchangeDocument
+2026-12-19T20:06:50.852335: info: MemoryUsage: V: 899 KB, R: 141 KB, P: 0 Bytes
+2026-12-19T20:06:50.881499: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:06:50.884207: info: LSongAgent: End SetSongUnit
+2026-12-19T20:06:50.885613: info: Audio time allocations: Large Sysex Events: Capacity/Used/Failures: 7/0/0
+2026-12-19T20:06:50.885669: info: Audio time allocations: Medium Sysex Events: Capacity/Used/Failures: 1985/0/0
+2026-12-19T20:06:50.885674: info: Audio time allocations: Small Sysex Events: Capacity/Used/Failures: 13107/0/0
+2026-12-19T20:06:50.885678: info: Audio time allocations: Max Remote Automation Events: Capacity/Used/Failures: 5041/0/0
+2026-12-19T20:06:50.885682: info: Audio time allocations: Max Device Automation Events: Capacity/Used/Failures: 3196/0/0
+2026-12-19T20:06:50.885686: info: Audio time allocations: Max Device Midi Events: Capacity/Used/Failures: 7710/0/0
+2026-12-19T20:06:50.901221: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:06:50.901486: info: LSongAgent: End SetSongUnit
+2026-12-19T20:06:50.906720: info: Audio time allocations: EventBuffering: Capacity/Used/Failures: 18724/76/0
+2026-12-19T20:06:50.906786: info: Audio time allocations: Parameter Compensate Delay: Capacity/Used/Failures: 524288/0/0
+2026-12-19T20:06:50.927856: info: AMidiIO: Midi Remote Scripts: 
+  MidiRemoteScript 1 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 2 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 3 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 4 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 5 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 6 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 7 [Control Surface="None" Input="None" Output="None"]
+2026-12-19T20:06:50.927869: info: AMidiIO: Takeover Mode: None
+2026-12-19T20:06:50.927965: info: AMidiIO: Midi Devices: 
+  MidiInDevice [Name="Midi Through Port-0", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="Computer Keyboard", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiOutDevice [Name="Midi Through Port-0", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+2026-12-19T20:06:50.928666: info: Default App: End ExchangeDocument
+2026-12-19T20:06:50.928724: info: MemoryUsage: V: 899 KB, R: 142 KB, P: 0 Bytes
+2026-12-19T20:06:50.945665: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:06:50.946587: info: LSongAgent: End SetSongUnit
+2026-12-19T20:06:50.950669: info: Audio time allocations: Large Sysex Events: Capacity/Used/Failures: 7/0/0
+2026-12-19T20:06:50.950751: info: Audio time allocations: Medium Sysex Events: Capacity/Used/Failures: 1985/0/0
+2026-12-19T20:06:50.950757: info: Audio time allocations: Small Sysex Events: Capacity/Used/Failures: 13107/0/0
+2026-12-19T20:06:50.950761: info: Audio time allocations: Max Remote Automation Events: Capacity/Used/Failures: 5041/0/0
+2026-12-19T20:06:50.950764: info: Audio time allocations: Max Device Automation Events: Capacity/Used/Failures: 3196/0/0
+2026-12-19T20:06:50.950769: info: Audio time allocations: Max Device Midi Events: Capacity/Used/Failures: 7710/0/0
+2026-12-19T20:06:50.954805: info: Audio time allocations: Midi Delay: Capacity/Used/Failures: 21845/0/0
+2026-12-19T20:06:50.972708: info: LSongAgent: Begin Destructing
+2026-12-19T20:06:50.973070: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:06:50.973081: info: LSongAgent: End SetSongUnit
+2026-12-19T20:06:50.974258: info: Audio time allocations: EventBuffering: Capacity/Used/Failures: 18724/34/0
+2026-12-19T20:06:50.974492: info: Audio time allocations: Parameter Compensate Delay: Capacity/Used/Failures: 524288/0/0
+2026-12-19T20:06:50.976813: info: Audio time allocations: Midi Delay: Capacity/Used/Failures: 21845/0/0
+2026-12-19T20:06:50.976855: info: Audio In Out: Stop started
+2026-12-19T20:06:50.980373: info: Audio In Out: Begin of UpdateAudioStateStatic
+2026-12-19T20:06:50.980462: info: Audio In Out: Driver Type: ALSA
+2026-12-19T20:06:50.980465: info: Audio In Out: Input Device: No Device
+2026-12-19T20:06:50.980467: info: Audio In Out: Output Device: HD-Audio Generic HDMI 0
+2026-12-19T20:06:50.980479: info: Audio In Out: Driver Error Compensation (ms): 0.00 ms
+2026-12-19T20:06:50.980483: info: Audio In Out: Overall Latency: 8.71 ms
+2026-12-19T20:06:50.980513: info: Audio In Out: End of UpdateAudioStateStatic
+2026-12-19T20:06:50.980601: info: Audio In Out: Stop finished
+2026-12-19T20:06:50.980757: info: Audio In Out: Exit started
+2026-12-19T20:06:50.980761: info: Audio In Out: Exit finished
+2026-12-19T20:06:50.980762: info: LSongAgent: End Destructing
+2026-12-19T20:06:50.981042: info: MidiDeviceManager: Start CloseAllActivatedDevices
+2026-12-19T20:06:50.989114: info: MidiDeviceManager: End CloseAllActivatedDevices
+2026-12-19T20:06:50.991054: info: Audio time allocations: Midi Delay: Capacity/Used/Failures: 21845/0/0
+2026-12-19T20:06:50.991189: info: Audio time allocations: Parameter Compensate Delay: Capacity/Used/Failures: 524288/0/0
+2026-12-19T20:06:50.991481: info: Audio time allocations: EventBuffering: Capacity/Used/Failures: 18724/6/0
+2026-12-19T20:06:50.993230: info: Live App: GlobalExit(): Start
+2026-12-19T20:06:51.007850: info: Audio time allocations: AudioBuffer: Capacity/Used/Failures: 1956/0/0
+2026-12-19T20:06:51.007956: info: Audio time allocations: AudioBuffer: Capacity/Used/Failures: 3744/0/0
+2026-12-19T20:06:51.008427: info: WebConnectStarter: Stop
+2026-12-19T20:06:51.044766: info: Live App: GlobalExit(): End
+2026-12-19T20:06:58.430375: info: #######################################
+2026-12-19T20:06:58.430434: info: Started: Live 11.3.4
+2026-12-19T20:06:58.430435: info: #######################################
+2026-12-19T20:06:58.430438: info: Init: Setup environment
+2026-12-19T20:06:58.578386: info: Init: Version: 'Live 11.3.4' 1114884
+2026-12-19T20:06:58.578430: info: Init: BuildRevisions: e428c95b4d1cd90c834b8d13fe9b7aa6633228a7
+2026-12-19T20:06:58.578433: info: Init: Commit ID: 'e428c95b4d1cd90c834b8d13fe9b7aa6633228a7'
+2026-12-19T20:06:58.582241: info: Init: OS: 'Linux f83cad766053 7.3.6-17-omarchy #1 SMP PREEMPT_DYNAMIC Wed, 09 Dec 2026 04:34:39 +0000 x86_64 x86_64 x86_64 GNU/Linux'
+2026-12-19T20:06:58.582262: info: Init: BuildType: 'Release'
+2026-12-19T20:06:58.582271: info: Init: Pid: 1
+2026-12-19T20:06:58.582373: info: Init: CPU Brand String: ' AMD Ryzen AI 9 HX 370 w/ Radeon 890M'
+2026-12-19T20:06:58.582389: info: Init: CPU Count: 24
+2026-12-19T20:06:58.582395: info: Init: Physical RAM: 50086703104 B
+2026-12-19T20:06:58.582397: info: Init: Address Space: 18446744073709551615 B
+2026-12-19T20:06:58.582398: info: Init: 64-bit Edition
+2026-12-19T20:06:58.819206: info: Init: Checksum 1: 71e6c62a4654c48fa696818215c12ee0
+2026-12-19T20:06:58.948585: info: Init: Checksum 2: 7038061307800e2ba6654c60d8bf63b5
+2026-12-19T20:06:59.080557: info: Init: Checksum 3: 7038061307800e2ba6654c60d8bf63b5
+2026-12-19T20:06:59.085736: info: Licensing: [Variant=Beta]
+2026-12-19T20:06:59.085899: info: Metadata: Initialize XMP system
+2026-12-19T20:06:59.086039: info: Net: Setting up connection framework
+2026-12-19T20:06:59.086399: info: Licensing: Licenses loaded: none
+2026-12-19T20:06:59.086413: info: Licensing: Use server: https://services.ableton.com
+2026-12-19T20:06:59.093551: info: Init: Screen at +0+0: 2560x1600, scale 4
+2026-12-19T20:06:59.121169: info: Init LanguageManager
+2026-12-19T20:06:59.145328: info: Live App: Init usage data writer
+2026-12-19T20:06:59.224465: info: Live App: Begin Init
+2026-12-19T20:06:59.224478: info: Live App: Start as first instance: yes
+2026-12-19T20:06:59.224531: info: Database: Loading database from "/home/ableton/.local/share/Ableton/Live Database/Live-files-53.db"
+2026-12-19T20:06:59.224547: info: Database: Open database '/home/ableton/.local/share/Ableton/Live Database/Live-files-53.db' (key: SQL[2], sqlite 3.30.1)
+2026-12-19T20:06:59.237747: info: Database: Open database '/opt/push3/products/live/Live/AppLive/Resources/Database/filerefmap.db' (key: SQL[3], sqlite 3.30.1)
+2026-12-19T20:06:59.238200: info: Default App: Begin InitApplication
+2026-12-19T20:06:59.272248: info: MemoryUsage: V: 706 KB, R: 76 KB, P: 0 Bytes
+2026-12-19T20:06:59.277130: info: Default App: Begin LoadPrefs
+2026-12-19T20:06:59.277592: info: VuMeter: Use default. MeterUpdateRate = 40
+2026-12-19T20:06:59.277615: info: Audio In Out: Constructor started
+2026-12-19T20:06:59.277631: info: Audio In Out: Constructor finished
+2026-12-19T20:06:59.278471: info: Audio In Out: OnArchitecturesAdded started
+2026-12-19T20:06:59.278552: info: Audio In Out: OnArchitecturesAdded finished
+2026-12-19T20:06:59.468951: info: ALMidiIO: Start EnumerateDevices
+2026-12-19T20:06:59.469989: info: ALMidiIO: End EnumerateDevices
+2026-12-19T20:06:59.470564: info: Audio In Out: Init started
+2026-12-19T20:06:59.470832: info: Audio In Out: Init finished
+2026-12-19T20:06:59.470838: info: LSongAgent: Begin Constructing
+2026-12-19T20:06:59.476026: info: LSongAgent: End Constructing
+2026-12-19T20:06:59.476155: info: MemoryUsage: V: 741 KB, R: 90 KB, P: 0 Bytes
+2026-12-19T20:06:59.476574: info: Audio In Out: AfterRead started
+2026-12-19T20:06:59.476592: info: Audio In Out: AfterRead finished
+2026-12-19T20:06:59.476668: info: MidiDeviceManager: Start OpenAllActivatedDevices
+2026-12-19T20:06:59.498663: info: MidiDeviceManager: End OpenAllActivatedDevices
+2026-12-19T20:06:59.498793: info: ALivePreferences: Begin AfterPreferencesLoaded
+2026-12-19T20:06:59.498810: info: ALivePreferences: Session cookie?: no
+2026-12-19T20:06:59.526224: info: Directories: Core Library Slice dir: [/home/ableton/Music/Ableton/Live 11 Core Library] 
+2026-12-19T20:06:59.526297: info: PluginManager: Scan start ------------------
+2026-12-19T20:06:59.526301: info: PluginManager: Scan end --------------------
+2026-12-19T20:06:59.526331: info: ALivePreferences: End AfterPreferencesLoaded
+2026-12-19T20:06:59.526348: info: Default App: End LoadPrefs
+2026-12-19T20:06:59.526858: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T20:06:59.527384: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T20:06:59.527633: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T20:06:59.527850: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T20:06:59.535492: info: Default App: Performing pre-document setup...
+2026-12-19T20:06:59.582712: info: LiveUi: AddControlled...
+2026-12-19T20:06:59.593655: info: LiveUi: AddControlled: done.
+2026-12-19T20:06:59.593720: info: Default App: Checking whether to restore the document...
+2026-12-19T20:06:59.593768: info: Default App: Begin OnNew
+2026-12-19T20:06:59.595675: info: Default App: TryToLoadTemplate: Default document exists. Going to load "/opt/push3/products/live/Live/AppLive/Resources/Builtin/Templates/DefaultLiveSet.als"'
+2026-12-19T20:06:59.599758: info: Default App: Begin ExchangeDocument
+2026-12-19T20:06:59.599799: info: MemoryUsage: V: 779 KB, R: 94 KB, P: 0 Bytes
+2026-12-19T20:06:59.606097: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:06:59.606108: info: Audio In Out: Start started
+2026-12-19T20:06:59.606118: info: Audio In Out: Internal Start started
+2026-12-19T20:06:59.607905: info: Audio In Out: Begin of UpdateAudioStateStatic
+2026-12-19T20:06:59.609441: info: Audio In Out: Driver Type: ALSA
+2026-12-19T20:06:59.609446: info: Audio In Out: Input Device: No Device
+2026-12-19T20:06:59.609448: info: Audio In Out: Output Device: HD-Audio Generic HDMI 0
+2026-12-19T20:06:59.609457: info: Audio In Out: Input Channels: 0
+2026-12-19T20:06:59.609459: info: Audio In Out: Output Channels: 2
+2026-12-19T20:06:59.609462: info: Audio In Out: Sample Rate: 44100
+2026-12-19T20:06:59.609465: info: Audio In Out: Output Buffer Size: 128 Samples
+2026-12-19T20:06:59.609467: info: Audio In Out: Input Latency: 2.90 ms
+2026-12-19T20:06:59.609469: info: Audio In Out: Output Latency: 5.80 ms
+2026-12-19T20:06:59.609470: info: Audio In Out: Output Latency (with buffering): 5.80 ms
+2026-12-19T20:06:59.609472: info: Audio In Out: Driver Error Compensation (ms): 0.00 ms
+2026-12-19T20:06:59.609473: info: Audio In Out: Overall Latency: 8.71 ms
+2026-12-19T20:06:59.609502: info: Audio In Out: End of UpdateAudioStateStatic
+2026-12-19T20:06:59.609630: info: Audio In Out: Internal Start finished
+2026-12-19T20:06:59.609632: info: Audio In Out: Start finished
+2026-12-19T20:06:59.609837: info: LSongAgent: End SetSongUnit
+2026-12-19T20:06:59.616907: info: Audio time allocations: AudioBuffer: Capacity/Used/Failures: 1000/0/0
+2026-12-19T20:06:59.617014: info: Audio time allocations: AudioBuffer: Capacity/Used/Failures: 1956/0/0
+2026-12-19T20:06:59.629756: info: AMidiIO: Midi Remote Scripts: 
+  MidiRemoteScript 1 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 2 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 3 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 4 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 5 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 6 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 7 [Control Surface="None" Input="None" Output="None"]
+2026-12-19T20:06:59.629766: info: AMidiIO: Takeover Mode: None
+2026-12-19T20:06:59.629817: info: AMidiIO: Midi Devices: 
+  MidiInDevice [Name="Midi Through Port-0", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="Computer Keyboard", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiOutDevice [Name="Midi Through Port-0", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+2026-12-19T20:06:59.629851: info: Default App: End ExchangeDocument
+2026-12-19T20:06:59.629894: info: MemoryUsage: V: 807 KB, R: 104 KB, P: 0 Bytes
+2026-12-19T20:06:59.629917: info: Loading document "/opt/push3/products/live/Live/AppLive/Resources/Builtin/Templates/DefaultLiveSet.als"
+2026-12-19T20:06:59.645828: info: Loaded document was created by Ableton Live 11.2d1
+2026-12-19T20:06:59.645855: info: Default App: Begin ExchangeDocument
+2026-12-19T20:06:59.645892: info: MemoryUsage: V: 809 KB, R: 106 KB, P: 0 Bytes
+2026-12-19T20:06:59.653141: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:06:59.654085: info: LSongAgent: End SetSongUnit
+2026-12-19T20:06:59.658631: info: Audio time allocations: Large Sysex Events: Capacity/Used/Failures: 7/0/0
+2026-12-19T20:06:59.658667: info: Audio time allocations: Medium Sysex Events: Capacity/Used/Failures: 1985/0/0
+2026-12-19T20:06:59.658684: info: Audio time allocations: Small Sysex Events: Capacity/Used/Failures: 13107/0/0
+2026-12-19T20:06:59.658697: info: Audio time allocations: Max Remote Automation Events: Capacity/Used/Failures: 5041/0/0
+2026-12-19T20:06:59.658701: info: Audio time allocations: Max Device Automation Events: Capacity/Used/Failures: 3196/0/0
+2026-12-19T20:06:59.658705: info: Audio time allocations: Max Device Midi Events: Capacity/Used/Failures: 7710/0/0
+2026-12-19T20:06:59.668154: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:06:59.668361: info: LSongAgent: End SetSongUnit
+2026-12-19T20:06:59.678186: info: Audio time allocations: EventBuffering: Capacity/Used/Failures: 18724/18/0
+2026-12-19T20:06:59.678282: info: Audio time allocations: Parameter Compensate Delay: Capacity/Used/Failures: 524288/0/0
+2026-12-19T20:06:59.732161: info: AMidiIO: Midi Remote Scripts: 
+  MidiRemoteScript 1 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 2 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 3 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 4 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 5 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 6 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 7 [Control Surface="None" Input="None" Output="None"]
+2026-12-19T20:06:59.732175: info: AMidiIO: Takeover Mode: None
+2026-12-19T20:06:59.732253: info: AMidiIO: Midi Devices: 
+  MidiInDevice [Name="Midi Through Port-0", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="Computer Keyboard", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiOutDevice [Name="Midi Through Port-0", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+2026-12-19T20:06:59.785361: info: Default App: End ExchangeDocument
+2026-12-19T20:06:59.785415: info: MemoryUsage: V: 817 KB, R: 113 KB, P: 0 Bytes
+2026-12-19T20:06:59.789762: info: Default App: End InitApplication
+2026-12-19T20:06:59.789848: info: Live App: End Init
+2026-12-19T20:06:59.837868: info: Register Ableton URL Handler
+2026-12-19T20:06:59.837986: warning: Could not create linux run script /opt/push3/run_live.sh
+2026-12-19T20:06:59.838001: warning: Could not create mime types file /opt/push3/Ableton-File-Types.xml
+2026-12-19T20:06:59.838049: error: Missing external tool: "xdg-mime"
+2026-12-19T20:06:59.869655: info: Performance: Startup hook 'CloseSplashScreen': Running time: 0 ms
+2026-12-19T20:06:59.888290: info: Performance: Startup hook 'OpenSecondWindowOnStartup': Running time: 0 ms
+2026-12-19T20:06:59.908706: info: WebConnectStarter: Starting up
+2026-12-19T20:06:59.908920: info: WebConnectStarter: WC start disabled
+2026-12-19T20:06:59.908924: info: Performance: Startup hook 'StartWebConnector': Running time: 0 ms
+2026-12-19T20:06:59.928561: info: Performance: Startup hook 'WriteUsageData': Running time: 0 ms
+2026-12-19T20:06:59.949423: info: Exception: The file “/run/user/1000/com.ableton.index.75d33a6.txt” could not be opened.
+2026-12-19T20:06:59.950122: info: 
+Exception === Begin stack trace ===
+Exception: /opt/push3/Live(+0x15ab5ba) [0x558b1fdea5ba]
+Exception: /opt/push3/Live(+0x164e8ef) [0x558b1fe8d8ef]
+Exception: /opt/push3/Live(+0x18fb62b) [0x558b2013a62b]
+Exception: /opt/push3/Live(+0x1686716) [0x558b1fec5716]
+Exception: /opt/push3/Live(+0x1a0b1f5) [0x558b2024a1f5]
+Exception: /opt/push3/Live(+0xf3ae9d) [0x558b1f779e9d]
+Exception: /opt/push3/Live(+0xf7e6a4) [0x558b1f7bd6a4]
+Exception: /opt/push3/Live(+0x1be0a8e) [0x558b2041fa8e]
+Exception: /opt/push3/Live(+0x1be08ed) [0x558b2041f8ed]
+Exception: /opt/push3/Live(+0x1c40594) [0x558b2047f594]
+Exception: /opt/push3/Live(+0x18e367a) [0x558b2012267a]
+Exception: /opt/push3/Live(+0x1b01446) [0x558b20340446]
+Exception: /opt/push3/lib/libQt5Core.so.5(+0x2ec9e3) [0x7f40678ec9e3]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN6QTimer7timeoutENS_14QPrivateSignalE+0x2a) [0x7f40678f109a]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN7QObject5eventEP6QEvent+0x1b5) [0x7f40678e3c25]
+Exception: /opt/push3/lib/libQt5Widgets.so.5(_ZN19QApplicationPrivate13notify_helperEP7QObjectP6QEvent+0x7f) [0x7f406656472f]
+Exception: /opt/push3/lib/libQt5Widgets.so.5(_ZN12QApplication6notifyEP7QObjectP6QEvent+0x188) [0x7f406656cf18]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN16QCoreApplication15notifyInternal2EP7QObjectP6QEvent+0x118) [0x7f40678b8518]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN14QTimerInfoList14activateTimersEv+0x398) [0x7f406790dbb8]
+Exception: /opt/push3/lib/libQt5Core.so.5(+0x30e3ec) [0x7f406790e3ec]
+Exception: /lib/x86_64-linux-gnu/libglib-2.0.so.0(g_main_context_dispatch+0x27d) [0x7f406752817d]
+Exception: /lib/x86_64-linux-gnu/libglib-2.0.so.0(+0x52400) [0x7f4067528400]
+Exception: /lib/x86_64-linux-gnu/libglib-2.0.so.0(g_main_context_iteration+0x33) [0x7f40675284a3]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN20QEventDispatcherGlib13processEventsE6QFlagsIN10QEventLoop17ProcessEventsFlagEE+0x5e) [0x7f406790e70e]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN10QEventLoop4execE6QFlagsINS_17ProcessEventsFlagEE+0x11b) [0x7f40678b728b]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN16QCoreApplication4execEv+0x7c) [0x7f40678bebcc]
+Exception: /opt/push3/Live(+0x1af70f2) [0x558b203360f2]
+Exception: /lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0xf3) [0x7f40644a2083]
+Exception: /opt/push3/Live(+0xf3874a) [0x558b1f77774a]
+Exception === End stack trace ===
+2026-12-19T20:06:59.950169: error: Indexer: Failed to start indexer: The file “/run/user/1000/com.ableton.index.75d33a6.txt” could not be opened.
+2026-12-19T20:06:59.950177: info: Performance: Startup hook 'StartIndex': Running time: 2 ms
+2026-12-19T20:06:59.978794: info: Link: Disabled
+2026-12-19T20:06:59.978945: info: Licensing: Applying startup configuration: 00, IsDemo=true
+2026-12-19T20:06:59.993839: info: Performance: Startup hook 'CheckRegistrationAppStartupHook': Running time: 25 ms
+2026-12-19T20:07:00.026710: info: Audio time allocations: Midi Delay: Capacity/Used/Failures: 21845/0/0
+2026-12-19T20:07:00.027099: info: Performance: Startup hook 'FileSystemEndUpdate': Running time: 0 ms
+2026-12-19T20:07:00.355665: info: Max: Version 8.5.4
+2026-12-19T20:07:00.355943: info: Performance: Startup hook 'SetupMaxApp': Running time: 294 ms
+2026-12-19T20:07:00.356116: info: MemoryUsage: V: 879 KB, R: 140 KB, P: 0 Bytes
+2026-12-19T20:07:00.359223: info: Live App: Check for default content
+2026-12-19T20:07:00.362472: info: Live App: Core content folder "/home/ableton/Music/Ableton/Factory Packs" is incomplete
+2026-12-19T20:07:00.362478: info: Live App: Adding Factory Pack directory to directories to repair: "/home/ableton/Music/Ableton/Factory Packs"
+2026-12-19T20:07:00.417868: info: Performance: Startup hook 'DefaultPackInstallationAppStartupHook': Running time: 58 ms
+2026-12-19T20:07:00.429577: info: Live App: Check for package installation
+2026-12-19T20:07:00.429612: info: Performance: Startup hook 'UserTriggeredPackInstallationAppStartupHook': Running time: 0 ms
+2026-12-19T20:07:00.437685: info: Live App: Check lesson init
+2026-12-19T20:07:00.437690: info: Performance: Startup hook 'ShowLessonAppStartupHook': Running time: 0 ms
+2026-12-19T20:07:00.459596: info: Performance: Startup hook 'InitializeContentLibrary': Running time: 0 ms
+2026-12-19T20:07:00.494500: info: Performance: Startup hook 'StartLibraryRescan': Running time: 0 ms
+2026-12-19T20:07:00.496446: info: Performance: Startup hook 'FetchDownloadablePackListFromWeb': Running time: 0 ms
+2026-12-19T20:31:25.140456: info: Default App: Begin SavePrefs
+2026-12-19T20:31:25.142589: info: Default App: End SavePrefs
+2026-12-19T20:31:25.411019: info: Default App: Begin ExchangeDocument
+2026-12-19T20:31:25.411102: info: MemoryUsage: V: 899 KB, R: 141 KB, P: 0 Bytes
+2026-12-19T20:31:25.430478: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:31:25.432643: info: LSongAgent: End SetSongUnit
+2026-12-19T20:31:25.434535: info: Audio time allocations: Large Sysex Events: Capacity/Used/Failures: 7/0/0
+2026-12-19T20:31:25.434588: info: Audio time allocations: Medium Sysex Events: Capacity/Used/Failures: 1985/0/0
+2026-12-19T20:31:25.434593: info: Audio time allocations: Small Sysex Events: Capacity/Used/Failures: 13107/0/0
+2026-12-19T20:31:25.434597: info: Audio time allocations: Max Remote Automation Events: Capacity/Used/Failures: 5041/0/0
+2026-12-19T20:31:25.434600: info: Audio time allocations: Max Device Automation Events: Capacity/Used/Failures: 3196/0/0
+2026-12-19T20:31:25.434604: info: Audio time allocations: Max Device Midi Events: Capacity/Used/Failures: 7710/0/0
+2026-12-19T20:31:25.448030: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:31:25.448209: info: LSongAgent: End SetSongUnit
+2026-12-19T20:31:25.455676: info: Audio time allocations: EventBuffering: Capacity/Used/Failures: 18724/76/0
+2026-12-19T20:31:25.455748: info: Audio time allocations: Parameter Compensate Delay: Capacity/Used/Failures: 524288/0/0
+2026-12-19T20:31:25.475207: info: AMidiIO: Midi Remote Scripts: 
+  MidiRemoteScript 1 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 2 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 3 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 4 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 5 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 6 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 7 [Control Surface="None" Input="None" Output="None"]
+2026-12-19T20:31:25.475219: info: AMidiIO: Takeover Mode: None
+2026-12-19T20:31:25.475284: info: AMidiIO: Midi Devices: 
+  MidiInDevice [Name="Midi Through Port-0", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="Computer Keyboard", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiOutDevice [Name="Midi Through Port-0", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+2026-12-19T20:31:25.475823: info: Default App: End ExchangeDocument
+2026-12-19T20:31:25.475868: info: MemoryUsage: V: 899 KB, R: 142 KB, P: 0 Bytes
+2026-12-19T20:31:25.491189: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:31:25.491926: info: LSongAgent: End SetSongUnit
+2026-12-19T20:31:25.495491: info: Audio time allocations: Large Sysex Events: Capacity/Used/Failures: 7/0/0
+2026-12-19T20:31:25.495549: info: Audio time allocations: Medium Sysex Events: Capacity/Used/Failures: 1985/0/0
+2026-12-19T20:31:25.495555: info: Audio time allocations: Small Sysex Events: Capacity/Used/Failures: 13107/0/0
+2026-12-19T20:31:25.495558: info: Audio time allocations: Max Remote Automation Events: Capacity/Used/Failures: 5041/0/0
+2026-12-19T20:31:25.495562: info: Audio time allocations: Max Device Automation Events: Capacity/Used/Failures: 3196/0/0
+2026-12-19T20:31:25.495566: info: Audio time allocations: Max Device Midi Events: Capacity/Used/Failures: 7710/0/0
+2026-12-19T20:31:25.500024: info: Audio time allocations: Midi Delay: Capacity/Used/Failures: 21845/0/0
+2026-12-19T20:31:25.520880: info: LSongAgent: Begin Destructing
+2026-12-19T20:31:25.521185: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:31:25.521189: info: LSongAgent: End SetSongUnit
+2026-12-19T20:31:25.522443: info: Audio time allocations: EventBuffering: Capacity/Used/Failures: 18724/34/0
+2026-12-19T20:31:25.522670: info: Audio time allocations: Parameter Compensate Delay: Capacity/Used/Failures: 524288/0/0
+2026-12-19T20:31:25.525622: info: Audio time allocations: Midi Delay: Capacity/Used/Failures: 21845/0/0
+2026-12-19T20:31:25.525658: info: Audio In Out: Stop started
+2026-12-19T20:31:25.530291: info: Audio In Out: Begin of UpdateAudioStateStatic
+2026-12-19T20:31:25.530357: info: Audio In Out: Driver Type: ALSA
+2026-12-19T20:31:25.530359: info: Audio In Out: Input Device: No Device
+2026-12-19T20:31:25.530360: info: Audio In Out: Output Device: HD-Audio Generic HDMI 0
+2026-12-19T20:31:25.530370: info: Audio In Out: Driver Error Compensation (ms): 0.00 ms
+2026-12-19T20:31:25.530373: info: Audio In Out: Overall Latency: 8.71 ms
+2026-12-19T20:31:25.530382: info: Audio In Out: End of UpdateAudioStateStatic
+2026-12-19T20:31:25.530460: info: Audio In Out: Stop finished
+2026-12-19T20:31:25.530565: info: Audio In Out: Exit started
+2026-12-19T20:31:25.530570: info: Audio In Out: Exit finished
+2026-12-19T20:31:25.530573: info: LSongAgent: End Destructing
+2026-12-19T20:31:25.530959: info: MidiDeviceManager: Start CloseAllActivatedDevices
+2026-12-19T20:31:25.538099: info: MidiDeviceManager: End CloseAllActivatedDevices
+2026-12-19T20:31:25.540187: info: Audio time allocations: Midi Delay: Capacity/Used/Failures: 21845/0/0
+2026-12-19T20:31:25.540296: info: Audio time allocations: Parameter Compensate Delay: Capacity/Used/Failures: 524288/0/0
+2026-12-19T20:31:25.540414: info: Audio time allocations: EventBuffering: Capacity/Used/Failures: 18724/6/0
+2026-12-19T20:31:25.542054: info: Live App: GlobalExit(): Start
+2026-12-19T20:31:25.555366: info: Audio time allocations: AudioBuffer: Capacity/Used/Failures: 1956/0/0
+2026-12-19T20:31:25.555436: info: Audio time allocations: AudioBuffer: Capacity/Used/Failures: 3744/0/0
+2026-12-19T20:31:25.556083: info: WebConnectStarter: Stop
+2026-12-19T20:31:25.592783: info: Live App: GlobalExit(): End
+2026-12-19T20:31:29.827063: info: #######################################
+2026-12-19T20:31:29.827138: info: Started: Live 11.3.4
+2026-12-19T20:31:29.827140: info: #######################################
+2026-12-19T20:31:29.827147: info: Init: Setup environment
+2026-12-19T20:31:29.996728: info: Init: Version: 'Live 11.3.4' 1114884
+2026-12-19T20:31:29.996750: info: Init: BuildRevisions: e428c95b4d1cd90c834b8d13fe9b7aa6633228a7
+2026-12-19T20:31:29.996753: info: Init: Commit ID: 'e428c95b4d1cd90c834b8d13fe9b7aa6633228a7'
+2026-12-19T20:31:30.001083: info: Init: OS: 'Linux 214e7cbbee58 7.3.6-17-omarchy #1 SMP PREEMPT_DYNAMIC Wed, 09 Dec 2026 04:34:39 +0000 x86_64 x86_64 x86_64 GNU/Linux'
+2026-12-19T20:31:30.001120: info: Init: BuildType: 'Release'
+2026-12-19T20:31:30.001132: info: Init: Pid: 1
+2026-12-19T20:31:30.001227: info: Init: CPU Brand String: ' AMD Ryzen AI 9 HX 370 w/ Radeon 890M'
+2026-12-19T20:31:30.001248: info: Init: CPU Count: 24
+2026-12-19T20:31:30.001254: info: Init: Physical RAM: 50086703104 B
+2026-12-19T20:31:30.001256: info: Init: Address Space: 18446744073709551615 B
+2026-12-19T20:31:30.001257: info: Init: 64-bit Edition
+2026-12-19T20:31:30.254955: info: Init: Checksum 1: 71e6c62a4654c48fa696818215c12ee0
+2026-12-19T20:31:30.387391: info: Init: Checksum 2: 7038061307800e2ba6654c60d8bf63b5
+2026-12-19T20:31:30.519909: info: Init: Checksum 3: 7038061307800e2ba6654c60d8bf63b5
+2026-12-19T20:31:30.524647: info: Licensing: [Variant=Beta]
+2026-12-19T20:31:30.524822: info: Metadata: Initialize XMP system
+2026-12-19T20:31:30.524985: info: Net: Setting up connection framework
+2026-12-19T20:31:30.525333: info: Licensing: Licenses loaded: none
+2026-12-19T20:31:30.525344: info: Licensing: Use server: https://services.ableton.com
+2026-12-19T20:31:30.531695: info: Init: Screen at +0+0: 2560x1600, scale 4
+2026-12-19T20:31:30.557203: info: Init LanguageManager
+2026-12-19T20:31:30.578857: info: Live App: Init usage data writer
+2026-12-19T20:31:30.658163: info: Live App: Begin Init
+2026-12-19T20:31:30.658176: info: Live App: Start as first instance: yes
+2026-12-19T20:31:30.658229: info: Database: Loading database from "/home/ableton/.local/share/Ableton/Live Database/Live-files-53.db"
+2026-12-19T20:31:30.658255: info: Database: Open database '/home/ableton/.local/share/Ableton/Live Database/Live-files-53.db' (key: SQL[2], sqlite 3.30.1)
+2026-12-19T20:31:30.671378: info: Database: Open database '/opt/push3/products/live/Live/AppLive/Resources/Database/filerefmap.db' (key: SQL[3], sqlite 3.30.1)
+2026-12-19T20:31:30.671831: info: Default App: Begin InitApplication
+2026-12-19T20:31:30.700462: info: MemoryUsage: V: 706 KB, R: 76 KB, P: 0 Bytes
+2026-12-19T20:31:30.704645: info: Default App: Begin LoadPrefs
+2026-12-19T20:31:30.704990: info: VuMeter: Use default. MeterUpdateRate = 40
+2026-12-19T20:31:30.705014: info: Audio In Out: Constructor started
+2026-12-19T20:31:30.705025: info: Audio In Out: Constructor finished
+2026-12-19T20:31:30.705482: info: Audio In Out: OnArchitecturesAdded started
+2026-12-19T20:31:30.705500: info: Audio In Out: OnArchitecturesAdded finished
+2026-12-19T20:31:30.891805: info: ALMidiIO: Start EnumerateDevices
+2026-12-19T20:31:30.892636: info: ALMidiIO: End EnumerateDevices
+2026-12-19T20:31:30.893389: info: Audio In Out: Init started
+2026-12-19T20:31:30.893692: info: Audio In Out: Init finished
+2026-12-19T20:31:30.893702: info: LSongAgent: Begin Constructing
+2026-12-19T20:31:30.899509: info: LSongAgent: End Constructing
+2026-12-19T20:31:30.899577: info: MemoryUsage: V: 741 KB, R: 90 KB, P: 0 Bytes
+2026-12-19T20:31:30.899904: info: Audio In Out: AfterRead started
+2026-12-19T20:31:30.899919: info: Audio In Out: AfterRead finished
+2026-12-19T20:31:30.899982: info: MidiDeviceManager: Start OpenAllActivatedDevices
+2026-12-19T20:31:30.930722: info: MidiDeviceManager: End OpenAllActivatedDevices
+2026-12-19T20:31:30.930883: info: ALivePreferences: Begin AfterPreferencesLoaded
+2026-12-19T20:31:30.930901: info: ALivePreferences: Session cookie?: no
+2026-12-19T20:31:30.959153: info: Directories: Core Library Slice dir: [/home/ableton/Music/Ableton/Live 11 Core Library] 
+2026-12-19T20:31:30.959225: info: PluginManager: Scan start ------------------
+2026-12-19T20:31:30.959229: info: PluginManager: Scan end --------------------
+2026-12-19T20:31:30.959257: info: ALivePreferences: End AfterPreferencesLoaded
+2026-12-19T20:31:30.959276: info: Default App: End LoadPrefs
+2026-12-19T20:31:30.959749: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T20:31:30.960271: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T20:31:30.960517: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T20:31:30.960727: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T20:31:30.968429: info: Default App: Performing pre-document setup...
+2026-12-19T20:31:31.018201: info: LiveUi: AddControlled...
+2026-12-19T20:31:31.029650: info: LiveUi: AddControlled: done.
+2026-12-19T20:31:31.029712: info: Default App: Checking whether to restore the document...
+2026-12-19T20:31:31.029762: info: Default App: Begin OnNew
+2026-12-19T20:31:31.031334: info: Default App: TryToLoadTemplate: Default document exists. Going to load "/opt/push3/products/live/Live/AppLive/Resources/Builtin/Templates/DefaultLiveSet.als"'
+2026-12-19T20:31:31.035708: info: Default App: Begin ExchangeDocument
+2026-12-19T20:31:31.035751: info: MemoryUsage: V: 779 KB, R: 94 KB, P: 0 Bytes
+2026-12-19T20:31:31.042957: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:31:31.042975: info: Audio In Out: Start started
+2026-12-19T20:31:31.042981: info: Audio In Out: Internal Start started
+2026-12-19T20:31:31.044760: info: Audio In Out: Begin of UpdateAudioStateStatic
+2026-12-19T20:31:31.046251: info: Audio In Out: Driver Type: ALSA
+2026-12-19T20:31:31.046262: info: Audio In Out: Input Device: No Device
+2026-12-19T20:31:31.046264: info: Audio In Out: Output Device: HD-Audio Generic HDMI 0
+2026-12-19T20:31:31.046273: info: Audio In Out: Input Channels: 0
+2026-12-19T20:31:31.046274: info: Audio In Out: Output Channels: 2
+2026-12-19T20:31:31.046277: info: Audio In Out: Sample Rate: 44100
+2026-12-19T20:31:31.046280: info: Audio In Out: Output Buffer Size: 128 Samples
+2026-12-19T20:31:31.046283: info: Audio In Out: Input Latency: 2.90 ms
+2026-12-19T20:31:31.046285: info: Audio In Out: Output Latency: 5.80 ms
+2026-12-19T20:31:31.046287: info: Audio In Out: Output Latency (with buffering): 5.80 ms
+2026-12-19T20:31:31.046290: info: Audio In Out: Driver Error Compensation (ms): 0.00 ms
+2026-12-19T20:31:31.046291: info: Audio In Out: Overall Latency: 8.71 ms
+2026-12-19T20:31:31.046331: info: Audio In Out: End of UpdateAudioStateStatic
+2026-12-19T20:31:31.046491: info: Audio In Out: Internal Start finished
+2026-12-19T20:31:31.046493: info: Audio In Out: Start finished
+2026-12-19T20:31:31.046799: info: LSongAgent: End SetSongUnit
+2026-12-19T20:31:31.053764: info: Audio time allocations: AudioBuffer: Capacity/Used/Failures: 1000/0/0
+2026-12-19T20:31:31.053845: info: Audio time allocations: AudioBuffer: Capacity/Used/Failures: 1956/0/0
+2026-12-19T20:31:31.066738: info: AMidiIO: Midi Remote Scripts: 
+  MidiRemoteScript 1 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 2 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 3 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 4 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 5 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 6 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 7 [Control Surface="None" Input="None" Output="None"]
+2026-12-19T20:31:31.066750: info: AMidiIO: Takeover Mode: None
+2026-12-19T20:31:31.066820: info: AMidiIO: Midi Devices: 
+  MidiInDevice [Name="Midi Through Port-0", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="Computer Keyboard", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiOutDevice [Name="Midi Through Port-0", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+2026-12-19T20:31:31.066861: info: Default App: End ExchangeDocument
+2026-12-19T20:31:31.066903: info: MemoryUsage: V: 807 KB, R: 104 KB, P: 0 Bytes
+2026-12-19T20:31:31.066925: info: Loading document "/opt/push3/products/live/Live/AppLive/Resources/Builtin/Templates/DefaultLiveSet.als"
+2026-12-19T20:31:31.084738: info: Loaded document was created by Ableton Live 11.2d1
+2026-12-19T20:31:31.084755: info: Default App: Begin ExchangeDocument
+2026-12-19T20:31:31.084780: info: MemoryUsage: V: 809 KB, R: 106 KB, P: 0 Bytes
+2026-12-19T20:31:31.094132: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:31:31.095376: info: LSongAgent: End SetSongUnit
+2026-12-19T20:31:31.099676: info: Audio time allocations: Large Sysex Events: Capacity/Used/Failures: 7/0/0
+2026-12-19T20:31:31.099725: info: Audio time allocations: Medium Sysex Events: Capacity/Used/Failures: 1985/0/0
+2026-12-19T20:31:31.099737: info: Audio time allocations: Small Sysex Events: Capacity/Used/Failures: 13107/0/0
+2026-12-19T20:31:31.099749: info: Audio time allocations: Max Remote Automation Events: Capacity/Used/Failures: 5041/0/0
+2026-12-19T20:31:31.099753: info: Audio time allocations: Max Device Automation Events: Capacity/Used/Failures: 3196/0/0
+2026-12-19T20:31:31.099757: info: Audio time allocations: Max Device Midi Events: Capacity/Used/Failures: 7710/0/0
+2026-12-19T20:31:31.110900: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:31:31.111210: info: LSongAgent: End SetSongUnit
+2026-12-19T20:31:31.119489: info: Audio time allocations: EventBuffering: Capacity/Used/Failures: 18724/18/0
+2026-12-19T20:31:31.119554: info: Audio time allocations: Parameter Compensate Delay: Capacity/Used/Failures: 524288/0/0
+2026-12-19T20:31:31.168465: info: AMidiIO: Midi Remote Scripts: 
+  MidiRemoteScript 1 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 2 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 3 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 4 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 5 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 6 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 7 [Control Surface="None" Input="None" Output="None"]
+2026-12-19T20:31:31.168476: info: AMidiIO: Takeover Mode: None
+2026-12-19T20:31:31.168527: info: AMidiIO: Midi Devices: 
+  MidiInDevice [Name="Midi Through Port-0", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="Computer Keyboard", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiOutDevice [Name="Midi Through Port-0", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+2026-12-19T20:31:31.222611: info: Default App: End ExchangeDocument
+2026-12-19T20:31:31.222697: info: MemoryUsage: V: 817 KB, R: 114 KB, P: 0 Bytes
+2026-12-19T20:31:31.227793: info: Default App: End InitApplication
+2026-12-19T20:31:31.227916: info: Live App: End Init
+2026-12-19T20:31:31.269581: info: Register Ableton URL Handler
+2026-12-19T20:31:31.269713: warning: Could not create linux run script /opt/push3/run_live.sh
+2026-12-19T20:31:31.269729: warning: Could not create mime types file /opt/push3/Ableton-File-Types.xml
+2026-12-19T20:31:31.269790: error: Missing external tool: "xdg-mime"
+2026-12-19T20:31:31.301542: info: Performance: Startup hook 'CloseSplashScreen': Running time: 0 ms
+2026-12-19T20:31:31.320444: info: Performance: Startup hook 'OpenSecondWindowOnStartup': Running time: 0 ms
+2026-12-19T20:31:31.340175: info: WebConnectStarter: Starting up
+2026-12-19T20:31:31.340395: info: WebConnectStarter: WC start disabled
+2026-12-19T20:31:31.340401: info: Performance: Startup hook 'StartWebConnector': Running time: 0 ms
+2026-12-19T20:31:31.360105: info: Performance: Startup hook 'WriteUsageData': Running time: 1 ms
+2026-12-19T20:31:31.380936: info: Exception: The file “/run/user/1000/com.ableton.index.0aa1d2e.txt” could not be opened.
+2026-12-19T20:31:31.381639: info: 
+Exception === Begin stack trace ===
+Exception: /opt/push3/Live(+0x15ab5ba) [0x559236bbd5ba]
+Exception: /opt/push3/Live(+0x164e8ef) [0x559236c608ef]
+Exception: /opt/push3/Live(+0x18fb62b) [0x559236f0d62b]
+Exception: /opt/push3/Live(+0x1686716) [0x559236c98716]
+Exception: /opt/push3/Live(+0x1a0b1f5) [0x55923701d1f5]
+Exception: /opt/push3/Live(+0xf3ae9d) [0x55923654ce9d]
+Exception: /opt/push3/Live(+0xf7e6a4) [0x5592365906a4]
+Exception: /opt/push3/Live(+0x1be0a8e) [0x5592371f2a8e]
+Exception: /opt/push3/Live(+0x1be08ed) [0x5592371f28ed]
+Exception: /opt/push3/Live(+0x1c40594) [0x559237252594]
+Exception: /opt/push3/Live(+0x18e367a) [0x559236ef567a]
+Exception: /opt/push3/Live(+0x1b01446) [0x559237113446]
+Exception: /opt/push3/lib/libQt5Core.so.5(+0x2ec9e3) [0x7f07730ec9e3]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN6QTimer7timeoutENS_14QPrivateSignalE+0x2a) [0x7f07730f109a]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN7QObject5eventEP6QEvent+0x1b5) [0x7f07730e3c25]
+Exception: /opt/push3/lib/libQt5Widgets.so.5(_ZN19QApplicationPrivate13notify_helperEP7QObjectP6QEvent+0x7f) [0x7f0771d6472f]
+Exception: /opt/push3/lib/libQt5Widgets.so.5(_ZN12QApplication6notifyEP7QObjectP6QEvent+0x188) [0x7f0771d6cf18]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN16QCoreApplication15notifyInternal2EP7QObjectP6QEvent+0x118) [0x7f07730b8518]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN14QTimerInfoList14activateTimersEv+0x398) [0x7f077310dbb8]
+Exception: /opt/push3/lib/libQt5Core.so.5(+0x30e3ec) [0x7f077310e3ec]
+Exception: /lib/x86_64-linux-gnu/libglib-2.0.so.0(g_main_context_dispatch+0x27d) [0x7f0772d2817d]
+Exception: /lib/x86_64-linux-gnu/libglib-2.0.so.0(+0x52400) [0x7f0772d28400]
+Exception: /lib/x86_64-linux-gnu/libglib-2.0.so.0(g_main_context_iteration+0x33) [0x7f0772d284a3]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN20QEventDispatcherGlib13processEventsE6QFlagsIN10QEventLoop17ProcessEventsFlagEE+0x5e) [0x7f077310e70e]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN10QEventLoop4execE6QFlagsINS_17ProcessEventsFlagEE+0x11b) [0x7f07730b728b]
+Exception: /opt/push3/lib/libQt5Core.so.5(_ZN16QCoreApplication4execEv+0x7c) [0x7f07730bebcc]
+Exception: /opt/push3/Live(+0x1af70f2) [0x5592371090f2]
+Exception: /lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0xf3) [0x7f076fca2083]
+Exception: /opt/push3/Live(+0xf3874a) [0x55923654a74a]
+Exception === End stack trace ===
+2026-12-19T20:31:31.381682: error: Indexer: Failed to start indexer: The file “/run/user/1000/com.ableton.index.0aa1d2e.txt” could not be opened.
+2026-12-19T20:31:31.381689: info: Performance: Startup hook 'StartIndex': Running time: 1 ms
+2026-12-19T20:31:31.410043: info: Licensing: Applying startup configuration: 00, IsDemo=true
+2026-12-19T20:31:31.424063: info: Performance: Startup hook 'CheckRegistrationAppStartupHook': Running time: 23 ms
+2026-12-19T20:31:31.441280: info: Audio time allocations: Midi Delay: Capacity/Used/Failures: 21845/0/0
+2026-12-19T20:31:31.441583: info: Performance: Startup hook 'FileSystemEndUpdate': Running time: 0 ms
+2026-12-19T20:31:31.752642: info: Max: Version 8.5.4
+2026-12-19T20:31:31.752911: info: Performance: Startup hook 'SetupMaxApp': Running time: 284 ms
+2026-12-19T20:31:31.753080: info: MemoryUsage: V: 879 KB, R: 140 KB, P: 0 Bytes
+2026-12-19T20:31:31.755297: info: Link: Disabled
+2026-12-19T20:31:31.756536: info: Live App: Check for default content
+2026-12-19T20:31:31.759775: info: Live App: Core content folder "/home/ableton/Music/Ableton/Factory Packs" is incomplete
+2026-12-19T20:31:31.759780: info: Live App: Adding Factory Pack directory to directories to repair: "/home/ableton/Music/Ableton/Factory Packs"
+2026-12-19T20:31:31.815200: info: Performance: Startup hook 'DefaultPackInstallationAppStartupHook': Running time: 59 ms
+2026-12-19T20:31:31.826265: info: Live App: Check for package installation
+2026-12-19T20:31:31.826306: info: Performance: Startup hook 'UserTriggeredPackInstallationAppStartupHook': Running time: 0 ms
+2026-12-19T20:31:31.836490: info: Live App: Check lesson init
+2026-12-19T20:31:31.836506: info: Performance: Startup hook 'ShowLessonAppStartupHook': Running time: 0 ms
+2026-12-19T20:31:31.857313: info: Performance: Startup hook 'InitializeContentLibrary': Running time: 0 ms
+2026-12-19T20:31:31.891704: info: Performance: Startup hook 'StartLibraryRescan': Running time: 0 ms
+2026-12-19T20:31:31.894047: info: Performance: Startup hook 'FetchDownloadablePackListFromWeb': Running time: 0 ms
+2026-12-19T20:32:05.155868: info: Default App: Begin SavePrefs
+2026-12-19T20:32:05.157780: info: Default App: End SavePrefs
+2026-12-19T20:32:05.582732: info: Default App: Begin ExchangeDocument
+2026-12-19T20:32:05.582794: info: MemoryUsage: V: 899 KB, R: 141 KB, P: 0 Bytes
+2026-12-19T20:32:05.607982: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:32:05.609676: info: LSongAgent: End SetSongUnit
+2026-12-19T20:32:05.611665: info: Audio time allocations: Large Sysex Events: Capacity/Used/Failures: 7/0/0
+2026-12-19T20:32:05.611741: info: Audio time allocations: Medium Sysex Events: Capacity/Used/Failures: 1985/0/0
+2026-12-19T20:32:05.611748: info: Audio time allocations: Small Sysex Events: Capacity/Used/Failures: 13107/0/0
+2026-12-19T20:32:05.611753: info: Audio time allocations: Max Remote Automation Events: Capacity/Used/Failures: 5041/0/0
+2026-12-19T20:32:05.611758: info: Audio time allocations: Max Device Automation Events: Capacity/Used/Failures: 3196/0/0
+2026-12-19T20:32:05.611763: info: Audio time allocations: Max Device Midi Events: Capacity/Used/Failures: 7710/0/0
+2026-12-19T20:32:05.625267: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:32:05.625458: info: LSongAgent: End SetSongUnit
+2026-12-19T20:32:05.631758: info: Audio time allocations: EventBuffering: Capacity/Used/Failures: 18724/76/0
+2026-12-19T20:32:05.631814: info: Audio time allocations: Parameter Compensate Delay: Capacity/Used/Failures: 524288/0/0
+2026-12-19T20:32:05.654141: info: AMidiIO: Midi Remote Scripts: 
+  MidiRemoteScript 1 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 2 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 3 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 4 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 5 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 6 [Control Surface="None" Input="None" Output="None"]
+  MidiRemoteScript 7 [Control Surface="None" Input="None" Output="None"]
+2026-12-19T20:32:05.654153: info: AMidiIO: Takeover Mode: None
+2026-12-19T20:32:05.654215: info: AMidiIO: Midi Devices: 
+  MidiInDevice [Name="Midi Through Port-0", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="input", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiInDevice [Name="Computer Keyboard", Track=true, Sync=false, Remote=false, MPE=false, MIDI Clock Sync Delay=0, Sync Type="MIDI Clock", MTC Frame Rate="All", MTC Start Offset=0]
+  MidiOutDevice [Name="Midi Through Port-0", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+  MidiOutDevice [Name="input", Track=false, Sync=false, Remote=false, MIDI Clock Sync Delay=0, MIDI Clock Type="Song"]
+2026-12-19T20:32:05.654769: info: Default App: End ExchangeDocument
+2026-12-19T20:32:05.654802: info: MemoryUsage: V: 899 KB, R: 142 KB, P: 0 Bytes
+2026-12-19T20:32:05.668583: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:32:05.669254: info: LSongAgent: End SetSongUnit
+2026-12-19T20:32:05.672666: info: Audio time allocations: Large Sysex Events: Capacity/Used/Failures: 7/0/0
+2026-12-19T20:32:05.672747: info: Audio time allocations: Medium Sysex Events: Capacity/Used/Failures: 1985/0/0
+2026-12-19T20:32:05.672753: info: Audio time allocations: Small Sysex Events: Capacity/Used/Failures: 13107/0/0
+2026-12-19T20:32:05.672757: info: Audio time allocations: Max Remote Automation Events: Capacity/Used/Failures: 5041/0/0
+2026-12-19T20:32:05.672760: info: Audio time allocations: Max Device Automation Events: Capacity/Used/Failures: 3196/0/0
+2026-12-19T20:32:05.672764: info: Audio time allocations: Max Device Midi Events: Capacity/Used/Failures: 7710/0/0
+2026-12-19T20:32:05.677701: info: Audio time allocations: Midi Delay: Capacity/Used/Failures: 21845/0/0
+2026-12-19T20:32:05.702159: info: LSongAgent: Begin Destructing
+2026-12-19T20:32:05.702451: info: LSongAgent: Begin SetSongUnit
+2026-12-19T20:32:05.702453: info: LSongAgent: End SetSongUnit
+2026-12-19T20:32:05.702593: info: Audio time allocations: EventBuffering: Capacity/Used/Failures: 18724/34/0
+2026-12-19T20:32:05.702912: info: Audio time allocations: Parameter Compensate Delay: Capacity/Used/Failures: 524288/0/0
+2026-12-19T20:32:05.703359: info: Audio time allocations: Midi Delay: Capacity/Used/Failures: 21845/0/0
+2026-12-19T20:32:05.703394: info: Audio In Out: Stop started
+2026-12-19T20:32:05.708370: info: Audio In Out: Begin of UpdateAudioStateStatic
+2026-12-19T20:32:05.708463: info: Audio In Out: Driver Type: ALSA
+2026-12-19T20:32:05.708465: info: Audio In Out: Input Device: No Device
+2026-12-19T20:32:05.708466: info: Audio In Out: Output Device: HD-Audio Generic HDMI 0
+2026-12-19T20:32:05.708477: info: Audio In Out: Driver Error Compensation (ms): 0.00 ms
+2026-12-19T20:32:05.708480: info: Audio In Out: Overall Latency: 8.71 ms
+2026-12-19T20:32:05.708494: info: Audio In Out: End of UpdateAudioStateStatic
+2026-12-19T20:32:05.708629: info: Audio In Out: Stop finished
+2026-12-19T20:32:05.708774: info: Audio In Out: Exit started
+2026-12-19T20:32:05.708777: info: Audio In Out: Exit finished
+2026-12-19T20:32:05.708778: info: LSongAgent: End Destructing
+2026-12-19T20:32:05.709036: info: MidiDeviceManager: Start CloseAllActivatedDevices
+2026-12-19T20:32:05.714077: info: MidiDeviceManager: End CloseAllActivatedDevices
+2026-12-19T20:32:05.716189: info: Audio time allocations: Midi Delay: Capacity/Used/Failures: 21845/0/0
+2026-12-19T20:32:05.716245: info: Audio time allocations: Parameter Compensate Delay: Capacity/Used/Failures: 524288/0/0
+2026-12-19T20:32:05.716350: info: Audio time allocations: EventBuffering: Capacity/Used/Failures: 18724/6/0
+2026-12-19T20:32:05.717597: info: Live App: GlobalExit(): Start
+2026-12-19T20:32:05.731024: info: Audio time allocations: AudioBuffer: Capacity/Used/Failures: 1956/0/0
+2026-12-19T20:32:05.731135: info: Audio time allocations: AudioBuffer: Capacity/Used/Failures: 3744/0/0
+2026-12-19T20:32:05.731761: info: WebConnectStarter: Stop
+2026-12-19T20:32:05.770742: info: Live App: GlobalExit(): End

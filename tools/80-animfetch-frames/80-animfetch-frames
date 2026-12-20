@@ -1,0 +1,29 @@
+#!/bin/bash
+# Make the animfetch screensaver frames again in the new theme's colours.
+# 2026-12-19, Claude Code session, asked by kingof9x: the colours are saved in the frames,
+# so without this the animfetch animation kept the old theme. Runs in the background
+# (about 1-2 s). New pins use the new colours; a running pin keeps the old ones.
+# The exporter is examples/animfetch_frames.rs in ~/Work/omarchy-screensaver.
+SRC="$HOME/Work/omarchy-screensaver"
+ANIM="$HOME/.config/animfetch/anim"
+NAME=nynex-screensaver
+LOGO="$HOME/.config/omarchy/branding/about.txt"
+LOG="${XDG_STATE_HOME:-$HOME/.local/state}/animfetch-frames.log"
+
+[[ -d $SRC && -d $ANIM/$NAME && -r $LOGO ]] || exit 0
+
+(
+  exec >"$LOG" 2>&1
+  date
+  cd "$SRC" || exit 1
+  cargo build --release --example animfetch_frames || exit 1
+  tmp=$(mktemp -d "$ANIM/../.frames.XXXXXX") || exit 1
+  if ./target/release/examples/animfetch_frames "$LOGO" "$tmp" 46 23 4; then
+    old="$ANIM/../.frames-old.$$"
+    mv "$ANIM/$NAME" "$old" && mv "$tmp" "$ANIM/$NAME" && rm -rf "$old"
+  else
+    rm -rf "$tmp"
+    exit 1
+  fi
+) </dev/null &
+disown

@@ -1,0 +1,10 @@
+#!/bin/bash
+# 2026-12-19, Claude Code session, asked by kingof9x: fetch (areofyl/fetch) cannot
+# run commands, so its NYNEX.OS line is static text. After each Omarchy update,
+# write the new version into ~/.config/fetch/config, the same as fastfetch shows.
+# 2026-12-19 (later): also the saved sets in ~/.config/fetch/saved/*/config (fetch -L).
+version=$(omarchy-version 2>/dev/null) || exit 0
+for config in "$HOME/.config/fetch/config" "$HOME"/.config/fetch/saved/*/config; do
+  [ -f "$config" ] || continue
+  sed -i "s|^custom_OS=NYNEX.OS (Omarchy .*)\$|custom_OS=NYNEX.OS (Omarchy $version)|" "$config"
+done
