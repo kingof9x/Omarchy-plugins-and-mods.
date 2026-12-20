@@ -169,3 +169,10 @@ ignore	-	~/Work/omarchy-plugins-and-mods
 # 2026-12-12: ~/Work/github holds clones of GitHub repos (GitHub Sync); serato-linux is paused work (DJM-S9).
 ignore	-	~/Work/github
 ignore	-	~/Work/serato-linux
+
+# Found by the Change History sync on 2026-12-19
+file	tools/30-fetch-nynex-version/30-fetch-nynex-version	~/.config/omarchy/hooks/post-update.d/30-fetch-nynex-version
+file	tools/70-amdtop-theme/70-amdtop-theme	~/.config/omarchy/hooks/theme-set.d/70-amdtop-theme
+file	tools/80-animfetch-frames/80-animfetch-frames	~/.config/omarchy/hooks/theme-set.d/80-animfetch-frames
+dir	tools/ableton linux	~/Work/ableton linux
+dir	tools/gta6	~/Work/gta6

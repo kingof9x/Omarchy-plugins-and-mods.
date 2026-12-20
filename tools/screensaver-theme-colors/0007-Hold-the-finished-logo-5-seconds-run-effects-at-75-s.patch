@@ -1,0 +1,166 @@
+From 8de7384b5039c01d06843f32fb83c52e2e861f25 Mon Sep 17 00:00:00 2001
+From: kingof9x <5854946+kingof9x@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 18:33:21 -0800
+Subject: [PATCH 07/10] Hold the finished logo 5 seconds; run effects at 75%
+ speed
+
+kingof9x found the effects fast, and each one switched to the next at
+once with no time to see the finished logo. The overlay now steps ttfx
+at ENGINE_RATE 90 (ttfx's configured rate and the redraw stay at 120),
+and holds the last picture for 5 seconds of engine ticks before it
+starts the next effect.
+
+Task: 2026-12-19-screensaver-hold-speed
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/engine.rs  | 43 +++++++++++++++++++++++++++++++++----------
+ src/wayland.rs |  4 ++--
+ tests/hold.rs  | 31 +++++++++++++++++++++++++++++++
+ 3 files changed, 66 insertions(+), 12 deletions(-)
+ create mode 100644 tests/hold.rs
+
+diff --git a/src/engine.rs b/src/engine.rs
+index 83f6755..d42a881 100644
+--- a/src/engine.rs
++++ b/src/engine.rs
+@@ -33,6 +33,8 @@ pub struct Animation {
+     rows: i32,
+     /// With theme colours on: the light accent tint for default-grey and white characters.
+     white_to: Option<[u8; 3]>,
++    /// Engine ticks left to hold the finished picture; 0 while an effect runs.
++    hold_left: u32,
+ }
+ 
+ impl Animation {
+@@ -54,6 +56,7 @@ impl Animation {
+             cols,
+             rows,
+             white_to,
++            hold_left: 0,
+         })
+     }
+ 
+@@ -80,7 +83,11 @@ impl Animation {
+ 
+     /// Advances the simulation while deferring VT parsing until presentation.
+     pub fn advance_deferred(&mut self) -> Result<()> {
+-        self.pending_frame = Some(self.next_frame()?);
++        let frame = self.next_frame()?;
++        // An empty frame is a held one: keep the picture as it is.
++        if !frame.is_empty() {
++            self.pending_frame = Some(frame);
++        }
+         Ok(())
+     }
+ 
+@@ -94,16 +101,27 @@ impl Animation {
+     }
+ 
+     fn next_frame(&mut self) -> Result<String> {
+-        match self.running.effect.next_frame(&mut self.running.ctx) {
+-            Some(frame) => Ok(frame),
+-            None => {
+-                self.running = build_effect(&self.input, &self.options, self.cols, self.rows)?;
+-                self.running
+-                    .effect
+-                    .next_frame(&mut self.running.ctx)
+-                    .ok_or_else(|| anyhow!("ttfx effect '{}' produced no frame", self.running.name))
++        // Hold the finished picture before the next effect (2026-12-19, asked by kingof9x: each
++        // effect switched to the next at once, with no time to see the finished logo).
++        if self.hold_left > 0 {
++            self.hold_left -= 1;
++            if self.hold_left > 0 {
++                return Ok(String::new());
++            }
++        } else {
++            match self.running.effect.next_frame(&mut self.running.ctx) {
++                Some(frame) => return Ok(frame),
++                None => {
++                    self.hold_left = HOLD_TICKS;
++                    return Ok(String::new());
++                }
+             }
+         }
++        self.running = build_effect(&self.input, &self.options, self.cols, self.rows)?;
++        self.running
++            .effect
++            .next_frame(&mut self.running.ctx)
++            .ok_or_else(|| anyhow!("ttfx effect '{}' produced no frame", self.running.name))
+     }
+ 
+     pub fn cells(&self) -> &[Cell] {
+@@ -221,8 +239,13 @@ fn pick_effect(
+     Ok((name, command))
+ }
+ 
+-/// ttfx steps and the overlay redraws at this rate.
++/// ttfx's configured rate and the overlay redraw rate.
+ pub const FRAME_RATE: u32 = 120;
++/// The rate at which the overlay steps ttfx: 90 runs every effect at 75% of the speed of
++/// FRAME_RATE (2026-12-19, asked by kingof9x: the effects seemed too fast).
++pub const ENGINE_RATE: u32 = 90;
++/// Engine ticks to hold the finished picture before the next effect: 5 seconds.
++const HOLD_TICKS: u32 = ENGINE_RATE * 5;
+ 
+ fn terminal_config(options: &Options, cols: i32, rows: i32) -> TerminalConfig {
+     TerminalConfig {
+diff --git a/src/wayland.rs b/src/wayland.rs
+index 844ce71..92eb57f 100644
+--- a/src/wayland.rs
++++ b/src/wayland.rs
+@@ -43,7 +43,7 @@ use wayland_client::{
+ };
+ 
+ use crate::{
+-    engine::{Animation, FRAME_RATE},
++    engine::{Animation, ENGINE_RATE, FRAME_RATE},
+     options::Options,
+     raster::{Damage, Rasterizer},
+     vt::Cell,
+@@ -235,7 +235,7 @@ impl App {
+             self.exit = true;
+             return;
+         }
+-        let frame_duration = Duration::from_secs_f64(1.0 / FRAME_RATE as f64);
++        let frame_duration = Duration::from_secs_f64(1.0 / ENGINE_RATE as f64);
+         let mut catchup = 0;
+         while now >= self.next_engine_tick && catchup < 8 {
+             if let Some(animation) = &mut self.animation
+diff --git a/tests/hold.rs b/tests/hold.rs
+new file mode 100644
+index 0000000..11c2366
+--- /dev/null
++++ b/tests/hold.rs
+@@ -0,0 +1,31 @@
++//! The finished picture stays for 5 seconds of engine ticks before the next effect
++//! (2026-12-19, asked by kingof9x).
++use omarchy_launch_screensaver::{engine::Animation, options::Options};
++
++#[test]
++fn the_finished_picture_holds_before_the_next_effect() {
++    let options = Options { effect: Some("print".into()), theme_colors: Some(false), seed: Some(1), ..Options::default() };
++    let mut animation = Animation::new("NYNEX".into(), options, 20, 3).unwrap();
++    // Run the effect to its end: the last frame that changed the grid.
++    let mut ticks = 0;
++    let mut last_change = 0;
++    while ticks < 20_000 {
++        ticks += 1;
++        if animation.advance().unwrap() {
++            last_change = ticks;
++        }
++        if ticks > last_change + 30 {
++            break;
++        }
++    }
++    let finished: Vec<_> = animation.cells().to_vec();
++    // Nothing changes for the rest of the hold (5 s at 90 ticks a second, minus what we ran).
++    let still = 450 - (ticks - last_change) - 2;
++    for _ in 0..still {
++        assert!(!animation.advance().unwrap());
++    }
++    assert_eq!(animation.cells(), &finished[..]);
++    // Then the next effect starts and the picture changes.
++    let changed = (0..200).any(|_| animation.advance().unwrap());
++    assert!(changed);
++}

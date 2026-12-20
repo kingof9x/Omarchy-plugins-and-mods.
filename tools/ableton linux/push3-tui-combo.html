@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Push 3 Live: combined terminal interface</title>
+<style>
+  :root { --bg:#0e0c0b; --panel:#171412; --line:#3a322c; --fg:#e8e2dc; --dim:#7d746c;
+          --acc:#ff8a3d; --ok:#7fd07a; --warn:#f0c04a; --bad:#ff6b6b; --cy:#59d6e8; --vi:#b48cff; }
+  body { margin:0; padding:24px 12px 48px; background:var(--bg); color:var(--fg);
+         font-family: ui-sans-serif, system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 500; margin: 0 0 4px; }
+  h2 { font-size: 15px; font-weight: 500; color: var(--dim); margin: 28px 0 8px; }
+  p { color: var(--dim); font-size: 14px; line-height: 1.6; margin: 0 0 12px; }
+  pre { font-family: "JetBrains Mono", "OpenDyslexicM Nerd Font Mono", ui-monospace, monospace;
+        font-size: 12px; line-height: 1.3; background: var(--panel);
+        border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
+        overflow-x: auto; margin: 0; }
+  .a{color:var(--acc)} .g{color:var(--ok)} .w{color:var(--warn)} .r{color:var(--bad)}
+  .m{color:var(--dim)} .c{color:var(--cy)} .v{color:var(--vi)}
+  .p1{background:#c2410c;color:#fff} .p2{background:#0e7490;color:#fff} .p3{background:#7c3aed;color:#fff}
+  .p4{background:#15803d;color:#fff} .p5{background:#b45309;color:#fff} .p6{background:#be185d;color:#fff}
+  .pe{background:#24201d;color:#5a524b} .cur{outline:1px solid var(--acc)}
+  .glow{color:#ffb27a;text-shadow:0 0 6px #ff8a3d}
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 8px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 500; }
+  td code { color: var(--acc); }
+  .tag { display:inline-block; font-size:11px; padding:1px 6px; border-radius:6px; margin-right:4px; }
+  .both { background:#1f3a24; color:#9be59a; } .gh { background:#3a2a17; color:#ffb27a; }
+</style>
+</head>
+<body>
+<main>
+<h1>Combined layout: clip grid + device view, with a command line</h1>
+<p>Mock-up of one full-screen TUI (about 120 x 40 cells). The top half is the clip grid (A). The bottom half follows the selection and shows the device of the selected track (B). Press <code style="color:var(--acc)">:</code> for the command line (C).</p>
+
+<pre><span class="a">◉ live-tui</span>  Twilight of Eclipse   <span class="g glow">▶ 17.2.1</span>   122.00 BPM   4/4   <span class="m">♩ ●○○○</span>   <span class="m">CPU</span> <span class="g">▁▂▂▃▂▂▁</span> 23%   <span class="m">44.1k/128</span>   <span class="r">● REC</span> <span class="m">off</span>
+<span class="m">─────────────────────────────────────────────────────────────────────────────────────────────────────────────────</span>
+ <span class="p1"> 1 Drums     </span> <span class="p2"> 2 Bass      </span> <span class="p3"> 3 Keys      </span> <span class="p4"> 4 Pad       </span> <span class="p5"> 5 Lead      </span> <span class="p6"> 6 FX        </span>  <span class="m">SCENES</span>
+ <span class="p1"> ▶ Beat A    </span> <span class="p2"> ▶ Sub Line  </span> <span class="pe">   Chords 1  </span> <span class="pe">   Swell     </span> <span class="pe">   ·         </span> <span class="pe">   ·         </span>  <span class="g">▶</span> Intro
+ <span class="pe">   Beat B    </span> <span class="pe">   Octaves   </span> <span class="p3 glow"> ◆ Chords 2  </span> <span class="pe">   Drone     </span> <span class="pe">   Hook      </span> <span class="pe">   Riser     </span>    Verse
+ <span class="pe">   Fill      </span> <span class="pe">   ·         </span> <span class="pe">   Arp       </span> <span class="pe">   ·         </span> <span class="pe cur">   Hook 2    </span> <span class="pe">   ·         </span>    Drop
+ <span class="m"> ▕▇▇▇▇▇▅▃▏ -6  ▕▇▇▇▇▅▃▁▏ -9  ▕▇▇▅▃▁  ▏-14  ▕▇▅▂    ▏-18  ▕        ▏ -∞  ▕        ▏ -∞</span>
+ <span class="m"> M S ● ◐ C     M S ● ◐ C     M S ● ◐ C     M S ● ◐ L12   M <span class="w">S</span> <span class="r">●</span> ◐ C     M S ● ◐ C</span>
+<span class="m">───────────────────────────────────── </span><span class="p3"> 3 Keys </span><span class="m"> › Instrument Rack › </span><span class="a">Wavetable</span><span class="m"> ─────────────────── bank 1/4 Oscillators ─</span>
+  <span class="m">OSC 1  Basic Shapes</span>                     <span class="m">FILTER  MS2 12dB</span>                      <span class="m">CLIP  Chords 2   1.1 – 5.1</span>
+  <span class="c">⠀⠀⢀⣴⣿⣿⣦⡀⠀⠀⠀⠀⢀⣴⣿⣿⣦⡀⠀⠀⠀⠀⢀⣴⣿⣿⣦⡀⠀⠀</span>           <span class="a">⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠙⢦⡀</span>                        <span class="v">██▌  ██▌      ███▌  █▌ ██▌</span>  C4
+  <span class="c">⠀⣰⣿⣿⣿⣿⣿⣿⣆⠀⠀⣰⣿⣿⣿⣿⣿⣿⣆⠀⠀⣰⣿⣿⣿⣿⣿⣿⣆⠀</span>           <span class="a">            ⠈⢧</span>                        <span class="v">   ▐██▌   ██▌        ██▌   </span>  A3
+  <span class="c">⣴⣿⣿⣿⣿⣿⣿⣿⣿⣦⣴⣿⣿⣿⣿⣿⣿⣿⣿⣦⣴⣿⣿⣿⣿⣿⣿⣿⣿⣦</span>  <span class="m">pos 0.56</span>  <span class="a">             ⠘⣆⡀</span>  <span class="m">2.41 kHz</span>          <span class="v">█▌      ██▌  ███▌     ██▌  </span>  E3
+                                          <span class="a">               ⠈⠓⠦⠤⣀⣀</span>  <span class="m">res 0.21</span>    <span class="m">▏    ▏    ▏    ▏    ▏ </span><span class="a glow">│</span><span class="m">  playhead</span>
+
+  <span class="a">╭─────╮</span>   <span class="a">╭─────╮</span>   <span class="a">╭─────╮</span>   <span class="a">╭─────╮</span>   <span class="a glow">╭─────╮</span>   <span class="a">╭─────╮</span>   <span class="a">╭─────╮</span>   <span class="a">╭─────╮</span>
+  <span class="a">│ ◜ ◝ │</span>   <span class="a">│ ◜ ◝ │</span>   <span class="a">│ ◜   │</span>   <span class="a">│ ◜ ◝ │</span>   <span class="a glow">│ ◜ ◝ │</span>   <span class="a">│ ◜   │</span>   <span class="a">│ ◟   │</span>   <span class="a">│ ◜ ◝ │</span>
+  <span class="a">│  ╱  │</span>   <span class="a">│   ╲ │</span>   <span class="a">│ ╲   │</span>   <span class="a">│  │  │</span>   <span class="a glow">│   ╲ │</span>   <span class="a">│ ╲   │</span>   <span class="a">│ ─   │</span>   <span class="a">│  ╱  │</span>
+  <span class="a">╰─────╯</span>   <span class="a">╰─────╯</span>   <span class="a">╰─────╯</span>   <span class="a">╰─────╯</span>   <span class="a glow">╰─────╯</span>   <span class="a">╰─────╯</span>   <span class="a">╰─────╯</span>   <span class="a">╰─────╯</span>
+  Osc1 Pos  Osc1 Gn   Osc2 Pos  Osc2 Gn   <span class="a">Filt Frq</span>  Filt Res  Env Atk   Env Rel
+    0.56    -3.0 dB     0.24    -8.5 dB   <span class="a">2.41 kHz</span>    0.21      4 ms     480 ms
+<span class="m">─────────────────────────────────────────────────────────────────────────────────────────────────────────────────</span>
+ <span class="a">:</span>launch 3 2 <span class="m">▍</span>                                                 <span class="m">tab view · hjkl grid · 1–8 encoder · ↑↓ value · : command</span></pre>
+
+<h2>What each part needs from the terminal</h2>
+<table>
+<tr><th>Part</th><th>Technique</th><th>Terminals</th></tr>
+<tr><td>Clip colors, track colors</td><td>24-bit color (truecolor) as cell backgrounds, the same colors as the Push pads</td><td><span class="tag both">Ghostty</span><span class="tag both">Alacritty</span></td></tr>
+<tr><td>Meters, CPU graph</td><td>Eighth blocks <code>▁▂▃▄▅▆▇█</code> give 8 steps in one cell</td><td><span class="tag both">Ghostty</span><span class="tag both">Alacritty</span></td></tr>
+<tr><td>Waveform, wavetable, filter curve</td><td>Braille characters <code>⠀–⣿</code>: 2 x 4 dots per cell, so 8 times the resolution of plain text</td><td><span class="tag both">Ghostty</span><span class="tag both">Alacritty</span></td></tr>
+<tr><td>Piano roll (clip notes)</td><td>Half and quarter blocks <code>▌▐▀▄</code>, or sextants (Unicode 13) for 2 x 3 pixels per cell</td><td><span class="tag both">Ghostty</span><span class="tag both">Alacritty</span></td></tr>
+<tr><td>Encoder arcs</td><td>Box-drawing and arc characters; or a real round knob as an image</td><td><span class="tag both">text: both</span><span class="tag gh">image: Ghostty</span></td></tr>
+<tr><td>Push-style display images (device graphics, album-like art, the real Push screen)</td><td>Kitty graphics protocol: the program sends PNG or raw pixels, and the terminal draws them in the cell grid</td><td><span class="tag gh">Ghostty only</span></td></tr>
+<tr><td>Smooth 60 fps meters and playhead</td><td>Synchronized output (mode 2026): the terminal shows a full frame at a time, with no flicker</td><td><span class="tag both">Ghostty</span><span class="tag both">Alacritty</span></td></tr>
+<tr><td>Glow, bloom, CRT look</td><td>Ghostty custom shaders (GLSL) on the whole terminal; the TUI only uses bright colors</td><td><span class="tag gh">Ghostty only</span></td></tr>
+<tr><td>Mouse: click clips, drag encoders</td><td>SGR mouse mode with pixel position (mode 1016) for fine drags</td><td><span class="tag both">Ghostty</span><span class="tag both">Alacritty</span></td></tr>
+</table>
+</main>
+</body>
+</html>

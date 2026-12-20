@@ -1,0 +1,120 @@
+From bf3f5a5326cafac3496e47ebb8a7b42c6b93345d Mon Sep 17 00:00:00 2001
+From: kingof9x <5854946+kingof9x@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 17:14:36 -0800
+Subject: [PATCH 03/10] Theme colours: keep a theme's second vivid hue; skip
+ thunderstorm
+
+Hack the Planet has an orange accent and a purple (#b44bff) in its border
+gradient. The accent pull sent every purple and blue effect default to
+orange or red, so the purple never showed. A colourful effect colour far
+from the accent's hue now goes to the palette's vivid colours of its own
+hue when there are any. Orange-only themes work as before.
+
+thunderstorm paints its rain a fixed aaaaff that no option reaches; it
+showed as blue streaks. It is now left out with theme colours on, like
+blackhole.
+
+Task: 2026-12-19-screensaver-theme-purple
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/theme.rs | 60 +++++++++++++++++++++++++++++++++++++++++++++++-----
+ 1 file changed, 55 insertions(+), 5 deletions(-)
+
+diff --git a/src/theme.rs b/src/theme.rs
+index 48d995c..cfffe66 100644
+--- a/src/theme.rs
++++ b/src/theme.rs
+@@ -20,8 +20,10 @@ pub struct Palette {
+ }
+ 
+ /// Effects with colours hard-coded in ttfx that no option reaches. `blackhole`'s explosion uses a
+-/// fixed six-colour list and ignores its own `--star-colors` (ttfx v0.5.1).
+-pub const IGNORES_THEME: &[&str] = &["blackhole"];
++/// fixed six-colour list and ignores its own `--star-colors` (ttfx v0.5.1). `thunderstorm` paints
++/// its rain a fixed periwinkle `aaaaff` (added 2026-12-19, asked by kingof9x: it showed as blue
++/// streaks in the purple Hack the Planet theme).
++pub const IGNORES_THEME: &[&str] = &["blackhole", "thunderstorm"];
+ 
+ /// Where `omarchy-theme-set` stages the active theme.
+ fn colors_path() -> Option<PathBuf> {
+@@ -203,21 +205,49 @@ fn lifted(l: f32, c: f32) -> f32 {
+ /// as HUE_WEIGHT; it only acts between colours of similar lightness and chroma.
+ const ACCENT_PULL: f32 = 0.5;
+ 
++/// From this OKLCh chroma a palette colour is vivid enough to stand for a hue of its own.
++const VIVID_CHROMA: f32 = 0.12;
++/// A colourful effect colour keeps its hue when the palette has a vivid colour within this many
++/// degrees of it (OKLCh).
++const OWN_HUE_RANGE: f32 = 45.0;
++
+ /// The palette colour closest to `rgb`: lightness and chroma as in OKLab, hue weighted down, and
+ /// colourful targets pulled toward the accent's hue.
++///
++/// 2026-12-19, asked by kingof9x: a theme whose look has a second vivid hue (Hack the Planet:
++/// orange accent, purple #b44bff in the border gradient) lost it, because the accent pull sent
++/// every purple and blue default to orange or red, and the lavender greys showed as blue. Now a
++/// colourful effect colour far from the accent's hue goes to the palette's vivid colours of its
++/// own hue when there are any (purple to the theme's purple). Without such a colour, as in an
++/// orange-only theme, the accent pull works as before.
+ pub fn nearest(rgb: Rgb, palette: &Palette) -> Rgb {
+     let [tl, tc, th] = oklch(rgb);
+     let tl = lifted(tl, tc);
+     let accent_hue = palette.accent.filter(|_| tc >= NEUTRAL_CHROMA).map(|accent| oklch(accent)[2]);
++    let own_hue: Vec<Rgb> = match accent_hue {
++        Some(ah) if hue_distance(th.to_degrees(), ah.to_degrees()) > ACCENT_HUE_RANGE => palette
++            .colours
++            .iter()
++            .copied()
++            .filter(|candidate| {
++                let [_, c, h] = oklch(*candidate);
++                c >= VIVID_CHROMA && hue_distance(th.to_degrees(), h.to_degrees()) <= OWN_HUE_RANGE
++            })
++            .collect(),
++        _ => Vec::new(),
++    };
++    let pull_on = own_hue.is_empty();
+     let distance = |candidate: &Rgb| {
+         let [l, c, h] = oklch(*candidate);
+         // OKLab's own hue term, 2·sqrt(c1·c2)·sin(Δh/2), scaled by HUE_WEIGHT.
+         let dh = 2.0 * (tc * c).sqrt() * ((th - h) / 2.0).sin();
+-        let pull = accent_hue.map_or(0.0, |ah| (2.0 * c * ((h - ah) / 2.0).sin()).powi(2));
++        let pull = accent_hue
++            .filter(|_| pull_on)
++            .map_or(0.0, |ah| (2.0 * c * ((h - ah) / 2.0).sin()).powi(2));
+         (tl - l).powi(2) + (tc - c).powi(2) + HUE_WEIGHT * dh.powi(2) + ACCENT_PULL * pull
+     };
+-    palette
+-        .colours
++    let candidates = if own_hue.is_empty() { &palette.colours } else { &own_hue };
++    candidates
+         .iter()
+         .copied()
+         .min_by(|a, b| distance(a).total_cmp(&distance(b)))
+@@ -353,6 +383,26 @@ hyprland_active_border = "rgba(f59145ee) rgba(ff5a1fee) rgba(ffc48aee) 45deg"
+         assert_eq!(nearest([0xff, 0xff, 0xff], &palette), [0xe8, 0xe4, 0xdc]);
+     }
+ 
++    const PURPLE_LOOK: &str = r##"
++accent = "#ff7a1a"
++background = "#0d0a14"
++foreground = "#f3e6dc"
++light_foreground = "#cbb8d8"
++magenta = "#b44bff"
++hyprland_active_border = "rgba(ff7a1aee) rgba(b44bffee) rgba(ffb070ee) 45deg"
++"##;
++
++    #[test]
++    fn a_second_vivid_hue_in_the_look_keeps_its_effect_colours() {
++        let palette = theme_palette(PURPLE_LOOK);
++        // ttfx's purples and blue go to the theme's purple, not to the orange accent.
++        for default in [[0x8a, 0x00, 0x8a], [0x8b, 0x5c, 0xf6], [0x00, 0x00, 0xff]] {
++            assert_eq!(nearest(default, &palette), [0xb4, 0x4b, 0xff], "{}", to_hex(default));
++        }
++        // Orange still goes to orange.
++        assert_eq!(nearest([0xfe, 0x65, 0x0d], &palette), [0xff, 0x7a, 0x1a]);
++    }
++
+     #[test]
+     fn theme_palette_without_accent_uses_every_colour() {
+         let text = "red = \"#ff0000\"\nmagenta = \"#c678dd\"\n";

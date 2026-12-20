@@ -1,0 +1,34 @@
+From d1d3563a4babf3ad13c9189e02b539bd8ece583d Mon Sep 17 00:00:00 2001
+From: kingof9x <5854946+kingof9x@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 18:43:04 -0800
+Subject: [PATCH 09/10] Effects at 112 steps a second
+
+kingof9x found 105 still a little slow: 112 is the middle of 105 and
+the original 120.
+
+Task: 2026-12-19-screensaver-speed-112
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/engine.rs | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/src/engine.rs b/src/engine.rs
+index e1cbf47..b443332 100644
+--- a/src/engine.rs
++++ b/src/engine.rs
+@@ -241,10 +241,10 @@ fn pick_effect(
+ 
+ /// ttfx's configured rate and the overlay redraw rate.
+ pub const FRAME_RATE: u32 = 120;
+-/// The rate at which the overlay steps ttfx: 105 runs every effect at 87.5% of the speed of
+-/// FRAME_RATE (2026-12-19, asked by kingof9x: the effects seemed too fast; 90 was then a little
+-/// too slow, so kingof9x asked for the middle of 120 and 90).
+-pub const ENGINE_RATE: u32 = 105;
++/// The rate at which the overlay steps ttfx: 112 runs every effect at about 93% of the speed of
++/// FRAME_RATE (2026-12-19, asked by kingof9x: the effects seemed too fast; 90 and then 105 were
++/// still a little too slow, so 112 is the middle of 105 and 120).
++pub const ENGINE_RATE: u32 = 112;
+ /// Seconds to hold the finished picture before the next effect (kingof9x: 5, then 3).
+ pub const HOLD_SECONDS: u32 = 3;
+ /// Engine ticks to hold the finished picture before the next effect.

@@ -236,7 +236,8 @@ function fileStatusWord(st) { return st === "A" ? "new" : st === "D" ? "removed"
 // 2026-12-10, Claude Code session, asked by kingof9x: the output of `change-ledger.py status`.
 // Sorts each repo's uncommitted files into claude / system / left / mine. Paths are shown as
 // plain text and passed to git as arguments only, never through a shell.
-var LEDGER_GROUPS = ["claude", "system", "left", "mine"]
+// "dismissed" added 2026-12-19 (asked by kingof9x): files hidden from the notice until they change.
+var LEDGER_GROUPS = ["claude", "system", "left", "mine", "dismissed"]
 function parseLedger(text) {
   var r = { busy: [], repos: {}, unseen: 0, ok: false }
   var d

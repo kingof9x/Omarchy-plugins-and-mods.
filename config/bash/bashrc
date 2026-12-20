@@ -15,3 +15,20 @@ source "$OMARCHY_PATH/default/bash/rc"
 . "$HOME/.cargo/env"
 [[ -f "$HOME/.config/omarchy/themes/afterburn/extras/cursor-fx-enter.bash" ]] && source "$HOME/.config/omarchy/themes/afterburn/extras/cursor-fx-enter.bash"  # afterburn cursor-fx
 [[ -f "$HOME/.config/omarchy/themes/afterburn/extras/afterburn-fail.bash" ]] && source "$HOME/.config/omarchy/themes/afterburn/extras/afterburn-fail.bash"  # afterburn
+[[ -f "$HOME/.config/fetch/fetch-saved.bash" ]] && source "$HOME/.config/fetch/fetch-saved.bash"  # fetch -L <name> (2026-12-19, Claude Code, asked by kingof9x)
+[[ -f "$HOME/.config/animfetch/fullscreen.bash" ]] && source "$HOME/.config/animfetch/fullscreen.bash"  # animfetch: unpin around top, btop... (2026-12-19, Claude Code, asked by kingof9x)
+
+# amdtop: start again with the new colours after a theme change. (2026-12-19, Claude Code, asked by kingof9x)
+# amdtop reads its theme only at start. The hook ~/.config/omarchy/hooks/theme-set.d/70-amdtop-theme
+# stops each amdtop that this function started (marker AMDTOP_THEME_RESTART), and this loop starts it again.
+amdtop() {
+  local flag="${XDG_RUNTIME_DIR:-/tmp}/amdtop-theme-restart" start rc
+  while :; do
+    start=$(date +%s)
+    AMDTOP_THEME_RESTART=1 command amdtop "$@"
+    rc=$?
+    # A signal stops amdtop without a terminal reset: leave the full screen, show the cursor, reset the modes.
+    ((rc > 128)) && { stty sane; printf '\e[0m\e[?25h\e[?1049l'; }
+    [[ $rc -eq 143 && -f $flag && $(stat -c %Y "$flag") -ge $start ]] || return $rc
+  done
+}

@@ -1,0 +1,49 @@
+QStandardPaths: XDG_RUNTIME_DIR not set, defaulting to '/tmp/runtime-kingof9x'
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+Max is starting: Version 8.5.4 (c7692d66011) (x64 linux)
+
+jpatcher (attr default_plcolor) is using a deprecated color API and should be updated by the developer.
+
+jpatcher (attr locked_iocolor) is using a deprecated color API and should be updated by the developer.
+
+jpatcher (attr unlocked_iocolor) is using a deprecated color API and should be updated by the developer.
+
+max_startmaxserver
+
+sqlite version 3.32.3
+
+ERROR: typeface name "Lato Regular" with style <Regular> not found!
+NOTE: system has 3 typefaces
+translation_getpreferredlanguage-> code: (null), name (null)
+
+Live Version "11.3.4" with interface version: 4.20
+
+[8:9:20261219,201658.579159:ERROR file_io_posix.cc:144] open settings.dat.__lock__: No such file or directory (2)
+[8:9:20261219,201658.579298:ERROR file_io.cc:40] read: Bad file descriptor (9)
+Max is quitting
+

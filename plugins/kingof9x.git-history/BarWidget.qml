@@ -192,7 +192,50 @@ BarWidget {
   // Undo waits for every file except system files (git revert stops by itself if it would touch one).
   readonly property int repoBlocking: repoMine + repoClaude + repoLeft
   function groupWord(grp) {
-    return grp === "claude" ? "Claude, working" : grp === "system" ? "system" : grp === "left" ? "left by Claude" : "yours"
+    return grp === "claude" ? "Claude, working" : grp === "system" ? "system" : grp === "left" ? "left by Claude"
+      : grp === "dismissed" ? "dismissed" : "yours"
+  }
+
+  // 2026-12-19, Claude Code session, asked by kingof9x: a notice for one file could not be dismissed,
+  // saved or passed on for help. Each file now has Save, Dismiss, Ask Claude and Search the web.
+  // Paths come from git status and go in as arguments, never through a shell.
+  readonly property int repoDismissed: repoTab ? groupCount(tab, "dismissed") : 0
+  property bool showDismissed: false
+  property string confirmSavePath: ""
+  // 2026-12-19, Claude Code session, asked by kingof9x: change-ledger.py now lists a third-party
+  // plugin (git submodule) whose edits its patch file does not hold. git cannot commit inside it,
+  // so Save first writes the plugin's patch with plugin-mods and commits the patch file in its place.
+  readonly property string patchFix: 'pm() { if [ "$(g ls-files -s -- "$1" | cut -c1-6)" = 160000 ]; then '
+    + '"$d/omarchy/plugin-patches/plugin-mods" save "${1##*/}" >/dev/null; echo "omarchy/plugin-patches/${1##*/}.patch"; '
+    + 'else echo "$1"; fi; }; '
+  // Commits one file in its own commit, whatever its group, except a file Claude is still working on.
+  function saveFile(f) {
+    if (root.groupOf(root.tab, f.path) === "claude") return
+    var script = 'set -e; d=$1; n=$2; e=$3; p=$4; '
+      + 'g() { git --literal-pathspecs -C "$d" -c safe.directory="$d" -c user.name="$n" -c user.email="$e" "$@"; }; '
+      + root.patchFix + 'p=$(pm "$p"); '
+      + 'g add -A -- "$p"; g commit -q -m "Saved from Change History: $p" -m "Saved by hand from the Change History bar widget. Not part of any Claude task." -- "$p"'
+    runAction(root.repo, script, [f.path], "Saved: " + f.path, [])
+  }
+  function dismissFile(f, on) {
+    if (dismissProc.running) return
+    dismissProc.command = ["/usr/bin/python3", "-I", root.ledgerScript, on ? "dismiss" : "undismiss", root.repo.key, f.path]
+    dismissProc.running = true
+  }
+  // Opens Claude Code in a terminal in the repo, with a first prompt about this one file.
+  function askClaude(f) {
+    var prompt = "The Change History bar widget shows an uncommitted change in " + root.repo.dir + "/" + f.path
+      + " (sorted as: " + root.groupWord(root.groupOf(root.tab, f.path)) + "). Find out what made this change and why."
+      + " Then help me choose: save it to git, ignore it with .gitignore, dismiss it, or undo it."
+    Quickshell.execDetached(["omarchy-launch-terminal", "--dir=" + root.repo.dir, "--", "bash", "-ic", 'exec claude "$1"', "ask-claude", prompt])
+    root.popupOpen = false
+  }
+  // Searches the web for the file name and its folder only (never the full path or contents).
+  function searchWeb(f) {
+    var parts = f.path.split("/")
+    var q = parts.slice(-2).join(" ")
+    Quickshell.execDetached(["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(q)])
+    root.popupOpen = false
   }
 
   function resetSelection() { openSha = ""; confirmSha = ""; confirmSnapshot = false; diffPath = ""; diffLines = []; diffError = "" }
@@ -264,6 +307,7 @@ BarWidget {
     if (paths.length === 0) return
     var script = 'set -e; d=$1; n=$2; e=$3; shift 3; '
       + 'g() { git --literal-pathspecs -C "$d" -c safe.directory="$d" -c user.name="$n" -c user.email="$e" "$@"; }; '
+      + root.patchFix + 'for a; do shift; set -- "$@" "$(pm "$a")"; done; '
       + 'g add -A -- "$@"; g commit -q -m "My own edits (not Claude): saved from Change History" -m "Saved by hand from the Change History bar widget. Not part of any Claude task." -- "$@"'
     runAction(root.repo, script, paths, "Saved your edits (" + paths.length + (paths.length === 1 ? " file)" : " files)"), [])
   }
@@ -374,6 +418,16 @@ BarWidget {
         root.message = "Didn't work: " + errLines[errLines.length - 1].slice(0, 240)
         root.messageBad = true
       }
+      root.resetSelection()
+      root.refresh()
+    }
+  }
+
+  Process {
+    id: dismissProc
+    stderr: StdioCollector { id: dismissErr; waitForEnd: true }
+    onExited: function(code) {
+      if (code !== 0) { root.message = "Didn't work: " + String(dismissErr.text || "").trim().slice(0, 240); root.messageBad = true }
       root.resetSelection()
       root.refresh()
     }
@@ -620,7 +674,7 @@ BarWidget {
 
       // Uncommitted changes block undo: commit them first (commit before, then after).
       Rectangle {
-        visible: root.repoDirty > 0
+        visible: root.repoDirty - root.repoDismissed > 0 || (root.showDismissed && root.repoDismissed > 0)
         width: parent.width
         implicitHeight: dirtyCol.implicitHeight + Style.space(12)
         radius: Style.cornerRadius
@@ -642,8 +696,9 @@ BarWidget {
               root.repoMine > 0 ? root.repoMine + " of your own edit(s) not saved yet. Save them before undoing anything." : "",
               root.repoClaude > 0 ? root.repoClaude + " file(s) Claude is still working on. Claude saves them when its task is done: nothing to do." : "",
               root.repoLeft > 0 ? root.repoLeft + " file(s) Claude left unsaved. Ask Claude to commit them (they are not yours to save)." : "",
-              root.repoSystem > 0 ? root.repoSystem + " system file(s) (bar settings, cursor effect). Nothing to do." : ""
-            ].filter(function(x) { return x !== "" }).join("\n") + "\nClick a file to see what changed."
+              root.repoSystem > 0 ? root.repoSystem + " system file(s) (bar settings, cursor effect). Nothing to do." : "",
+              root.repoDismissed > 0 && root.showDismissed ? root.repoDismissed + " file(s) you dismissed. They come back when they change again." : ""
+            ].filter(function(x) { return x !== "" }).join("\n") + "\nClick a file to see what changed, and to save, dismiss or get help with it."
           }
           Repeater {
             model: root.repoTab ? root.changes[root.tab] : []
@@ -652,6 +707,7 @@ BarWidget {
               required property var modelData
               readonly property bool open: root.diffPath === modelData.path
               readonly property string group: { root.ledger; return root.groupOf(root.tab, modelData.path) }
+              visible: group !== "dismissed" || root.showDismissed
               width: dirtyCol.width
               spacing: Style.space(4)
               Rectangle {
@@ -736,9 +792,36 @@ BarWidget {
                     opacity: 0.6
                     text: "Showing " + root.diffLines.length + " of " + root.diffTotal + " lines."
                   }
-                  Chip {
-                    label: "\u{F018D}  Open in terminal"
-                    onClicked: root.diffInTerminal(changeEntry.modelData)
+                  Flow {
+                    width: parent.width
+                    spacing: Style.space(6)
+                    Chip {
+                      label: "\u{F018D}  Open in terminal"
+                      onClicked: root.diffInTerminal(changeEntry.modelData)
+                    }
+                    Chip {
+                      visible: changeEntry.group !== "claude" && !actionProc.running
+                      label: root.confirmSavePath === changeEntry.modelData.path
+                        ? (root.repo.root ? "Confirm: save (asks for password)" : "Confirm: save this file")
+                        : "\u{F0193}  Save this file"
+                      onClicked: {
+                        if (root.confirmSavePath === changeEntry.modelData.path) { root.confirmSavePath = ""; root.saveFile(changeEntry.modelData) }
+                        else root.confirmSavePath = changeEntry.modelData.path
+                      }
+                    }
+                    Chip {
+                      visible: changeEntry.group !== "claude"
+                      label: changeEntry.group === "dismissed" ? "\u{F0208}  Show again" : "\u{F0209}  Dismiss"
+                      onClicked: root.dismissFile(changeEntry.modelData, changeEntry.group !== "dismissed")
+                    }
+                    Chip {
+                      label: "\u{F06A9}  Ask Claude"
+                      onClicked: root.askClaude(changeEntry.modelData)
+                    }
+                    Chip {
+                      label: "\u{F0349}  Search the web"
+                      onClicked: root.searchWeb(changeEntry.modelData)
+                    }
                   }
                 }
               }
@@ -768,6 +851,13 @@ BarWidget {
           }
           }
         }
+      }
+
+      // 2026-12-19: dismissed files stay out of sight, one click away.
+      Chip {
+        visible: root.repoDismissed > 0
+        label: root.showDismissed ? "Hide dismissed" : "Show " + root.repoDismissed + " dismissed"
+        onClicked: root.showDismissed = !root.showDismissed
       }
 
       // 2026-12-12: the errors that make the icon red, so kingof9x can see why.

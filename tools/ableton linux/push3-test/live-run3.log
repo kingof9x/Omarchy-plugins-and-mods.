@@ -1,0 +1,48 @@
+QStandardPaths: XDG_RUNTIME_DIR not set, defaulting to '/tmp/runtime-kingof9x'
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+pthread_setschedparam: Operation not permitted
+libGL error: MESA-LOADER: failed to retrieve device information
+libGL error: MESA-LOADER: failed to open amdgpu: /usr/lib/dri/amdgpu_dri.so: cannot open shared object file: No such file or directory (search paths /usr/lib/x86_64-linux-gnu/dri:\$${ORIGIN}/dri:/usr/lib/dri, suffix _dri)
+libGL error: failed to load driver: amdgpu
+ALSA lib seq_hw.c:466:(snd_seq_hw_open) open /dev/snd/seq failed: No such file or directory
+Qt has caught an exception thrown from an event handler. Throwing
+exceptions from an event handler is not supported in Qt.
+You must not let any exception whatsoever propagate through Qt code.
+If that is not possible, in Qt 5 you must at least reimplement
+QCoreApplication::notify() and catch all exceptions there.
+
+[9:9:20261219,195910.952911:ERROR elf_dynamic_array_reader.h:64] tag not found
+[9:9:20261219,195910.953590:ERROR elf_dynamic_array_reader.h:64] tag not found
+[9:9:20261219,195910.953619:ERROR elf_dynamic_array_reader.h:64] tag not found
+[9:9:20261219,195910.953651:ERROR elf_dynamic_array_reader.h:64] tag not found
+[9:9:20261219,195910.953681:ERROR elf_dynamic_array_reader.h:64] tag not found
+[9:9:20261219,195910.953708:ERROR elf_dynamic_array_reader.h:64] tag not found
+[9:9:20261219,195910.953743:ERROR elf_dynamic_array_reader.h:64] tag not found
+[9:9:20261219,195910.953815:ERROR elf_dynamic_array_reader.h:64] tag not found
+[9:9:20261219,195910.953848:ERROR elf_dynamic_array_reader.h:64] tag not found
+[9:9:20261219,195910.953875:ERROR elf_dynamic_array_reader.h:64] tag not found
+[9:9:20261219,195910.953903:ERROR elf_dynamic_array_reader.h:64] tag not found
+[9:9:20261219,195910.953934:ERROR elf_dynamic_array_reader.h:64] tag not found
+timeout: the monitored command dumped core

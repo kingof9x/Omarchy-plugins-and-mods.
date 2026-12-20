@@ -1,0 +1,79 @@
+From 9c378466ef7875880f486d5cd3678a75d62edf6f Mon Sep 17 00:00:00 2001
+From: kingof9x <5854946+kingof9x@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 18:37:27 -0800
+Subject: [PATCH 08/10] Effects at 105 steps a second; hold the finished logo 3
+ seconds
+
+kingof9x liked the hold but wanted the effects a little faster: the
+middle of 120 and 90. The hold is now 3 seconds (was 5), set by
+HOLD_SECONDS, which the hold test now uses.
+
+Task: 2026-12-19-screensaver-hold-3s
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/engine.rs | 13 ++++++++-----
+ tests/hold.rs | 15 +++++++++------
+ 2 files changed, 17 insertions(+), 11 deletions(-)
+
+diff --git a/src/engine.rs b/src/engine.rs
+index d42a881..e1cbf47 100644
+--- a/src/engine.rs
++++ b/src/engine.rs
+@@ -241,11 +241,14 @@ fn pick_effect(
+ 
+ /// ttfx's configured rate and the overlay redraw rate.
+ pub const FRAME_RATE: u32 = 120;
+-/// The rate at which the overlay steps ttfx: 90 runs every effect at 75% of the speed of
+-/// FRAME_RATE (2026-12-19, asked by kingof9x: the effects seemed too fast).
+-pub const ENGINE_RATE: u32 = 90;
+-/// Engine ticks to hold the finished picture before the next effect: 5 seconds.
+-const HOLD_TICKS: u32 = ENGINE_RATE * 5;
++/// The rate at which the overlay steps ttfx: 105 runs every effect at 87.5% of the speed of
++/// FRAME_RATE (2026-12-19, asked by kingof9x: the effects seemed too fast; 90 was then a little
++/// too slow, so kingof9x asked for the middle of 120 and 90).
++pub const ENGINE_RATE: u32 = 105;
++/// Seconds to hold the finished picture before the next effect (kingof9x: 5, then 3).
++pub const HOLD_SECONDS: u32 = 3;
++/// Engine ticks to hold the finished picture before the next effect.
++const HOLD_TICKS: u32 = ENGINE_RATE * HOLD_SECONDS;
+ 
+ fn terminal_config(options: &Options, cols: i32, rows: i32) -> TerminalConfig {
+     TerminalConfig {
+diff --git a/tests/hold.rs b/tests/hold.rs
+index 11c2366..4a90ce2 100644
+--- a/tests/hold.rs
++++ b/tests/hold.rs
+@@ -1,14 +1,17 @@
+-//! The finished picture stays for 5 seconds of engine ticks before the next effect
++//! The finished picture stays for HOLD_SECONDS of engine ticks before the next effect
+ //! (2026-12-19, asked by kingof9x).
+-use omarchy_launch_screensaver::{engine::Animation, options::Options};
++use omarchy_launch_screensaver::{
++    engine::{Animation, ENGINE_RATE, HOLD_SECONDS},
++    options::Options,
++};
+ 
+ #[test]
+ fn the_finished_picture_holds_before_the_next_effect() {
+     let options = Options { effect: Some("print".into()), theme_colors: Some(false), seed: Some(1), ..Options::default() };
+     let mut animation = Animation::new("NYNEX".into(), options, 20, 3).unwrap();
+     // Run the effect to its end: the last frame that changed the grid.
+-    let mut ticks = 0;
+-    let mut last_change = 0;
++    let mut ticks: u32 = 0;
++    let mut last_change: u32 = 0;
+     while ticks < 20_000 {
+         ticks += 1;
+         if animation.advance().unwrap() {
+@@ -19,8 +22,8 @@ fn the_finished_picture_holds_before_the_next_effect() {
+         }
+     }
+     let finished: Vec<_> = animation.cells().to_vec();
+-    // Nothing changes for the rest of the hold (5 s at 90 ticks a second, minus what we ran).
+-    let still = 450 - (ticks - last_change) - 2;
++    // Nothing changes for the rest of the hold, minus what we ran.
++    let still = ENGINE_RATE * HOLD_SECONDS - (ticks - last_change) - 2;
+     for _ in 0..still {
+         assert!(!animation.advance().unwrap());
+     }

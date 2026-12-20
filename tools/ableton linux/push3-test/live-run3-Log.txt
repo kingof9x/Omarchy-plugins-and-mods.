@@ -1,0 +1,76 @@
+2026-12-19T19:58:41.015307: info: #######################################
+2026-12-19T19:58:41.015417: info: Started: Live 11.3.4
+2026-12-19T19:58:41.015426: info: #######################################
+2026-12-19T19:58:41.015431: info: Init: Setup environment
+2026-12-19T19:58:41.602115: info: Init: Version: 'Live 11.3.4' 1114884
+2026-12-19T19:58:41.602158: info: Init: BuildRevisions: e428c95b4d1cd90c834b8d13fe9b7aa6633228a7
+2026-12-19T19:58:41.602163: info: Init: Commit ID: 'e428c95b4d1cd90c834b8d13fe9b7aa6633228a7'
+2026-12-19T19:58:41.609603: info: Init: OS: 'Linux c1fa96f0b0e7 7.3.6-17-omarchy #1 SMP PREEMPT_DYNAMIC Wed, 09 Dec 2026 04:34:39 +0000 x86_64 x86_64 x86_64 GNU/Linux'
+2026-12-19T19:58:41.609653: info: Init: BuildType: 'Release'
+2026-12-19T19:58:41.609673: info: Init: Pid: 2
+2026-12-19T19:58:41.609850: info: Init: CPU Brand String: ' AMD Ryzen AI 9 HX 370 w/ Radeon 890M'
+2026-12-19T19:58:41.609882: info: Init: CPU Count: 24
+2026-12-19T19:58:41.609892: info: Init: Physical RAM: 50086703104 B
+2026-12-19T19:58:41.609895: info: Init: Address Space: 18446744073709551615 B
+2026-12-19T19:58:41.609898: info: Init: 64-bit Edition
+2026-12-19T19:58:42.651806: info: Init: Checksum 1: 71e6c62a4654c48fa696818215c12ee0
+2026-12-19T19:58:43.634655: info: Init: Checksum 2: 7038061307800e2ba6654c60d8bf63b5
+2026-12-19T19:58:44.103142: info: Init: Checksum 3: 7038061307800e2ba6654c60d8bf63b5
+2026-12-19T19:58:44.111941: info: Licensing: [Variant=Beta]
+2026-12-19T19:58:44.112295: info: Metadata: Initialize XMP system
+2026-12-19T19:58:44.112587: info: Net: Setting up connection framework
+2026-12-19T19:58:44.113074: info: Licensing: File unlock.cfg does not exist.
+2026-12-19T19:58:44.113086: info: Licensing: Licenses loaded: none
+2026-12-19T19:58:44.113100: info: Licensing: Use server: https://services.ableton.com
+2026-12-19T19:58:44.140185: info: Init: Screen at +0+0: 2560x1600, scale 4
+2026-12-19T19:58:44.238413: info: Init LanguageManager
+2026-12-19T19:58:44.315961: info: Live App: Init usage data writer
+2026-12-19T19:58:44.444675: info: Live App: Begin Init
+2026-12-19T19:58:44.444692: info: Live App: Start as first instance: yes
+2026-12-19T19:58:44.444912: info: Database: Loading database from "/home/ableton/.local/share/Ableton/Live Database/Live-files-53.db"
+2026-12-19T19:58:44.444936: info: Database: Open database '/home/ableton/.local/share/Ableton/Live Database/Live-files-53.db' (key: SQL[2], sqlite 3.30.1)
+2026-12-19T19:58:44.507719: info: Database: Open database '/opt/push3/products/live/Live/AppLive/Resources/Database/filerefmap.db' (key: SQL[3], sqlite 3.30.1)
+2026-12-19T19:58:44.509229: info: Default App: Begin InitApplication
+2026-12-19T19:58:44.751027: info: MemoryUsage: V: 706 KB, R: 76 KB, P: 0 Bytes
+2026-12-19T19:58:44.789887: info: Default App: Begin LoadPrefs
+2026-12-19T19:58:44.791736: info: VuMeter: Use default. MeterUpdateRate = 40
+2026-12-19T19:58:44.792375: info: Audio In Out: Constructor started
+2026-12-19T19:58:44.792511: info: Audio In Out: Constructor finished
+2026-12-19T19:58:44.794152: info: Audio In Out: OnArchitecturesAdded started
+2026-12-19T19:58:44.794193: info: Audio In Out: OnArchitecturesAdded finished
+2026-12-19T19:58:45.887386: info: ALMidiIO: Start EnumerateDevices
+2026-12-19T19:58:45.898324: error: snd_seq_open failed.
+2026-12-19T19:58:45.899238: info: ALMidiIO: End EnumerateDevices
+2026-12-19T19:58:45.905949: info: MidiDeviceManager: Start OpenAllActivatedDevices
+2026-12-19T19:58:45.907158: info: MidiDeviceManager: End OpenAllActivatedDevices
+2026-12-19T19:58:45.907327: info: Audio In Out: Init started
+2026-12-19T19:58:45.908040: info: Audio In Out: Init finished
+2026-12-19T19:58:45.908073: info: LSongAgent: Begin Constructing
+2026-12-19T19:58:45.949450: info: LSongAgent: End Constructing
+2026-12-19T19:58:45.949499: info: ALivePreferences: Begin AfterPreferencesLoaded
+2026-12-19T19:58:45.949581: info: ALivePreferences: Session cookie?: no
+2026-12-19T19:58:45.967849: info: Directories: Core Library Slice dir: [/home/ableton/Music/Ableton/Live 11 Core Library] 
+2026-12-19T19:58:45.968010: info: PluginManager: Scan start ------------------
+2026-12-19T19:58:45.968023: info: PluginManager: Scan end --------------------
+2026-12-19T19:58:45.968074: info: ALivePreferences: End AfterPreferencesLoaded
+2026-12-19T19:58:45.968120: info: Default App: End LoadPrefs
+2026-12-19T19:58:45.969061: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T19:58:45.974870: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T19:58:45.975455: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T19:58:45.976343: info: UiWidgets: Emoji Font: Not found: ""
+2026-12-19T19:58:45.977425: info: MemoryUsage: V: 739 KB, R: 91 KB, P: 0 Bytes
+2026-12-19T19:58:46.040771: info: Default App: Performing pre-document setup...
+2026-12-19T19:58:46.325013: info: LiveUi: AddControlled...
+2026-12-19T19:58:46.374572: info: LiveUi: AddControlled: done.
+2026-12-19T19:58:46.374646: info: Default App: Checking whether to restore the document...
+2026-12-19T19:58:46.374762: info: Default App: Begin OnNew
+2026-12-19T19:58:46.394492: info: Default App: TryToLoadTemplate: Default document exists. Going to load "/opt/push3/products/live/Live/AppLive/Resources/Builtin/Templates/DefaultLiveSet.als"'
+2026-12-19T19:58:46.419050: info: Default App: Begin ExchangeDocument
+2026-12-19T19:58:46.419135: info: MemoryUsage: V: 760 KB, R: 94 KB, P: 0 Bytes
+2026-12-19T19:58:46.481828: info: LSongAgent: Begin SetSongUnit
+2026-12-19T19:58:46.481866: info: Audio In Out: Start started
+2026-12-19T19:58:46.481874: info: Audio In Out: Internal Start started
+2026-12-19T19:58:46.481883: info: Message Box: Audio is disabled. Please choose an audio output device in the Audio Preferences.
+2026-12-19T19:59:10.881072: info: Default App: Begin SavePrefs
+2026-12-19T19:59:10.897721: info: Default App: End SavePrefs
+2026-12-19T19:59:10.899719: info: Exception: ../../../../products/live/Live/UiWidgets/Src/MessageBox.cpp:812: silent exception thrown

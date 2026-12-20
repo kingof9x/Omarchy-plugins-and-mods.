@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Push 3 Live TUI: Ghostty version with images</title>
+<style>
+  :root { --bg:#0d0b0a; --fg:#e8e2dc; --dim:#7d746c; --line:#2e2824; --acc:#ff8a3d;
+          --ok:#7fd07a; --warn:#f0c04a; --bad:#ff6b6b; --cy:#59d6e8; --vi:#b48cff; }
+  body { margin:0; padding:20px 10px 40px; background:#1b1816; color:var(--fg);
+         font-family: ui-sans-serif, system-ui, sans-serif; }
+  .win { max-width: 1060px; margin: 0 auto; border-radius: 12px; overflow: hidden;
+         border: 1px solid #3a322c; background: var(--bg); }
+  .bar { height: 30px; background: #191512; display: flex; align-items: center; padding: 0 12px;
+         gap: 8px; font-size: 12px; color: var(--dim); }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: #3a322c; }
+  .term { padding: 10px 14px 12px; font-family: "JetBrains Mono", "OpenDyslexicM Nerd Font Mono", ui-monospace, monospace;
+          font-size: 12.5px; line-height: 1.35; }
+  .row { white-space: pre; }
+  .m{color:var(--dim)} .a{color:var(--acc)} .g{color:var(--ok)} .w{color:var(--warn)} .r{color:var(--bad)}
+  .img { outline: 1px dashed rgba(255,138,61,.55); outline-offset: 2px; display: block; position: relative; }
+  .img::after { content: attr(data-l); position: absolute; top: -9px; right: 6px; font-size: 9.5px;
+                background: var(--bg); color: rgba(255,138,61,.8); padding: 0 4px; font-family: ui-sans-serif, sans-serif; }
+  .grid { display: grid; grid-template-columns: repeat(6, 1fr) 92px; gap: 4px; margin: 6px 0 4px; }
+  .cell { padding: 3px 6px; border-radius: 3px; white-space: pre; overflow: hidden; }
+  .hdr { font-weight: 500; }
+  .e { background: #1c1816; color: #5a524b; }
+  .sc { color: var(--dim); padding: 3px 6px; }
+  .panels { display: grid; grid-template-columns: 1.1fr 1fr 1.2fr; gap: 14px; margin: 12px 0 6px; }
+  .cap { color: var(--dim); white-space: pre; margin-bottom: 4px; }
+  .knobs { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 14px; }
+  .k { text-align: center; }
+  .k .n { white-space: pre; margin-top: 2px; }
+  .legend { max-width: 1060px; margin: 14px auto 0; font-size: 13px; color: #a59b92; line-height: 1.6; }
+  .legend b { font-weight: 500; color: var(--acc); }
+  svg { display: block; width: 100%; height: auto; }
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span style="margin-left:8px">live-tui — ssh push3 — Ghostty</span></div>
+  <div class="term">
+    <div class="row"><span class="a">◉ live-tui</span>  Twilight of Eclipse   <span class="g">▶ 17.2.1</span>   122.00 BPM   4/4   <span class="m">♩</span> <span class="a">●</span><span class="m">○○○</span>   <span class="m">CPU</span> <span class="g">▁▂▂▃▂▂▁</span> 23%   <span class="m">44.1k / 128 smp / 8.7 ms</span>   <span class="m">● rec off</span></div>
+
+    <div class="img" data-l="image · Push 3 display (960x160)" style="margin:12px 0 10px">
+      <svg id="push" viewBox="0 0 960 160"></svg>
+    </div>
+
+    <div class="grid" id="grid"></div>
+    <div class="row m"> drag a clip to move · enter launch · space stop · shift+enter scene</div>
+
+    <div class="row m" style="margin-top:10px">──────────────── <span style="background:#7c3aed;color:#fff"> 3 Keys </span> › Instrument Rack › <span class="a">Wavetable</span> ──────────────── bank 1/4 Oscillators ──</div>
+
+    <div class="panels">
+      <div><div class="cap">OSC 1  Basic Shapes      pos <span class="a">0.56</span></div>
+        <div class="img" data-l="image"><svg id="wt" viewBox="0 0 340 130"></svg></div></div>
+      <div><div class="cap">FILTER  MS2 12 dB   <span class="a">2.41 kHz</span>  res 0.21</div>
+        <div class="img" data-l="image"><svg id="flt" viewBox="0 0 300 130"></svg></div></div>
+      <div><div class="cap">CLIP  Chords 2   1.1 – 5.1        loop on</div>
+        <div class="img" data-l="image"><svg id="roll" viewBox="0 0 360 130"></svg></div></div>
+    </div>
+
+    <div class="img" data-l="image · 8 knobs, values in text" style="margin-top:16px"><div class="knobs" id="knobs"></div></div>
+
+    <div class="row" style="margin-top:12px"><span class="m">────────────────────────────────────────────────────────────────────────────────────────────────────────────</span></div>
+    <div class="row"> <span class="a">:</span>launch 3 2<span class="a">▍</span>                                          <span class="m">tab view · hjkl grid · 1–8 encoder · ↑↓ value · hold a–l = pads · : command</span></div>
+  </div>
+</div>
+<div class="legend">
+  <b>Dashed orange outline</b> = image, drawn with the Kitty graphics protocol (Ghostty only). Everything else = normal text cells, which also work in Alacritty and over plain SSH.<br>
+  The top strip shows the same 960x160 image that the Push3 program sends to the Push display. The meters under the clip grid are images too, so they can move smoothly.
+</div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+function el(p, tag, attrs) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); p.appendChild(e); return e; }
+const ACC = "#ff8a3d", CY = "#59d6e8", VI = "#b48cff", DIM = "#4a423c";
+
+function arcPath(cx, cy, r, a0, a1) {
+  const p = a => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  const [x0, y0] = p(a0), [x1, y1] = p(a1);
+  return `M${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1.toFixed(1)},${y1.toFixed(1)}`;
+}
+const A0 = Math.PI * 0.75, SPAN = Math.PI * 1.5;
+
+/* Push display */
+(function () {
+  const s = document.getElementById("push");
+  el(s, "rect", { x: 0, y: 0, width: 960, height: 160, fill: "#000" });
+  const names = ["Osc1 Pos", "Osc1 Gain", "Osc2 Pos", "Osc2 Gain", "Filt Freq", "Filt Res", "Env Attack", "Env Release"];
+  const vals = [0.56, 0.7, 0.24, 0.45, 0.68, 0.21, 0.05, 0.5];
+  const txt = ["0.56", "-3.0 dB", "0.24", "-8.5 dB", "2.41 kHz", "0.21", "4 ms", "480 ms"];
+  for (let i = 0; i < 8; i++) {
+    const x = i * 120;
+    if (i) el(s, "line", { x1: x, y1: 18, x2: x, y2: 142, stroke: "#222", "stroke-width": 1 });
+    el(s, "text", { x: x + 60, y: 22, fill: i === 4 ? ACC : "#bbb", "font-size": 13, "text-anchor": "middle", "font-family": "sans-serif" }).textContent = names[i];
+    el(s, "path", { d: arcPath(x + 60, 82, 30, A0, A0 + SPAN), stroke: "#333", "stroke-width": 6, fill: "none", "stroke-linecap": "round" });
+    el(s, "path", { d: arcPath(x + 60, 82, 30, A0, A0 + SPAN * vals[i]), stroke: i === 4 ? ACC : "#fff", "stroke-width": 6, fill: "none", "stroke-linecap": "round" });
+    el(s, "text", { x: x + 60, y: 140, fill: "#fff", "font-size": 14, "text-anchor": "middle", "font-family": "sans-serif" }).textContent = txt[i];
+  }
+  el(s, "rect", { x: 0, y: 0, width: 960, height: 14, fill: "#111" });
+  el(s, "text", { x: 8, y: 11, fill: "#888", "font-size": 10, "font-family": "sans-serif" }).textContent = "3 Keys  ›  Wavetable  ›  Oscillators";
+})();
+
+/* Clip grid: text cells with color backgrounds + image meters */
+(function () {
+  const g = document.getElementById("grid");
+  const tr = [["1 Drums", "#c2410c"], ["2 Bass", "#0e7490"], ["3 Keys", "#7c3aed"], ["4 Pad", "#15803d"], ["5 Lead", "#b45309"], ["6 FX", "#be185d"]];
+  const rows = [
+    [["▶ Beat A", 1], ["▶ Sub Line", 1], ["  Chords 1", 0], ["  Swell", 0], ["  ·", 0], ["  ·", 0], "▶ Intro"],
+    [["  Beat B", 0], ["  Octaves", 0], ["◆ Chords 2", 2], ["  Drone", 0], ["  Hook", 0], ["  Riser", 0], "  Verse"],
+    [["  Fill", 0], ["  ·", 0], ["  Arp", 0], ["  ·", 0], ["[ Hook 2 ]", 3], ["  ·", 0], "  Drop"],
+  ];
+  const add = (t, st, cls) => { const d = document.createElement("div"); d.className = "cell " + (cls || ""); d.textContent = t; Object.assign(d.style, st || {}); g.appendChild(d); return d; };
+  tr.forEach(([n, c]) => add(n, { background: c, color: "#fff" }, "hdr"));
+  add("SCENES", {}, "sc");
+  rows.forEach(r => {
+    r.slice(0, 6).forEach(([t, s], i) => {
+      const c = tr[i][1];
+      if (s === 1) add(t, { background: c + "cc", color: "#fff" });
+      else if (s === 2) add(t, { background: c, color: "#fff", boxShadow: "0 0 0 1px #fff inset" });
+      else if (s === 3) add(t, { background: "#1c1816", color: "#ddd", outline: "1px solid " + ACC });
+      else add(t, { background: c + "26", color: t.trim() === "·" ? "#5a524b" : "#cfc6bd" });
+    });
+    add(r[6], {}, "sc");
+  });
+  const levels = [0.78, 0.66, 0.5, 0.36, 0, 0];
+  tr.forEach(([n, c], i) => {
+    const w = document.createElement("div"); w.className = "img"; w.setAttribute("data-l", i === 0 ? "image" : ""); w.style.marginTop = "6px";
+    const s = document.createElementNS(NS, "svg"); s.setAttribute("viewBox", "0 0 150 14"); w.appendChild(s);
+    el(s, "rect", { x: 0, y: 3, width: 150, height: 8, rx: 2, fill: "#1c1816" });
+    const lv = levels[i] * 150;
+    el(s, "rect", { x: 0, y: 3, width: Math.min(lv, 105), height: 8, rx: 2, fill: "#5fbf5a" });
+    if (lv > 105) el(s, "rect", { x: 105, y: 3, width: Math.min(lv, 130) - 105, height: 8, fill: "#e0c040" });
+    el(s, "line", { x1: lv + 6, y1: 2, x2: lv + 6, y2: 12, stroke: "#ddd", "stroke-width": 1.5, opacity: lv ? 1 : 0 });
+    g.appendChild(w);
+  });
+  const d = document.createElement("div"); d.className = "cell m"; d.textContent = "-6 … -∞ dB"; g.appendChild(d);
+})();
+
+/* Wavetable: stacked frames */
+(function () {
+  const s = document.getElementById("wt");
+  el(s, "rect", { x: 0, y: 0, width: 340, height: 130, fill: "#0a0908" });
+  for (let f = 0; f < 9; f++) {
+    const ox = 20 + f * 10, oy = 100 - f * 8, morph = f / 8;
+    let d = "";
+    for (let i = 0; i <= 200; i++) {
+      const t = i / 200, x = ox + t * 220;
+      const v = (1 - morph) * Math.sin(t * Math.PI * 2) + morph * (Math.sin(t * Math.PI * 2) + Math.sin(t * Math.PI * 6) / 3 + Math.sin(t * Math.PI * 10) / 5);
+      d += (i ? "L" : "M") + x.toFixed(1) + "," + (oy - v * 22).toFixed(1);
+    }
+    const sel = f === 4;
+    el(s, "path", { d, fill: "none", stroke: sel ? CY : "#2d5a62", "stroke-width": sel ? 2.2 : 1, opacity: sel ? 1 : 0.8 });
+  }
+})();
+
+/* Filter curve with filled area */
+(function () {
+  const s = document.getElementById("flt");
+  el(s, "rect", { x: 0, y: 0, width: 300, height: 130, fill: "#0a0908" });
+  [50, 100, 150, 200, 250].forEach(x => el(s, "line", { x1: x, y1: 0, x2: x, y2: 130, stroke: "#1c1816" }));
+  [40, 80].forEach(y => el(s, "line", { x1: 0, y1: y, x2: 300, y2: y, stroke: "#1c1816" }));
+  const fc = 190, q = 0.21;
+  let pts = [];
+  for (let x = 0; x <= 300; x += 3) {
+    const r = x / fc; const peak = 18 * q * Math.exp(-Math.pow((x - fc) / 14, 2));
+    const att = r < 1 ? 0 : 40 * Math.log2(r) * 1.6;
+    pts.push([x, 40 - peak + att]);
+  }
+  const line = pts.map((p, i) => (i ? "L" : "M") + p[0] + "," + Math.min(p[1], 130).toFixed(1)).join("");
+  el(s, "path", { d: line + "L300,130L0,130Z", fill: "rgba(255,138,61,0.18)" });
+  el(s, "path", { d: line, fill: "none", stroke: ACC, "stroke-width": 2.2 });
+  el(s, "circle", { cx: fc, cy: 40 - 18 * q, r: 5, fill: "#0a0908", stroke: ACC, "stroke-width": 2 });
+})();
+
+/* Piano roll */
+(function () {
+  const s = document.getElementById("roll");
+  el(s, "rect", { x: 0, y: 0, width: 360, height: 130, fill: "#0a0908" });
+  for (let i = 0; i < 13; i++) { const blk = [1, 3, 6, 8, 10].includes(i % 12); el(s, "rect", { x: 0, y: i * 10, width: 360, height: 10, fill: blk ? "#121010" : "#0a0908" }); }
+  for (let b = 0; b <= 16; b++) el(s, "line", { x1: b * 22.5, y1: 0, x2: b * 22.5, y2: 130, stroke: b % 4 ? "#1a1715" : "#2e2824" });
+  const notes = [[0, 2, 3], [0, 2, 6], [0, 2, 10], [4, 1.5, 2], [4, 1.5, 5], [4, 1.5, 9], [8, 3, 3], [8, 3, 7], [8, 3, 10], [12, 2, 1], [12, 2, 5], [12, 2, 8], [14, 1, 4]];
+  notes.forEach(([st, len, row]) => el(s, "rect", { x: st * 22.5 + 1, y: row * 10 + 1, width: len * 22.5 - 2, height: 8, rx: 2, fill: VI }));
+  el(s, "line", { x1: 222, y1: 0, x2: 222, y2: 130, stroke: "#fff", "stroke-width": 1.5 });
+})();
+
+/* 8 knobs: image, with values as text */
+(function () {
+  const k = document.getElementById("knobs");
+  const names = ["Osc1 Pos", "Osc1 Gn", "Osc2 Pos", "Osc2 Gn", "Filt Frq", "Filt Res", "Env Atk", "Env Rel"];
+  const vals = [0.56, 0.7, 0.24, 0.45, 0.68, 0.21, 0.05, 0.5];
+  const txt = ["0.56", "-3.0 dB", "0.24", "-8.5 dB", "2.41 kHz", "0.21", "4 ms", "480 ms"];
+  names.forEach((n, i) => {
+    const d = document.createElement("div"); d.className = "k";
+    const s = document.createElementNS(NS, "svg"); s.setAttribute("viewBox", "0 0 80 70"); d.appendChild(s);
+    const sel = i === 4, c = sel ? ACC : "#e8e2dc";
+    el(s, "circle", { cx: 40, cy: 38, r: 22, fill: "#1a1614", stroke: "#2e2824" });
+    el(s, "path", { d: arcPath(40, 38, 28, A0, A0 + SPAN), stroke: "#2e2824", "stroke-width": 4, fill: "none", "stroke-linecap": "round" });
+    el(s, "path", { d: arcPath(40, 38, 28, A0, A0 + SPAN * vals[i]), stroke: c, "stroke-width": 4, fill: "none", "stroke-linecap": "round" });
+    const a = A0 + SPAN * vals[i];
+    el(s, "line", { x1: 40, y1: 38, x2: (40 + 18 * Math.cos(a)).toFixed(1), y2: (38 + 18 * Math.sin(a)).toFixed(1), stroke: c, "stroke-width": 3, "stroke-linecap": "round" });
+    const t = document.createElement("div"); t.className = "n"; t.innerHTML = `<span class="${sel ? "a" : ""}">${n}</span>\n${txt[i]}`;
+    d.appendChild(t); k.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>
