@@ -3,3 +3,9 @@
 # REMINDER: never put passwords, API keys or tokens directly in a command
 # you approve with "don't ask again". Use environment variables instead.
 .claude/settings.local.json
+
+# 2026-12-24, Claude Code session, asked by kingof9x: what Ableton Live writes while it runs in the
+# push3-test container (its licence file, crash dumps, logs and database). This repo is public, and the
+# sync's privacy scan skips binary files, so keep these out.
+tools/ableton linux/push3-test/home/
+*.dmp
