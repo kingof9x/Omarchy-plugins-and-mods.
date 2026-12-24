@@ -571,8 +571,14 @@ def menu(plan, dst):
         return plan.row("ok", dst, "already has the GPD's menu rows")
     end = text.rstrip().rfind("}")
     head = text[:end].rstrip()
-    if head and not head.endswith((",", "{")):
-        head += ","
+    # The comma goes after the last row, not after a comment that follows it (inside the comment it would not count).
+    lines = head.split("\n")
+    i = len(lines) - 1
+    while i > 0 and (not lines[i].strip() or lines[i].strip().startswith("//")):
+        i -= 1
+    if not lines[i].rstrip().endswith((",", "{")):
+        lines[i] = lines[i].rstrip() + ","
+    head = "\n".join(lines)
     new = head + "\n\n  // Added by ./restore from the GPD Pocket 4 (config/shell/omarchy-menu.jsonc)\n" + \
         "\n".join(block) + "\n" + text[end:]
     keys = [MENU_ROW.match(b).group(1) for b in block if MENU_ROW.match(b)]
