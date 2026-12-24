@@ -5,13 +5,14 @@ Copied from the Pixelbook Go (NYNEX, Omarchy 4.5.0) on 2026-12-11. Plugins live 
 
 | Folder | Kind | What it is |
 |---|---|---|
-| [kingof9x.dock](kingof9x.dock/) | clone (of Omarchy's `omarchy.dock`) | Full copy of the plugin. The exact changes from the built-in are in `kingof9x.dock/CHANGES.patch` |
+| [kingof9x.dock](kingof9x.dock/) | clone (of Omarchy's `omarchy.dock`) | Full copy of the plugin. The exact changes from the built-in are in `kingof9x.dock/customizations/changes.patch` |
 | [screensavermanager](screensavermanager/) | patch | `local.patch` for WhiskeyTangoFussell's Screensaver Manager |
 | [omaopacity](omaopacity/) | patch + new files | `local.patch` and an `i18n/` folder for Rodrigogbhs's omaopacity |
 
 ## kingof9x.dock
 
-Made 2026-11-06 with `omarchy plugin clone omarchy.dock` on Omarchy 4.5. Changes (all marked `Customized:` in
+Made 2026-11-06 with `omarchy plugin clone omarchy.dock` on Omarchy 4.5, moved to the 4.6.3 dock on 2026-12-24
+(loaded in the Omarchy shell, not yet tried on the laptop). Changes (all marked `Customized:` in
 the QML):
 
 1. **Shown on every workspace**, not only floating ones. On tiled workspaces it reserves its own strip
@@ -22,13 +23,14 @@ the QML):
    its own `AppLibrary` and reads `dock` settings straight from `~/.config/omarchy/shell.json` (watched for
    changes) and Omarchy's default `shell.json`.
 
-Install: copy `kingof9x.dock/` (without `CHANGES.patch` if you like) to `~/.config/omarchy/plugins/`, then in
+Install: copy `kingof9x.dock/` to `~/.config/omarchy/plugins/`, then in
 `~/.config/omarchy/shell.json` enable `kingof9x.dock` and disable `omarchy.dock`. Pinned apps stay in the
 `dock.pinned` list of `shell.json` (the LED Wine apps add `tessera-remote` and `novalct` there, see
 [tools/wine-led-software](../../../tools/wine-led-software/)).
 
-After an Omarchy update that changes the built-in dock, rebuild: clone the new built-in and apply
-`CHANGES.patch` (`git apply` from inside the new clone; the manifest hunk renames the id).
+After an Omarchy update that changes the built-in dock, the
+[post-update hook](../../../tools/reapply-plugin-customizations/) rebuilds it. The built-in dock has shown on every
+workspace since 4.6, so if you don't need the reserved strip, you can go back to `omarchy.dock`.
 
 ## screensavermanager (patch)
 

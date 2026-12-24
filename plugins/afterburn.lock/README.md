@@ -13,3 +13,6 @@
 
 Install: install Afterburn and run its `extras/install.sh`, answer yes to the lock screen. Then copy this folder over
 `~/.config/omarchy/plugins/afterburn.lock/` and run `omarchy restart shell`. Not hardware-specific.
+
+After an Omarchy update, the [post-update hook](../../tools/reapply-plugin-customizations/) rebuilds this folder from
+Omarchy's lock screen and `customizations/changes.patch` (Afterburn's change and VJ mode). It keeps your `embers.*`.

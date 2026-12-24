@@ -163,7 +163,7 @@ hyprctl reload && hyprctl configerrors    # must print nothing
    Also install the plugins added on 2026-12-12, which `shell.json` puts on the bar (install steps in each
    folder's README): the clones [kingof9x.power](../../plugins/kingof9x.power/),
    [kingof9x.notifications](../../plugins/kingof9x.notifications/) and [kingof9x.monitor](../../plugins/kingof9x.monitor/),
-   with the [reapply hook](../../tools/reapply-plugin-customizations/);
+   with the [reapply hook](../../tools/reapply-plugin-customizations/) (run its `install.sh --apply`);
    [kingof9x.git-history](../../plugins/kingof9x.git-history/), [kingof9x.dictate](../../plugins/kingof9x.dictate/),
    [kingof9x.omawin](../../plugins/kingof9x.omawin/), [Claude Pulse with its patch](../../plugins/io.github.iammhador.claude-pulse/)
    and [kingof9x.claude-waiting](../../plugins/kingof9x.claude-waiting/) (the Claude Critter's upstream repo is gone from

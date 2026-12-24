@@ -1,0 +1,287 @@
+diff --git a/EmberLayer.qml b/EmberLayer.qml
+new file mode 100644
+index 0000000..dc76ff8
+--- /dev/null
++++ b/EmberLayer.qml
+@@ -0,0 +1,37 @@
++import QtQuick
++import Qt.labs.folderlistmodel
++
++// The lock clone's EmberLayer.qml (lock-embers.sh copies this file in under that name).
++//
++// The Omarchy shell keeps its lock service loaded for the whole session. Quickshell also keeps the text of every
++// QML file it has loaded, by path, and Qt caches each folder's file list, so a file rewritten in place, or a new file
++// in a folder already read, would only show at the next login. `lock-embers.sh recolor` therefore writes each set of
++// embers into a new folder, embers.<n>/Embers.qml, and deletes the old one. Each time the lock screen or its preview
++// shows (the LockView above turns loadBackground on), this loads the newest of those folders, so a theme or
++// EMBER_STYLE change shows on the next lock. Showing again with nothing new reuses what Qt already built. While
++// hidden, nothing is loaded. Without a LockView above, it loads whenever a folder is there.
++Loader {
++  readonly property Item view: {
++    for (var p = parent; p; p = p.parent) if (p.loadBackground !== undefined) return p
++    return null
++  }
++
++  // Folders only. nameFilters do not apply to folders, so the newest embers.<n> is picked by name below.
++  FolderListModel {
++    id: versions
++    folder: Qt.resolvedUrl(".")
++    showFiles: false
++  }
++
++  // The folder's own URL from the model, not `folder + name`: Quickshell gives `folder` without a trailing slash,
++  // which would run the two together (.../afterburn.lockembers.<n>) and load nothing (issue #5).
++  function newest() {
++    for (var i = versions.count - 1; i >= 0; i--) {
++      var name = versions.get(i, "fileName")
++      if (name.startsWith("embers.")) return versions.get(i, "fileUrl") + "/Embers.qml"
++    }
++    return ""
++  }
++
++  source: !view || view.loadBackground ? newest() : ""
++}
+diff --git a/LockView.qml b/LockView.qml
+index 397d620..e74b80a 100644
+--- a/LockView.qml
++++ b/LockView.qml
+@@ -149,6 +149,11 @@ Item {
+       contrast: -0.08
+     }
+ 
++    // Ember layer (lock-embers.sh): ambient, input-transparent, above the blur.
++    EmberLayer {
++      anchors.fill: parent
++    }
++
+     MouseArea {
+       anchors.fill: parent
+       hoverEnabled: true
+diff --git a/Service.qml b/Service.qml
+index cd34971..c4a7665 100644
+--- a/Service.qml
++++ b/Service.qml
+@@ -3,6 +3,7 @@ import Quickshell
+ import Quickshell.Io
+ import Quickshell.Services.Pam
+ import Quickshell.Wayland
++import Quickshell.Hyprland
+ import qs.Commons
+ import qs.Commons as Commons
+ import "FingerprintModel.js" as FingerprintModel
+@@ -64,6 +65,30 @@ Item {
+   property bool strandedLockResolved: false
+ 
+   readonly property bool locked: lockRequested || sessionLock.locked || sessionLock.secure
++
++  // 2026-12-11, Claude Code session, asked by kingof9x (a VJ): "Keep on while
++  // locked" in the Display panel sets this flag. Then each external display's
++  // lock surface shows its fullscreen window live (VjOutput.qml) and only the
++  // built-in panel turns off. Read again at every lock.
++  readonly property string keepExternalFlag: stateHome + "/omarchy/toggles/lock-keep-external"
++  property bool keepExternal: false
++  function isInternalOutput(name) { return /^(eDP|LVDS|DSI)-/.test(String(name || "")) }
++  // VJ mode needs a built-in panel to show the password on; with the lid shut
++  // every display keeps the normal lock.
++  function internalScreenOn() {
++    var screens = Quickshell.screens || []
++    for (var i = 0; i < screens.length; i++)
++      if (screens[i] && isInternalOutput(screens[i].name) && screens[i].width > 0) return true
++    return false
++  }
++  function vjOutput(screen) {
++    return keepExternal && !!screen && !isInternalOutput(screen.name) && internalScreenOn()
++  }
++  Process {
++    id: keepExternalProbe
++    command: ["test", "-f", root.keepExternalFlag]
++    onExited: function(exitCode) { root.keepExternal = exitCode === 0 }
++  }
+   readonly property bool sessionLocked: locked || strandedLock
+   function syncSessionLocked() {
+     if (typeof publishSessionLocked === "function") publishSessionLocked(currentlyLocked() || strandedLock)
+@@ -229,6 +254,7 @@ Item {
+     }
+ 
+     resetAuthenticationState()
++    if (!keepExternalProbe.running) keepExternalProbe.running = true   // kingof9x: VJ mode
+     lockRequested = true
+     armBlankTimer()
+     logEvent("lock-requested")
+@@ -529,11 +555,25 @@ Item {
+       Binding { target: lockSurface.contentItem; property: "LayoutMirroring.enabled"; value: Commons.I18n.rightToLeft }
+       Binding { target: lockSurface.contentItem; property: "LayoutMirroring.childrenInherit"; value: true }
+ 
+-      color: Commons.Color.background
++      // kingof9x: VJ mode shows the display's fullscreen window instead.
++      readonly property bool vjOutput: root.vjOutput(lockSurface.screen)
++      color: vjOutput ? "#000000" : Commons.Color.background
++
++      VjOutput {
++        anchors.fill: parent
++        visible: lockSurface.vjOutput
++        screenName: lockSurface.screen ? lockSurface.screen.name : ""
++        passwordText: root.enteredPassword
++        inputEnabled: root.lockRequested
++        onPasswordTextEdited: function(password) { root.enteredPassword = password }
++        onSubmitPassword: function(password) { root.submitPassword(password) }
++        onWakeRequested: root.runWake()
++      }
+ 
+       LockView {
+         id: lockView
+         anchors.fill: parent
++        visible: !lockSurface.vjOutput
+         readonly property var wallpaperRequest: root.lockWallpaperRequest(lockSurface.screen, width, height)
+         backgroundPath: root.backgroundPath
+         videoPosterPath: root.videoPosterPath
+@@ -545,8 +585,8 @@ Item {
+         authenticatingPassword: root.authenticatingPassword
+         failureMessage: root.failureMessage
+         failedAttempts: root.failedAttempts
+-        inputEnabled: root.lockRequested
+-        loadBackground: root.locked
++        inputEnabled: root.lockRequested && !lockSurface.vjOutput
++        loadBackground: root.locked && !lockSurface.vjOutput
+         passwordText: root.enteredPassword
+         onPasswordTextEdited: function(password) { root.enteredPassword = password }
+         onSubmitPassword: function(password) { root.submitPassword(password) }
+@@ -848,7 +888,8 @@ Item {
+ 
+   Process {
+     id: blankProcess
+-    command: ["bash", "-c", "omarchy-brightness-keyboard off; omarchy-brightness-display off"]
++    // kingof9x: vj-blank.sh turns off only the built-in panel in VJ mode.
++    command: ["bash", Qt.resolvedUrl("vj-blank.sh").toString().replace(/^file:\/\//, "")]
+   }
+ 
+   Timer {
+@@ -968,6 +1009,7 @@ Item {
+ 
+   Component.onCompleted: {
+     knownScreenCount = realScreenCount()
++    keepExternalProbe.running = true
+     refreshBackground()
+     refreshFingerprintStatus()
+     checkStrandedLock()
+diff --git a/VjOutput.qml b/VjOutput.qml
+new file mode 100644
+index 0000000..9d22bdf
+--- /dev/null
++++ b/VjOutput.qml
+@@ -0,0 +1,92 @@
++import QtQuick
++import Quickshell
++import Quickshell.Hyprland
++import Quickshell.Wayland
++
++// 2026-12-11, Claude Code session, asked by kingof9x: VJ mode for the lock.
++// Why: kingof9x is a VJ and must leave visuals running on displays 2-4 while
++// the laptop is locked. Hyprland draws only lock surfaces while locked, so on
++// an external display (when the Display panel's "Keep on while locked" toggle,
++// ~/.local/state/omarchy/toggles/lock-keep-external, is on) the lock surface
++// shows a live copy of the fullscreen window on that display's active
++// workspace. Nothing else is shown: no other window, no notification, and
++// black when no window there is fullscreen.
++//
++// The session stays locked: this is still a lock surface, so the compositor
++// gives all input to it. Touch and clicks here do nothing. Keys typed while
++// this surface has the keyboard go to the password field on the built-in
++// display (as hidden dots there), so the user can always unlock.
++Item {
++  id: vj
++
++  property string screenName: ""
++  property string passwordText: ""
++  property bool inputEnabled: false
++
++  signal passwordTextEdited(string password)
++  signal submitPassword(string password)
++  signal wakeRequested()
++
++  // The fullscreen window on this display's active workspace, if any.
++  readonly property var source: {
++    var list = Hyprland.toplevels.values
++    for (var i = 0; i < list.length; i++) {
++      var t = list[i]
++      var ipc = t.lastIpcObject || {}
++      if (!t.wayland || !t.monitor || t.monitor.name !== vj.screenName) continue
++      var active = t.monitor.activeWorkspace
++      if (!active || !t.workspace || t.workspace.id !== active.id) continue
++      if (Number(ipc.fullscreen || 0) > 0) return t.wayland
++    }
++    return null
++  }
++
++  // lastIpcObject (and so the fullscreen state) only updates on a refresh.
++  Timer {
++    interval: 2000
++    repeat: true
++    running: vj.visible
++    triggeredOnStart: true
++    onTriggered: Hyprland.refreshToplevels()
++  }
++
++  Rectangle {
++    anchors.fill: parent
++    color: "#000000"
++  }
++
++  ScreencopyView {
++    anchors.fill: parent
++    captureSource: vj.source
++    live: true
++    paintCursor: false
++    visible: vj.source !== null && hasContent
++  }
++
++  // No cursor over the visuals; buttons are not taken.
++  MouseArea {
++    anchors.fill: parent
++    acceptedButtons: Qt.NoButton
++    hoverEnabled: true
++    cursorShape: Qt.BlankCursor
++  }
++
++  focus: visible
++  Keys.onPressed: function(event) {
++    event.accepted = true
++    if (!vj.inputEnabled) return
++    vj.wakeRequested()
++    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
++      var submitted = vj.passwordText
++      vj.passwordTextEdited("")
++      if (submitted.length > 0) vj.submitPassword(submitted)
++    } else if (event.key === Qt.Key_Backspace) {
++      vj.passwordTextEdited(vj.passwordText.slice(0, -1))
++    } else if (event.key === Qt.Key_Escape || ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_U)) {
++      vj.passwordTextEdited("")
++    } else if (event.text.length > 0 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
++      var c = event.text.charCodeAt(0)
++      if (c >= 32 && c !== 127) vj.passwordTextEdited(vj.passwordText + event.text)
++    }
++  }
++}
+diff --git a/vj-blank.sh b/vj-blank.sh
+new file mode 100755
+index 0000000..2e659fb
+--- /dev/null
++++ b/vj-blank.sh
+@@ -0,0 +1,17 @@
++#!/bin/bash
++# 2026-12-11, Claude Code session, asked by kingof9x: the lock's display-off
++# step for VJ mode. With "Keep on while locked" on (Display panel; flag
++# ~/.local/state/omarchy/toggles/lock-keep-external), only the built-in panel
++# (eDP, LVDS, DSI) goes off, so the visuals on external displays keep running.
++# Without the flag it does what the lock did before: every display off.
++
++omarchy-brightness-keyboard off
++
++if [[ ! -f $HOME/.local/state/omarchy/toggles/lock-keep-external ]]; then
++  exec omarchy-brightness-display off
++fi
++
++omarchy-shell -q battery screen off >/dev/null 2>&1 &
++hyprctl monitors -j | jq -r '.[] | select(.name | test("^(eDP|LVDS|DSI)-")) | .name' | while read -r monitor; do
++  hyprctl dispatch "hl.dsp.dpms({ action = \"disable\", monitor = \"$monitor\" })" >/dev/null 2>&1
++done
