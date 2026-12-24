@@ -7,6 +7,8 @@ Fixes for one laptop model only are in [`hardware/`](hardware/): the GPD Pocket 
 Many of these pieces work together or change the same files. **Read [INTERACTIONS.md](INTERACTIONS.md)** before
 you install one on its own: it says what each piece needs, what it talks to, and which files are shared.
 
+**Updating Omarchy?** Read [UPDATING.md](UPDATING.md) first.
+
 ## Restore on another machine
 
 <!-- 2026-12-12, Claude Code session, asked by kingof9x: one easy, safe command (first use: the Pixelbook). -->
@@ -103,6 +105,7 @@ Fixes for one laptop model. Don't install them on other hardware.
 | [gpd-touchpad-scroll](hardware/gpd-pocket-4/gpd-touchpad-scroll/) | own | Fixes the GPD touchpad's backwards scroll | yes |
 | [gpd-fan-boost](hardware/gpd-pocket-4/gpd-fan-boost/) | own | Faster fan when the CPU is hot | yes |
 | [gpd-fingerprint](hardware/gpd-pocket-4/gpd-fingerprint/) | own + edited PKGBUILD | FocalTech reader: driver, no autosuspend, fix after hibernation | yes |
+| [gpd-hibernate-swap](hardware/gpd-pocket-4/gpd-hibernate-swap/) | own | Hibernate to the swapfile before zram (Omarchy 4.6.2 and later) | yes |
 | [gpd-boot](hardware/gpd-pocket-4/gpd-boot/) | own | Boot screen and LUKS prompt the right way up | yes |
 | [PACKAGES.md](hardware/gpd-pocket-4/PACKAGES.md) | list | Every package installed after Omarchy, with install commands | — |
 | [notes](hardware/gpd-pocket-4/notes/) | notes | GPD quirks, and the log of every change from stock Omarchy | — |

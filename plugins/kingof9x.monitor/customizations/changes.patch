@@ -1,0 +1,977 @@
+diff --git a/Model.js b/Model.js
+index d5fb5dd..bf334c5 100644
+--- a/Model.js
++++ b/Model.js
+@@ -79,14 +79,10 @@ function availableScales(scales, width, height) {
+     .map(function(candidate) { return candidate.value })
+ }
+ 
+-// The obvious resolutions for a display, smallest first so the row reads like a
+-// slider: its native one, then the smaller modes with the same shape down to
+-// 1080p, so nothing comes out stretched. Odd legacy and tiled modes stay out,
+-// and the list stops at a handful. The current resolution always shows, so the
+-// panel can mark it.
+-var RESOLUTION_LIMIT = 5
+-var RESOLUTION_MIN_HEIGHT = 1080
+-
++// Every resolution a display advertises, largest (native) first, one entry per
++// size whatever the refresh rates. kingof9x: the stock panel kept only modes of
++// the native shape down to 1080p, which left most displays with one choice and
++// hid the row; every mode is offered now, as Windows does.
+ function resolutionOptions(availableModes, width, height) {
+   if (!Array.isArray(availableModes)) return []
+ 
+@@ -99,22 +95,10 @@ function resolutionOptions(availableModes, width, height) {
+     if (w > 0 && h > 0) sizes[w + "x" + h] = { w: w, h: h }
+   }
+ 
+-  var all = Object.keys(sizes).map(function(key) { return sizes[key] })
+-  if (all.length === 0) return []
+-  all.sort(function(a, b) { return b.w * b.h - a.w * a.h || b.w - a.w })
+-
+-  var native = all[0]
+-  var aspect = native.w / native.h
+-  var options = all.filter(function(size) {
+-    return size.h >= RESOLUTION_MIN_HEIGHT && Math.abs(size.w / size.h - aspect) < 0.01
+-  }).slice(0, RESOLUTION_LIMIT).map(function(size) { return size.w + "x" + size.h })
+-
+-  var current = Number(width) + "x" + Number(height)
+-  if (sizes[current] && options.indexOf(current) < 0) {
+-    options.push(current)
+-    options.sort(function(a, b) { return sizes[b].w * sizes[b].h - sizes[a].w * sizes[a].h })
+-  }
+-  return options.reverse()
++  return Object.keys(sizes)
++    .map(function(key) { return sizes[key] })
++    .sort(function(a, b) { return b.w * b.h - a.w * a.h || b.w - a.w })
++    .map(function(size) { return size.w + "x" + size.h })
+ }
+ 
+ // Short pill label: the names people know (4K, 1440p), else the height.
+diff --git a/Panel.qml b/Panel.qml
+index 16787a4..f32b259 100644
+--- a/Panel.qml
++++ b/Panel.qml
+@@ -2,6 +2,7 @@ import QtQuick
+ import QtQuick.Controls
+ import Quickshell
+ import Quickshell.Io
++import Quickshell.Wayland
+ import qs.Ui
+ import qs.Commons
+ import qs.Commons as Commons
+@@ -154,7 +155,7 @@ Panel {
+   readonly property bool layoutMovable: layoutRects.length > 1
+   // The section shows when there's something to arrange or to mirror onto,
+   // not for a lone display; r still rotates that one.
+-  readonly property bool layoutShown: layoutMovable || mirrorAvailable
++  readonly property bool layoutShown: layoutMovable || mirrorAvailable || segments.length > 0
+ 
+   readonly property var mirroredBy: {
+     var map = {}
+@@ -183,6 +184,88 @@ Panel {
+   readonly property bool mirrorAvailable: internalEnabled && externalMonitor !== "" && (!mirrorEnabled || mirrorManaged || pendingMirror !== "")
+   readonly property var mirrorModes: ["mirror", "extend"]
+ 
++  // kingof9x: each display's number, as Identify shows it: its place in
++  // Hyprland's order, counting from 1. 0 when it isn't on.
++  function displayNumber(name) {
++    for (var i = 0; i < segments.length; i++)
++      if (segments[i].name === name) return i + 1
++    return 0
++  }
++
++  function segmentByName(name) {
++    for (var i = 0; i < segments.length; i++)
++      if (segments[i].name === name) return segments[i]
++    return null
++  }
++
++  // kingof9x: Identify, like Windows: every display shows its number and
++  // name for a few seconds. Clicking again restarts the count.
++  property bool identifying: false
++  function identify() {
++    identifying = true
++    identifyTimer.restart()
++  }
++  Timer {
++    id: identifyTimer
++    interval: 3000
++    onTriggered: root.identifying = false
++  }
++
++  // 2026-12-10, Claude Code session, asked by kingof9x: add a test pattern to
++  // check a second display output.
++  // kingof9x: test pattern. SMPTE colour bars fill one display (the second,
++  // from the panel) until it is clicked or toggled off.
++  property string testPatternName: ""
++  readonly property var testPatternTarget: segments.length > 1 ? segments[1] : null
++  function toggleTestPattern() {
++    if (testPatternName !== "") testPatternName = ""
++    else if (testPatternTarget) testPatternName = testPatternTarget.name
++  }
++  // A blank name means display 2, so the IPC can also aim at any display.
++  function testPatternIpc(name) {
++    if (name === "off") { testPatternName = ""; return "off" }
++    var seg = name ? segmentByName(name) : testPatternTarget
++    if (!seg) return "no such display"
++    testPatternName = testPatternName === seg.name ? "" : seg.name
++    return testPatternName === "" ? "off" : seg.name
++  }
++  onSegmentsChanged: if (testPatternName !== "" && !segmentByName(testPatternName)) testPatternName = ""
++
++  // 2026-12-11, Claude Code session, asked by kingof9x: a second pattern, a
++  // Philips PM5544-style card (PhilipsPattern.qml) that scales to the mode and
++  // shows it. The choice is kept in ~/.local/state/kingof9x.monitor/test-pattern.
++  readonly property var testPatternKinds: ["smpte", "philips"]
++  property string testPatternKind: "smpte"
++  function setTestPatternKind(kind) {
++    if (testPatternKinds.indexOf(kind) < 0) return
++    testPatternKind = kind
++    patternKindFile.setText(kind + "\n")
++  }
++  function testPatternKindIpc(kind) {
++    if (kind) {
++      if (testPatternKinds.indexOf(kind) < 0) return "unknown pattern: use " + testPatternKinds.join(" or ")
++      setTestPatternKind(kind)
++    }
++    return testPatternKind
++  }
++  FileView {
++    id: patternKindFile
++    path: Quickshell.env("HOME") + "/.local/state/kingof9x.monitor/test-pattern"
++    atomicWrites: true
++    printErrors: false
++    onLoaded: {
++      var kind = String(text() || "").trim()
++      if (root.testPatternKinds.indexOf(kind) >= 0) root.testPatternKind = kind
++    }
++  }
++  // The mode as the card shows it: "3840 × 2160 · 60 Hz".
++  // `turned`: the display is rotated, so width and height swap, as shown.
++  function modeLabel(seg, turned) {
++    if (!seg) return ""
++    var hz = seg.refreshRate > 0 ? " · " + Commons.I18n.formatNumber(Math.round(seg.refreshRate * 100) / 100) + " Hz" : ""
++    return (turned ? seg.height + " × " + seg.width : seg.width + " × " + seg.height) + hz
++  }
++
+   function displayGlyph(entry) {
+     return entry && entry.builtIn ? "󰌢" : "󰍹"
+   }
+@@ -240,7 +323,12 @@ Panel {
+     if (current && current.resolutions.length > 0) list.push("resolution")
+     if (current && current.refreshes.length > 0) list.push("refresh")
+     if (mirrorAvailable) list.push("mirror")
++    if (layoutShown) list.push("tools")   // kingof9x: Identify, Test pattern (above the map)
++    if (layoutShown) list.push("patternkind")   // kingof9x: which test pattern
+     if (layoutMovable) list.push("layout")
++    if (externalConnected) list.push("lockkeep")   // kingof9x: VJ mode
++    list.push("ssenabled")   // kingof9x: screensaver
++    list.push("sscolors")
+     return list
+   }
+ 
+@@ -251,6 +339,9 @@ Panel {
+     if (section === "refresh") return current ? current.refreshes.length : 0
+     if (section === "mirror") return mirrorModes.length
+     if (section === "layout") return 1
++    if (section === "tools") return 2
++    if (section === "patternkind") return testPatternKinds.length
++    if (section === "ssenabled" || section === "sscolors" || section === "lockkeep") return 2
+     return 0  // sliders: only the sentinel at -1
+   }
+ 
+@@ -293,12 +384,19 @@ Panel {
+       var next = Math.max(0, Math.min(segments.length - 1, currentIndex + delta))
+       selectDisplay(segments[next].name)
+       selectedIndex = next
+-    } else if (focusSection === "scale" || focusSection === "resolution" || focusSection === "refresh" || focusSection === "mirror") {
++    } else if (focusSection === "scale" || focusSection === "resolution" || focusSection === "refresh" || focusSection === "mirror"
++               || focusSection === "ssenabled" || focusSection === "sscolors" || focusSection === "tools"
++               || focusSection === "patternkind" || focusSection === "lockkeep") {
+       selectedIndex = Math.max(0, Math.min(sectionCount(focusSection) - 1, selectedIndex + delta))
+     }
+   }
+ 
+   function activateCursor() {
++    if (focusSection === "tools") { if (selectedIndex === 0) identify(); else toggleTestPattern(); return }
++    if (focusSection === "patternkind" && selectedIndex >= 0) { setTestPatternKind(testPatternKinds[selectedIndex]); return }
++    if (focusSection === "ssenabled" && selectedIndex >= 0) { setScreensaverEnabled(selectedIndex === 0); return }
++    if (focusSection === "lockkeep" && selectedIndex >= 0) { setLockKeepExternal(selectedIndex === 0); return }
++    if (focusSection === "sscolors" && selectedIndex >= 0) { setScreensaverThemeColors(selectedIndex === 0); return }
+     if (focusSection === "mirror" && selectedIndex >= 0 && selectedIndex < mirrorModes.length) {
+       setMirror(mirrorModes[selectedIndex] === "mirror")
+       return
+@@ -374,6 +472,10 @@ Panel {
+     function toggle() { root.toggle() }
+     function show() { root.open() }
+     function hide() { root.close() }
++    function identify() { root.identify() }
++    function testPattern(display: string): string { return root.testPatternIpc(display) }
++    // kingof9x: "smpte" or "philips"; blank answers the current one.
++    function testPatternKind(kind: string): string { return root.testPatternKindIpc(kind) }
+   }
+ 
+   function refresh() {
+@@ -670,6 +772,8 @@ Panel {
+     closeRotateMenu()
+     if (opened) {
+       refresh()
++      refreshScreensaver()
++      if (!lockKeepProbe.running) lockKeepProbe.running = true   // kingof9x: VJ mode
+       selectedName = ""
+       focusSection = landingSection()
+       selectedIndex = sectionFirstIndex(focusSection)
+@@ -844,6 +948,235 @@ Panel {
+     }
+   }
+ 
++  // ---- Screensaver (kingof9x) ----
++  // Omarchy's toggles: ~/.local/state/omarchy/toggles/screensaver-off turns the
++  // idle screensaver off; screensaver-theme-colors-off keeps each effect's own
++  // colours (read by the local omarchy-launch-screensaver build).
++  // `screensavers` lists the ones to pick from; only Omarchy's for now. A picker
++  // row shows once there is more than one.
++  Commons.Translations { id: ssStrings; directory: Qt.resolvedUrl("i18n") }
++  readonly property var screensavers: [{ id: "omarchy", label: "Omarchy", preview: "omarchy-launch-screensaver force" }]
++  property string screensaverId: "omarchy"
++  property bool ssEnabled: true
++  property bool ssThemeColors: true
++
++  Process {
++    id: ssProbe
++    command: ["sh", "-c", "d=\"$HOME/.local/state/omarchy/toggles\"; [ -f \"$d/screensaver-off\" ] && echo off || echo on; [ -f \"$d/screensaver-theme-colors-off\" ] && echo own || echo theme"]
++    stdout: StdioCollector {
++      waitForEnd: true
++      onStreamFinished: {
++        var lines = String(text || "").split("\n")
++        root.ssEnabled = lines[0] !== "off"
++        root.ssThemeColors = lines[1] !== "own"
++      }
++    }
++  }
++  Process {
++    id: ssSet
++    onExited: if (!ssProbe.running) ssProbe.running = true
++  }
++  function refreshScreensaver() { if (!ssProbe.running) ssProbe.running = true }
++
++  // 2026-12-11, Claude Code session, asked by kingof9x (a VJ): "Keep on while
++  // locked". The flag ~/.local/state/omarchy/toggles/lock-keep-external makes
++  // the lock (afterburn.lock, VjOutput.qml) show each external display's
++  // fullscreen window live and turn off only the built-in panel, and makes the
++  // screensaver (local build) draw only on the built-in panel. The lock itself
++  // stays as secure: input on the external displays does nothing.
++  readonly property bool externalConnected: segments.some(function(seg) { return !seg.builtIn })
++  property bool lockKeepExternal: false
++  Process {
++    id: lockKeepProbe
++    command: ["test", "-f", Quickshell.env("HOME") + "/.local/state/omarchy/toggles/lock-keep-external"]
++    onExited: function(exitCode) { root.lockKeepExternal = exitCode === 0 }
++  }
++  Process {
++    id: lockKeepSet
++    onExited: if (!lockKeepProbe.running) lockKeepProbe.running = true
++  }
++  function setLockKeepExternal(on) {
++    if (lockKeepSet.running) return
++    lockKeepExternal = on
++    lockKeepSet.command = ["omarchy-toggle", "lock-keep-external", on ? "on" : "off"]
++    lockKeepSet.running = true
++  }
++  function setScreensaverEnabled(on) {
++    if (ssSet.running) return
++    ssEnabled = on
++    ssSet.command = ["omarchy-toggle", "screensaver-off", on ? "off" : "on"]
++    ssSet.running = true
++  }
++  function setScreensaverThemeColors(on) {
++    if (ssSet.running) return
++    ssThemeColors = on
++    ssSet.command = ["omarchy-toggle", "screensaver-theme-colors-off", on ? "off" : "on"]
++    ssSet.running = true
++  }
++  function previewScreensaver() {
++    var s = screensavers.filter(function(x) { return x.id === screensaverId })[0] || screensavers[0]
++    close()
++    // A login shell, so ~/.bashrc puts the local build in ~/.cargo/bin first, as the idle timer does.
++    Quickshell.execDetached(["bash", "-lc", "sleep 0.4; " + s.preview])
++  }
++
++  // kingof9x: Identify's overlay, one per display: a big number with the
++  // display's name and resolution in the middle of it. Clicks pass through.
++  Variants {
++    model: Quickshell.screens
++
++    PanelWindow {
++      id: identifyWindow
++      required property var modelData
++      readonly property var seg: root.segmentByName(modelData.name)
++      readonly property bool shown: root.identifying && seg !== null
++
++      screen: modelData
++      visible: shown || identifyCard.opacity > 0
++      color: "transparent"
++      anchors { top: true; bottom: true; left: true; right: true }
++      exclusionMode: ExclusionMode.Ignore
++      mask: Region {}
++      WlrLayershell.layer: WlrLayer.Overlay
++      WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
++      WlrLayershell.namespace: "kingof9x-monitor-identify"
++
++      Rectangle {
++        id: identifyCard
++        anchors.centerIn: parent
++        width: identifyColumn.implicitWidth + Style.space(64)
++        height: identifyColumn.implicitHeight + Style.space(40)
++        radius: Style.cornerRadius
++        color: Commons.Color.popups.background
++        border.width: 2
++        border.color: Commons.Color.accent
++        opacity: identifyWindow.shown ? 1 : 0
++        scale: identifyWindow.shown ? 1 : 0.96
++        Behavior on opacity { NumberAnimation { duration: Style.duration(identifyWindow.shown ? 180 : 120); easing.type: Easing.OutCubic } }
++        Behavior on scale { NumberAnimation { duration: Style.duration(180); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
++
++        Column {
++          id: identifyColumn
++          anchors.centerIn: parent
++          spacing: Style.space(4)
++
++          Text {
++            anchors.horizontalCenter: parent.horizontalCenter
++            textFormat: Text.PlainText
++            text: identifyWindow.seg ? Commons.I18n.formatNumber(root.displayNumber(identifyWindow.seg.name)) : ""
++            color: Commons.Color.accent
++            font.family: Style.font.family
++            font.pixelSize: Style.font.display * 5
++            font.bold: true
++          }
++          Text {
++            anchors.horizontalCenter: parent.horizontalCenter
++            textFormat: Text.PlainText
++            text: identifyWindow.seg ? identifyWindow.seg.title + " · " + identifyWindow.seg.name : ""
++            color: Commons.Color.popups.text
++            font.family: Style.font.family
++            font.pixelSize: Style.font.title
++            font.bold: true
++          }
++          Text {
++            anchors.horizontalCenter: parent.horizontalCenter
++            textFormat: Text.PlainText
++            text: identifyWindow.seg ? identifyWindow.seg.specs : ""
++            color: Qt.darker(Commons.Color.popups.text, 1.3)
++            font.family: Style.font.family
++            font.pixelSize: Style.font.caption
++          }
++        }
++      }
++    }
++  }
++
++  // kingof9x: SMPTE EG 1 colour bars, full screen on the display named in
++  // testPatternName. A click on it (or Escape once it has focus) ends it.
++  Variants {
++    model: Quickshell.screens
++
++    PanelWindow {
++      id: patternWindow
++      required property var modelData
++      readonly property bool shown: root.testPatternName !== "" && root.testPatternName === modelData.name
++
++      screen: modelData
++      visible: shown
++      color: root.testPatternKind === "philips" ? "#808080" : "#131313"
++      anchors { top: true; bottom: true; left: true; right: true }
++      exclusionMode: ExclusionMode.Ignore
++      WlrLayershell.layer: WlrLayer.Overlay
++      WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
++      WlrLayershell.namespace: "kingof9x-monitor-testpattern"
++
++      // kingof9x: the Philips card, at the display's own pixel size.
++      PhilipsPattern {
++        anchors.fill: parent
++        visible: root.testPatternKind === "philips"
++        readonly property var seg: root.segmentByName(patternWindow.modelData.name)
++        // The mode is the panel's own orientation; swap it when the display is turned.
++        readonly property bool turned: seg !== null && (seg.width > seg.height) !== (patternWindow.width > patternWindow.height)
++        pixelWidth: seg ? (turned ? seg.height : seg.width) : Math.round(patternWindow.width)
++        pixelHeight: seg ? (turned ? seg.width : seg.height) : Math.round(patternWindow.height)
++        label: root.modeLabel(seg, turned)
++      }
++
++      Item {
++        id: bars
++        anchors.fill: parent
++        focus: true
++        Keys.onEscapePressed: root.testPatternName = ""
++        readonly property real barW: width / 7
++        readonly property real topH: Math.round(height * 2 / 3)
++        readonly property real midH: Math.round(height / 12)
++
++        // Top two thirds: 75% bars.
++        Row {
++          y: 0
++          visible: root.testPatternKind === "smpte"
++          Repeater {
++            model: ["#c0c0c0", "#c0c000", "#00c0c0", "#00c000", "#c000c0", "#c00000", "#0000c0"]
++            Rectangle { width: bars.barW; height: bars.topH; color: modelData; antialiasing: false }
++          }
++        }
++        // Reverse castellations.
++        Row {
++          y: bars.topH
++          visible: root.testPatternKind === "smpte"
++          Repeater {
++            model: ["#0000c0", "#131313", "#c000c0", "#131313", "#00c0c0", "#131313", "#c0c0c0"]
++            Rectangle { width: bars.barW; height: bars.midH; color: modelData; antialiasing: false }
++          }
++        }
++        // -I, 100% white, +Q, black, then PLUGE (-4%, 0, +4%) under red, black under blue.
++        Row {
++          y: bars.topH + bars.midH
++          visible: root.testPatternKind === "smpte"
++          Repeater {
++            model: [
++              { c: "#00214c", w: 1.25 }, { c: "#ffffff", w: 1.25 }, { c: "#32006a", w: 1.25 }, { c: "#131313", w: 1.25 },
++              { c: "#090909", w: 1 / 3 }, { c: "#131313", w: 1 / 3 }, { c: "#1d1d1d", w: 1 / 3 },
++              { c: "#131313", w: 1 }
++            ]
++            Rectangle {
++              width: bars.barW * modelData.w
++              height: bars.height - bars.topH - bars.midH
++              color: modelData.c
++              antialiasing: false
++            }
++          }
++        }
++
++        MouseArea {
++          anchors.fill: parent
++          cursorShape: Qt.BlankCursor
++          onClicked: root.testPatternName = ""
++        }
++      }
++    }
++  }
++
+   KeyboardPanel {
+     id: panel
+     anchorItem: button
+@@ -864,6 +1197,8 @@ Panel {
+       onReorderSidewaysRequested: function(dx) { root.placeShown(dx < 0 ? "left" : "right") }
+       onTextKey: function(t) {
+         if ((t === "r" || t === "R") && root.rotateMenuName === "") root.openRotateMenuForShown()
++        else if ((t === "i" || t === "I") && root.rotateMenuName === "") root.identify()
++        else if ((t === "t" || t === "T") && root.rotateMenuName === "") root.toggleTestPattern()
+       }
+       implicitHeight: panelColumn.implicitHeight
+       anchors.fill: parent
+@@ -1235,7 +1570,7 @@ Panel {
+             Grid {
+               id: resolutionGrid
+               width: parent.width
+-              columns: Math.max(1, root.current ? root.current.resolutions.length : 1)
++              columns: Math.max(1, Math.min(3, root.current ? root.current.resolutions.length : 1))
+               spacing: Style.spacing.xs
+ 
+               readonly property real cellWidth: (width - spacing * (columns - 1)) / columns
+@@ -1354,6 +1689,66 @@ Panel {
+               }
+             }
+ 
++            // 2026-12-10, Claude Code session, asked by kingof9x: Identify and Test
++            // pattern are real buttons now. As small text in the header, the user
++            // could not see them. Test pattern is dim when there is no second display.
++            Row {
++              id: toolsRow
++              width: parent.width
++              spacing: Style.spacing.xs
++              readonly property real cellWidth: (width - spacing) / 2
++              readonly property bool patternUsable: root.testPatternTarget !== null || root.testPatternName !== ""
++
++              Button {
++                id: identifyButton
++                width: toolsRow.cellWidth
++                iconText: "󰍺"
++                text: ssStrings.t("identify")
++                tooltipText: ssStrings.t("identify.tooltip")
++                fontSize: Style.font.caption
++                foreground: root.bar.foreground
++                fontFamily: root.bar.fontFamily
++                verticalPadding: Style.spacing.controlPaddingY
++                bordered: true
++                active: root.identifying
++                hasCursor: root.cursorActive && root.focusSection === "tools" && root.selectedIndex === 0
++                onHasCursorChanged: if (hasCursor) root.ensureCursorVisible(identifyButton)
++                onHovered: function(isHovered) { if (isHovered) root.pointAt("tools", 0) }
++                onClicked: root.identify()
++              }
++
++              Button {
++                id: patternButton
++                width: toolsRow.cellWidth
++                opacity: toolsRow.patternUsable ? 1 : 0.45
++                iconText: "󰐩"
++                text: ssStrings.t("testpattern")
++                tooltipText: ssStrings.t(toolsRow.patternUsable ? root.testPatternKind === "philips" ? "testpattern.tooltip.philips" : "testpattern.tooltip" : "testpattern.none")
++                fontSize: Style.font.caption
++                foreground: root.bar.foreground
++                fontFamily: root.bar.fontFamily
++                verticalPadding: Style.spacing.controlPaddingY
++                bordered: true
++                active: root.testPatternName !== ""
++                hasCursor: root.cursorActive && root.focusSection === "tools" && root.selectedIndex === 1
++                onHasCursorChanged: if (hasCursor) root.ensureCursorVisible(patternButton)
++                onHovered: function(isHovered) { if (isHovered) root.pointAt("tools", 1) }
++                onClicked: root.toggleTestPattern()
++              }
++            }
++
++            // 2026-12-11, Claude Code session, asked by kingof9x: which test
++            // pattern the button shows: SMPTE bars or the Philips card.
++            Grid {
++              id: patternKindGrid
++              width: parent.width
++              columns: 2
++              spacing: Style.spacing.xs
++
++              SsPill { section: "patternkind"; pillIndex: 0; width: (patternKindGrid.width - patternKindGrid.spacing) / 2; label: ssStrings.t("testpattern.smpte"); on: root.testPatternKind === "smpte"; onClicked: root.setTestPatternKind("smpte") }
++              SsPill { section: "patternkind"; pillIndex: 1; width: (patternKindGrid.width - patternKindGrid.spacing) / 2; label: ssStrings.t("testpattern.philips"); on: root.testPatternKind === "philips"; onClicked: root.setTestPatternKind("philips") }
++            }
++
+             // Padded like a slider's track, around a map as tall as the arrangement.
+             // No row box: the keyboard cursor shows on the shown display instead.
+             Item {
+@@ -1402,6 +1797,117 @@ Panel {
+               opacity: shown ? 1 : 0
+             }
+           }
++
++          // ---------- Keep on while locked (kingof9x, VJ mode) ----------
++          PanelSeparator {
++            foreground: root.bar.foreground
++            visible: root.externalConnected
++          }
++
++          Column {
++            width: parent.width
++            visible: root.externalConnected
++            spacing: Style.space(6) + panelColumn.sliderInset
++
++            PanelSectionHeader {
++              text: ssStrings.t("lockkeep.title")
++              foreground: root.bar.foreground
++              fontFamily: root.bar.fontFamily
++            }
++
++            Grid {
++              id: lockKeepGrid
++              width: parent.width
++              columns: 2
++              spacing: Style.spacing.xs
++
++              SsPill { section: "lockkeep"; pillIndex: 0; width: (lockKeepGrid.width - lockKeepGrid.spacing) / 2; label: ssStrings.t("screensaver.on"); on: root.lockKeepExternal; onClicked: root.setLockKeepExternal(true) }
++              SsPill { section: "lockkeep"; pillIndex: 1; width: (lockKeepGrid.width - lockKeepGrid.spacing) / 2; label: ssStrings.t("screensaver.off"); on: !root.lockKeepExternal; onClicked: root.setLockKeepExternal(false) }
++            }
++
++            Text {
++              width: parent.width
++              wrapMode: Text.WordWrap
++              textFormat: Text.PlainText
++              text: ssStrings.t(root.lockKeepExternal ? "lockkeep.on" : "lockkeep.off")
++              color: Qt.darker(root.bar.foreground, 1.55)
++              font.family: root.bar.fontFamily
++              font.pixelSize: Style.font.caption
++            }
++          }
++
++          // ---------- Screensaver (kingof9x) ----------
++          PanelSeparator {
++            foreground: root.bar.foreground
++          }
++
++          Column {
++            width: parent.width
++            spacing: Style.space(6) + panelColumn.sliderInset
++            bottomPadding: panelColumn.sliderInset
++
++            Item {
++              width: parent.width
++              implicitHeight: Math.max(ssHeader.implicitHeight, ssPreview.implicitHeight)
++
++              PanelSectionHeader {
++                id: ssHeader
++                text: ssStrings.t("screensaver.title")
++                foreground: root.bar.foreground
++                fontFamily: root.bar.fontFamily
++                anchors.left: parent.left
++                anchors.verticalCenter: parent.verticalCenter
++              }
++
++              Text {
++                id: ssPreview
++                anchors.right: parent.right
++                anchors.rightMargin: Style.space(6)
++                anchors.verticalCenter: parent.verticalCenter
++                textFormat: Text.PlainText
++                text: ssStrings.t("screensaver.preview")
++                color: previewMouse.containsMouse ? Commons.Color.accent : Qt.darker(root.bar.foreground, 1.55)
++                font.family: root.bar.fontFamily
++                font.pixelSize: Style.font.caption
++                font.bold: previewMouse.containsMouse
++                MouseArea {
++                  id: previewMouse
++                  anchors.fill: parent
++                  anchors.margins: -Style.space(4)
++                  hoverEnabled: true
++                  cursorShape: Qt.PointingHandCursor
++                  onClicked: root.previewScreensaver()
++                }
++              }
++            }
++
++            Grid {
++              id: ssGrid
++              width: parent.width
++              columns: 2
++              spacing: Style.spacing.xs
++              readonly property real cellWidth: (width - spacing) / 2
++
++              SsPill { section: "ssenabled"; pillIndex: 0; label: ssStrings.t("screensaver.on"); on: root.ssEnabled; onClicked: root.setScreensaverEnabled(true) }
++              SsPill { section: "ssenabled"; pillIndex: 1; label: ssStrings.t("screensaver.off"); on: !root.ssEnabled; onClicked: root.setScreensaverEnabled(false) }
++            }
++
++            PanelSectionHeader {
++              text: ssStrings.t("screensaver.colours")
++              foreground: root.bar.foreground
++              fontFamily: root.bar.fontFamily
++            }
++
++            Grid {
++              id: ssColourGrid
++              width: parent.width
++              columns: 2
++              spacing: Style.spacing.xs
++
++              SsPill { section: "sscolors"; pillIndex: 0; label: ssStrings.t("screensaver.theme"); on: root.ssThemeColors; onClicked: root.setScreensaverThemeColors(true) }
++              SsPill { section: "sscolors"; pillIndex: 1; label: ssStrings.t("screensaver.own"); on: !root.ssThemeColors; onClicked: root.setScreensaverThemeColors(false) }
++            }
++          }
+         }
+       }
+ 
+@@ -1461,6 +1967,29 @@ Panel {
+     }
+   }
+ 
++  // kingof9x: a screensaver choice, styled like the scale pills.
++  component SsPill: Button {
++    id: ssPill
++    property string section: ""
++    property int pillIndex: 0
++    property string label: ""
++    property bool on: false
++
++    width: ssGrid.cellWidth
++    text: label
++    fontSize: Style.font.caption
++    foreground: root.bar.foreground
++    fontFamily: root.bar.fontFamily
++    horizontalPadding: Style.spacing.sm
++    verticalPadding: Style.spacing.controlPaddingY
++    bordered: true
++
++    active: on
++    hasCursor: root.cursorActive && root.focusSection === section && root.selectedIndex === pillIndex
++    onHasCursorChanged: if (hasCursor) root.ensureCursorVisible(ssPill)
++    onHovered: function(isHovered) { if (isHovered) root.pointAt(ssPill.section, ssPill.pillIndex) }
++  }
++
+   component ScalePill: Button {
+     id: pill
+     required property string scaleValue
+@@ -1487,7 +2016,7 @@ Panel {
+     required property string resolution
+     required property int resolutionIndex
+ 
+-    text: Model.resolutionLabel(resolution)
++    text: resolution.replace("x", "×")
+     fontSize: Style.font.caption
+     foreground: root.bar.foreground
+     fontFamily: root.bar.fontFamily
+@@ -1586,7 +2115,7 @@ Panel {
+     }
+     // Room either side for a display dragged past the arrangement's edge, and
+     // no taller than a slider row or two.
+-    readonly property real ratio: Math.min(width * 0.8 / bounds.w, Style.space(100) / bounds.h)
++    readonly property real ratio: Math.min(width * 0.8 / bounds.w, Style.space(140) / bounds.h)
+     // A display that others mirror is drawn as a stack: one card behind it,
+     // up and to the right, per display showing the same picture.
+     readonly property real stackStep: Style.space(6)
+@@ -1659,17 +2188,40 @@ Panel {
+           }
+         }
+ 
+-        Text {
++        // kingof9x: its number (as Identify shows it), name and resolution.
++        Column {
+           anchors.centerIn: parent
+           width: parent.width - Style.space(6)
+-          horizontalAlignment: Text.AlignHCenter
+-          textFormat: Text.PlainText
+-          text: [screenRect.modelData.name].concat(root.mirroredBy[screenRect.modelData.name] || []).join(" + ")
+-          color: root.bar.foreground
+-          font.family: root.bar.fontFamily
+-          font.pixelSize: Style.font.caption
+-          font.bold: screenRect.isCurrent
+-          elide: Text.ElideRight
++          spacing: 0
++
++          Text {
++            width: parent.width
++            horizontalAlignment: Text.AlignHCenter
++            textFormat: Text.PlainText
++            text: {
++              var n = root.displayNumber(screenRect.modelData.name)
++              var names = [screenRect.modelData.name].concat(root.mirroredBy[screenRect.modelData.name] || []).join(" + ")
++              return n > 0 ? Commons.I18n.formatNumber(n) + "  " + names : names
++            }
++            color: root.bar.foreground
++            font.family: root.bar.fontFamily
++            font.pixelSize: Style.font.caption
++            font.bold: true
++            elide: Text.ElideRight
++          }
++
++          Text {
++            readonly property var seg: root.segmentByName(screenRect.modelData.name)
++            visible: seg !== null && screenRect.height > Style.font.caption * 3
++            width: parent.width
++            horizontalAlignment: Text.AlignHCenter
++            textFormat: Text.PlainText
++            text: seg ? Commons.I18n.formatNumber(seg.width) + "×" + Commons.I18n.formatNumber(seg.height) : ""
++            color: Qt.darker(root.bar.foreground, 1.3)
++            font.family: root.bar.fontFamily
++            font.pixelSize: Style.font.caption
++            elide: Text.ElideRight
++          }
+         }
+ 
+         MouseArea {
+diff --git a/PhilipsPattern.qml b/PhilipsPattern.qml
+new file mode 100644
+index 0000000..19a6581
+--- /dev/null
++++ b/PhilipsPattern.qml
+@@ -0,0 +1,184 @@
++import QtQuick
++
++// 2026-12-11, Claude Code session, asked by kingof9x: a Philips PM5544-style
++// test card as a second test pattern, rebuilt from the reference image
++// (pierrehenrypauly.com, "9. PHILIPS.png", 3840x2160) so it scales to any mode.
++// Why: kingof9x is a VJ and checks projector and screen outputs with it.
++//
++// Everything is measured in grid cells (u). The picture is 13.5 cells high:
++// 13 rows of grid plus a quarter cell of border at the top and bottom. The
++// width takes the largest odd number of columns that fits, so the centre
++// stays in the middle of a cell, as on the original. The big circle has a
++// radius of 6 cells. The black box at the top shows the display's active mode.
++//
++// It draws at the display's own pixel size (pixelWidth x pixelHeight), then
++// scales down to the window's logical size, so the finest grating is one real
++// pixel wide on any scale setting.
++Item {
++  id: card
++
++  property int pixelWidth: 1920
++  property int pixelHeight: 1080
++  property string label: ""
++
++  onLabelChanged: canvas.requestPaint()
++  onPixelWidthChanged: canvas.requestPaint()
++  onPixelHeightChanged: canvas.requestPaint()
++
++  Canvas {
++    id: canvas
++    width: Math.max(1, card.pixelWidth)
++    height: Math.max(1, card.pixelHeight)
++    transformOrigin: Item.TopLeft
++    scale: card.width > 0 ? card.width / width : 1
++    renderStrategy: Canvas.Cooperative
++
++    onPaint: {
++      var ctx = getContext("2d")
++      var W = width, H = height
++      ctx.reset()
++
++      // Cell size: 13.5 cells high, but at least 15 cells across on a
++      // portrait or narrow display.
++      var u = Math.min(H / 13.5, W / 15)
++      var rows = Math.max(1, 2 * Math.floor((H / u - 0.4 - 1) / 2) + 1)
++      var cols = Math.max(1, 2 * Math.floor((W / u - 0.9 - 1) / 2) + 1)
++      var cx = W / 2, cy = H / 2
++      var gx0 = cx - cols * u / 2, gy0 = cy - rows * u / 2
++      var lw = Math.max(1, Math.round(u / 45))
++
++      function X(v) { return Math.round(cx + v * u) }
++      function Y(v) { return Math.round(cy + v * u) }
++      // A rectangle in cell units, snapped to whole pixels.
++      function box(x1, y1, x2, y2, color) {
++        ctx.fillStyle = color
++        var a = X(x1), b = Y(y1)
++        ctx.fillRect(a, b, X(x2) - a, Y(y2) - b)
++      }
++      function px(x, y, w, h, color) {
++        ctx.fillStyle = color
++        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h))
++      }
++
++      // Border: white, with black blocks on every other cell, black corners
++      // and a thin black line round the grid.
++      px(0, 0, W, H, "#ffffff")
++      for (var c = 1; c < cols; c += 2) {
++        var bx = gx0 + c * u
++        px(bx, 0, u, gy0, "#000000")
++        px(bx, gy0 + rows * u, u, H - gy0 - rows * u, "#000000")
++      }
++      for (var r = 1; r < rows; r += 2) {
++        var by = gy0 + r * u
++        px(0, by, gx0, u, "#000000")
++        px(gx0 + cols * u, by, W - gx0 - cols * u, u, "#000000")
++      }
++      px(0, 0, gx0, gy0, "#000000")
++      px(gx0 + cols * u, 0, W, gy0, "#000000")
++      px(0, gy0 + rows * u, gx0, H, "#000000")
++      px(gx0 + cols * u, gy0 + rows * u, W, H, "#000000")
++      px(gx0 - lw, gy0 - lw, cols * u + 2 * lw, rows * u + 2 * lw, "#000000")
++
++      // Grey field with the white grid.
++      px(gx0, gy0, cols * u, rows * u, "#808080")
++      for (c = 1; c < cols; c++) px(gx0 + c * u - lw / 2, gy0, lw, rows * u, "#ffffff")
++      for (r = 1; r < rows; r++) px(gx0, gy0 + r * u - lw / 2, cols * u, lw, "#ffffff")
++
++      var half = cols / 2   // cells from the centre to the grid's side edge
++
++      // Colour columns beside the circle (only where there is room for them).
++      if (half >= 10) {
++        box(-7.5, -5.5, -6.5, 0, "#00c896")
++        box(-7.5, 0, -6.5, 5.5, "#c83264")
++        box(-6.5, -5.5, -5.5, -3.5, "#6699ff")
++        box(-6.5, 3.5, -5.5, 5.5, "#c86400")
++        box(5.5, -5.5, 6.5, -3.5, "#6699ff")
++        box(6.5, -5.5, 7.5, 0, "#649632")
++        box(6.5, 0, 7.5, 5.5, "#6464ff")
++        box(5.5, 3.5, 6.5, 5.5, "#c86400")
++      }
++
++      // Corner circles: white, a black square, a white cross.
++      if (half >= 9.5) {
++        var ox = half - 2
++        var corners = [[-ox, -4.5], [ox, -4.5], [-ox, 4.5], [ox, 4.5]]
++        for (var k = 0; k < corners.length; k++) {
++          var ccx = cx + corners[k][0] * u, ccy = cy + corners[k][1] * u
++          ctx.fillStyle = "#ffffff"
++          ctx.beginPath(); ctx.arc(ccx, ccy, 1.5 * u, 0, 2 * Math.PI); ctx.fill()
++          px(ccx - u, ccy - u, 2 * u, 2 * u, "#000000")
++          px(ccx - lw / 2, ccy - u, lw, 2 * u, "#ffffff")
++          px(ccx - u, ccy - lw / 2, 2 * u, lw, "#ffffff")
++        }
++      }
++
++      // The big circle: everything below is clipped to it.
++      ctx.save()
++      ctx.beginPath(); ctx.arc(cx, cy, 6 * u, 0, 2 * Math.PI); ctx.closePath(); ctx.clip()
++
++      box(-7, -7, 7, -4.5, "#ffffff")
++      box(-2, -5.5, 2, -4.5, "#000000")                  // the label box
++
++      box(-7, -4.5, 7, -3.5, "#000000")
++      box(-3, -4.5, 3, -3.5, "#ffffff")
++
++      // Light grey and black castellations.
++      box(-7, -3.5, 7, -2.5, "#000000")
++      for (var g = -6; g <= 5; g++) box(-0.625 + g * 1.375, -3.5, g * 1.375, -2.5, "#c0c0c0")
++
++      // 100% colour bars.
++      var bars = ["#ffff00", "#00ffff", "#00ff00", "#ff00ff", "#ff0000", "#0000ff"]
++      for (var i = 0; i < 6; i++) box(-6 + 2 * i, -2.5, -4 + 2 * i, -0.5, bars[i])
++
++      // Black band through the centre, with the grid lines over it.
++      box(-7, -0.5, 7, 2.5, "#000000")
++      for (var vx = -6.5; vx <= 6.5; vx += 1) px(X(vx) - lw / 2, Y(-0.5), lw, u, "#ffffff")
++      px(X(-7), cy - lw / 2, 14 * u, lw, "#ffffff")
++
++      // Frequency gratings: five bursts across 9 cells, the finest one a
++      // single display pixel wide, the others at 1/6, 3/8, 7/12, 4/5 of it.
++      var fracs = [0.17, 0.375, 0.58, 0.79, 1.0]
++      var gx1 = X(-4.5), gx2 = X(4.5), gtop = Y(0.5), gh = Y(2.5) - gtop
++      var burst = (gx2 - gx1) / 5
++      ctx.fillStyle = "#ffffff"
++      for (var b2 = 0; b2 < 5; b2++) {
++        var period = Math.max(2, Math.round(2 / fracs[b2]))
++        var start = Math.round(gx1 + b2 * burst), end = Math.round(gx1 + (b2 + 1) * burst)
++        for (var sx = start; sx < end; sx += period)
++          ctx.fillRect(sx, gtop, Math.min(Math.floor(period / 2), end - sx), gh)
++      }
++
++      // The centre block and its cross.
++      box(-0.5, -1.5, 0.5, 1.5, "#000000")
++      px(cx - lw / 2, Y(-1.5), lw, 3 * u, "#ffffff")
++      px(X(-0.5), cy - lw / 2, u, lw, "#ffffff")
++
++      // Grey steps, black to white.
++      var steps = ["#000000", "#333333", "#666666", "#999999", "#cccccc", "#ffffff"]
++      for (i = 0; i < 6; i++) box(-6 + 2 * i, 2.5, -4 + 2 * i, 3.5, steps[i])
++      box(-7, 2.5, -6, 3.5, "#000000")
++      box(6, 2.5, 7, 3.5, "#ffffff")
++
++      box(-7, 3.5, 7, 4.5, "#ffffff")
++      box(-3, 3.5, 3, 4.5, "#000000")
++
++      box(-7, 4.5, 7, 7, "#ffff00")
++      box(-0.5, 4.5, 0.5, 7, "#e00000")
++      ctx.restore()
++
++      // The active mode, in the black box at the top.
++      if (card.label !== "") {
++        var size = Math.round(u * 0.55)
++        ctx.font = "bold " + size + "px sans-serif"
++        while (size > 6 && ctx.measureText(card.label).width > 3.7 * u) {
++          size -= 1
++          ctx.font = "bold " + size + "px sans-serif"
++        }
++        ctx.fillStyle = "#ffffff"
++        ctx.textAlign = "center"
++        ctx.textBaseline = "middle"
++        ctx.fillText(card.label, cx, cy - 5 * u)
++      }
++    }
++  }
++}
+diff --git a/i18n/en.json b/i18n/en.json
+new file mode 100644
+index 0000000..fd95d86
+--- /dev/null
++++ b/i18n/en.json
+@@ -0,0 +1,20 @@
++{
++  "screensaver.title": "SCREENSAVER",
++  "screensaver.preview": "Preview",
++  "screensaver.on": "On",
++  "screensaver.off": "Off",
++  "screensaver.colours": "COLOURS",
++  "screensaver.theme": "Theme",
++  "screensaver.own": "Effect's own",
++  "identify": "Identify",
++  "identify.tooltip": "Show each display's number and name on it (i)",
++  "testpattern": "Test pattern",
++  "testpattern.tooltip": "Fill display 2 with SMPTE colour bars; click it to close (t)",
++  "testpattern.none": "Connect a second display to show a test pattern on it",
++  "testpattern.smpte": "SMPTE bars",
++  "testpattern.philips": "Philips card",
++  "testpattern.tooltip.philips": "Fill display 2 with the Philips test card and its mode; click it to close (t)",
++  "lockkeep.title": "KEEP ON WHILE LOCKED",
++  "lockkeep.on": "External displays keep showing their fullscreen window while locked. Touch there does nothing. The screensaver runs only on the built-in display.",
++  "lockkeep.off": "Locking turns every display off. Turn on to keep visuals running on external displays."
++}

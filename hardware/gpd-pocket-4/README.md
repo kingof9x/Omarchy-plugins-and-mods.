@@ -9,6 +9,7 @@ transform 3). Each folder has its own README. All of them need root.
 | [gpd-touchpad-scroll](gpd-touchpad-scroll/) | Fixes the touchpad's backwards scroll |
 | [gpd-fan-boost](gpd-fan-boost/) | Faster fan when the CPU is hot |
 | [gpd-fingerprint](gpd-fingerprint/) | FocalTech reader: driver, no autosuspend, fix after hibernation |
+| [gpd-hibernate-swap](gpd-hibernate-swap/) | Hibernate to the swapfile before zram (Omarchy 4.6.2 and later) |
 | [gpd-boot](gpd-boot/) | Boot screen and LUKS prompt the right way up (and which other kernel options Omarchy makes) |
 
 Also in this folder (added 2026-12-12):

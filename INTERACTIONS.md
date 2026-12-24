@@ -139,11 +139,12 @@ flowchart LR
 
 **Pieces:** [reapply-plugin-customizations](tools/reapply-plugin-customizations/), [kingof9x.power](plugins/kingof9x.power/),
 [kingof9x.weather](plugins/kingof9x.weather/), [kingof9x.notifications](plugins/kingof9x.notifications/),
-[kingof9x.monitor](plugins/kingof9x.monitor/).
+[kingof9x.monitor](plugins/kingof9x.monitor/), [kingof9x.menu](plugins/kingof9x.menu/),
+[afterburn.lock](plugins/afterburn.lock/), the Pixelbook's [kingof9x.dock](hardware/pixelbook-go/plugins/kingof9x.dock/).
 
-- The post-update hook rebuilds power, weather and notifications from Omarchy's new built-in and applies each
-  `customizations/changes.patch` again.
-- **kingof9x.monitor has no `customizations/` folder**, so it does not get Omarchy's fixes. Same for `afterburn.lock`.
+- The post-update hook rebuilds them from Omarchy's new built-in and applies each `customizations/changes.patch` again.
+  Steps for an update: [UPDATING.md](UPDATING.md).
+- `plugins/kingof9x.dock` (GPD, not in use) is not covered.
 - The critter and Pulse patches are not covered by the hook. Apply them again after `omarchy plugin update`.
 
 ## 7. Bar size and font

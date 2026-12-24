@@ -1,7 +1,18 @@
 #!/bin/bash
 # After an Omarchy update, rebuild each cloned built-in plugin that carries a
 # customizations/ folder from the new built-in and re-apply its saved patch
-# (no-op where the built-in is unchanged). Notes: each clone's CUSTOMIZATIONS.md.
+# (no-op where the built-in is unchanged). Prints one line for each clone in the
+# update terminal, then restarts the shell once if any clone changed.
+# Notes: each clone's CUSTOMIZATIONS.md or README.md.
+rebuilt=0
+echo "Re-applying plugin customizations:"
 for s in "$HOME"/.config/omarchy/plugins/*/customizations/reapply.sh; do
-  [ -x "$s" ] && "$s" || true
+  [ -x "$s" ] || continue
+  result=$(REAPPLY_NO_RESTART=1 "$s" 2>&1)
+  echo "  ${result:-$(basename "$(dirname "$(dirname "$s")")"): no result}"
+  case $result in *": rebuilt "*) rebuilt=1 ;; esac
 done
+if [ "$rebuilt" = 1 ]; then
+  omarchy restart shell >/dev/null 2>&1 || true
+fi
+exit 0

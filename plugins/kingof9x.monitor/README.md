@@ -18,7 +18,8 @@ The Theme colours switch only does something with the local screensaver build in
 
 ## Update risk
 
-Omarchy's own fixes to the display panel no longer reach this copy. To go back: put `omarchy.monitor` on the bar
+The [post-update hook](../../tools/reapply-plugin-customizations/) rebuilds this copy when Omarchy changes its display
+panel, from `customizations/changes.patch`. To go back: put `omarchy.monitor` on the bar
 in its place and remove this plugin.
 
 ## Install

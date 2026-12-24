@@ -1,0 +1,40 @@
+diff --git a/Menu.qml b/Menu.qml
+index c1e8f4e..655892a 100644
+--- a/Menu.qml
++++ b/Menu.qml
+@@ -1674,6 +1674,35 @@ Item {
+               onWheel: function(event) { Util.wheelScroll(resultList, event, root.rowHeightForDetail("") * 3) }
+             }
+ 
++            // 2026-12-11, Claude Code session, asked by kingof9x.
++            // Touchscreen drag scrolls the list. Before this, each row's
++            // MouseArea took the touch, so a finger drag did not scroll.
++            // This handler takes the touch from the row after a short drag,
++            // so a tap still opens the row. At release, the list continues
++            // with the finger's speed.
++            DragHandler {
++              id: touchScroll
++              target: null
++              acceptedDevices: PointerDevice.TouchScreen
++              xAxis.enabled: false
++              grabPermissions: PointerHandler.CanTakeOverFromAnything
++              property real startY: 0
++              onActiveChanged: {
++                if (active) {
++                  pointerGate.reset()
++                  resultList.cancelFlick()
++                  startY = resultList.contentY
++                } else {
++                  resultList.flick(0, centroid.velocity.y)
++                }
++              }
++              onTranslationChanged: {
++                if (!active) return
++                var bottom = resultList.originY + Math.max(0, resultList.contentHeight - resultList.height)
++                resultList.contentY = Math.max(resultList.originY, Math.min(bottom, startY - translation.y))
++              }
++            }
++
+             section.property: "section"
+             section.criteria: ViewSection.FullString
+             section.delegate: Item {
